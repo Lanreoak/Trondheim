@@ -916,6 +916,42 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		}
 	}
 
+	//+=====================================================================================================+
+	//| Trondheim --install Build.                                                                          |
+	//+=====================================================================================================+
+	{
+		char InstallDir[] = { "Build" };
+
+		BifrostTestBin(
+			Heap,
+			(char *[]) { BIN, "--verbose", "--install", InstallDir, NULL },
+			"",
+			"",
+			"Trondheim: Created link 'Artemis' to 'Trondheim' in 'Build'." TAIL
+			"Trondheim: Created link 'Heimdall' to 'Trondheim' in 'Build'." TAIL
+			"Trondheim: Created link 'Hermes' to 'Trondheim' in 'Build'." TAIL,
+			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		BifrostTestBin(
+			Heap,
+			(char *[]) { BIN, "--install", InstallDir, NULL },
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		BifrostTestBin(
+			Heap,
+			(char *[]) { "Build/Artemis", NULL },
+			"",
+			"Artemis: Cannot proceed. Missing input file argument." TAIL,
+			"",
+			TRONDHEIM_EXIT_FAILURE
+		);
+	}
+
 //+=============================================================================================================+
 //| _WIN32.                                                                                                     |
 //+=============================================================================================================+

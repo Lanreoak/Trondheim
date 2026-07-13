@@ -143,7 +143,11 @@ static int TrondheimCloneExec__(struct BifrostHeap *Heap, int *SrcFile, int *Dst
 		return (int)Prefix;
 	}
 
-	if ((*DstFile = open(Heap->Ptr, O_WRONLY | O_CREAT | O_MSLOP, S_IRWXU)) < 0) {
+	if ((*DstFile = open(Heap->Ptr, O_RDONLY | O_MSLOP)) < 0) {
+		if (errno == ENOENT) {
+			goto CloneFile;
+		}
+
 		return -errno;
 	}
 
@@ -155,19 +159,17 @@ static int TrondheimCloneExec__(struct BifrostHeap *Heap, int *SrcFile, int *Dst
 	}
 
 #if defined(_WIN32)
-	if (SrcStat.st_size != DstStat.st_size || SrcStat.st_atime != DstStat.st_atime || SrcStat.st_mtime != DstStat.st_mtime) {
-		if (lseek(*DstFile, 0, SEEK_SET) < 0 || chmod(Heap->Ptr, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) < 0) {
-			return -errno;
-		}
+	if (SrcStat.st_size != DstStat.st_size && SrcStat.st_atime != DstStat.st_atime && SrcStat.st_mtime != DstStat.st_mtime) {
 #else
-	if (SrcStat.st_ino != DstStat.st_ino || SrcStat.st_dev != DstStat.st_dev) {
-		if (lseek(*DstFile, 0, SEEK_SET) < 0 || fchmod(*DstFile, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) < 0) {
+	if (SrcStat.st_ino != DstStat.st_ino && SrcStat.st_dev != DstStat.st_dev) {
+#endif
+		(void)close(*DstFile);
+	CloneFile:
+		if ((*DstFile = open(Heap->Ptr, O_WRONLY | O_CREAT | O_MSLOP, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH)) < 0 || lseek(*DstFile, 0, SEEK_SET) < 0) {
 			return -errno;
 		}
-#endif
-		Prefix = BifrostRead((Heap->Len = 0, Heap), 0, *SrcFile, BIFROST_IO_SIZEHINT);
 
-		if (Prefix == 0) {
+		if ((Prefix = BifrostRead((Heap->Len = 0, Heap), 0, *SrcFile, BIFROST_IO_SIZEHINT)) == 0) {
 			Prefix = BifrostWrite(Heap->Ptr, Heap->Len, *DstFile, 0);
 		}
 	}
