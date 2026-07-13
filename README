@@ -1,0 +1,140 @@
+██████╗█████╗ ██████╗██████╗█████╗ ██╗ ██╗██████╗██████╗ ██████╗
+╚═██╔═╝██╔═██╗██╔═██║██╔═██║██╔═██╗██║ ██║██╔═══╝╚═██╔═╝██╔██╔██╗
+  ██║  █████╔╝██║ ██║██║ ██║██║ ██║██████║██████╗  ██║  ██║██║██║
+  ██║  ██╔═██╗██║ ██║██║ ██║██║ ██║██╔═██║██╔═══╝  ██║  ██║╚═╝██║
+  ██║  ██║ ██║██████║██║ ██║█████╔╝██║ ██║██████╗██████╗██║   ██║
+  ╚═╝  ╚═╝ ╚═╝╚═════╝╚═╝ ╚═╝╚════╝ ╚═╝ ╚═╝╚═════╝╚═════╝╚═╝   ╚═╝
+                                                      v2026.07.13
++===========+
+| TRONDHEIM |
++===========+
+
+Trondheim is a zero dependency multi-call binary.
+
++====================+
+| BUILD INSTRUCTIONS |
++====================+
+
+First, clone this repo with git and change the current working directory to that of the cloned repo.
+
+	git clone https://codeberg.org/Lanre/Trondheim.git --depth 1 && cd Trondheim
+
+Build the build tool.
+
+	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 Build.c -o Cake Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c \
+		-I Lib/Bifrost/Include/ -I Lib/Apollo/Include/
+
+Then build Trondheim.
+
+	./Cake --target linux    # Build static binaries for x86-64 Linux.
+	./Cake --target android  # Or build static binaries for aarch64 Android.
+	./Cake --target windows  # Or cross compile static binaries fro x86-64 Windows.
+
++=============+
+| USAGE GUIDE |
++=============+
+
+Trondheim - Execute a built-in PROGRAM with the given ARGUMENTs.
+
+Usage:
+    Trondheim [--] PROGRAM [OPTION...] [ARGUMENT...]
+    Trondheim [OPTION <DIRECTORY>]
+    PROGRAM [OPTION...] [ARGUMENT...]
+
+Options:
+    -h, --help
+          Display this help message and exit.
+
+    -i, --install <DIRECTORY>
+          Create links for all available built-in PROGRAMs in the specified DIRECTORY.
+          DIRECTORY will be created (iteratively), if it does not already exist.
+
+    -l, --list
+          List all available built-in PROGRAMs.
+
+    -V, --version
+          Display the version and license information of this program and exit.
+
+    -v, --verbose
+          Show what action is being performed. Note that error messages will always be
+          printed to the standard error stream, even when this option is not specified.
+
+Create symbolic (or hard) links to Trondheim for each built-in PROGRAM, and Trondheim
+will act like whatever it was invoked as. Use 'Trondheim PROGRAM --help' to learn
+about any built-in PROGRAM.
+
+You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+
++------------+--------------------------------------------------------------------------------------------------+
+| Exit code  | Description                                                                                      |
++------------+--------------------------------------------------------------------------------------------------+
+| 0          | The program ran without detected errors.                                                         |
+| 1          | Generic errors (Permission issues, Memory allocation failures...).                               |
+| 3          | Command line errors (Invalid Input, syntax errors...).                                           |
++------------+--------------------------------------------------------------------------------------------------+
+
++=========+
+| SUPPORT |
++=========+
+
+Trondheim has been tested on the following operating systems and corresponding architectures:
+{
+	{
+		.OS = "Android",
+		.Architecture = {
+			"aarch64",
+		},
+	},
+	{
+		.OS = "Linux",
+		.Architecture = {
+			"aarch64",
+			"x86_64",
+		},
+	},
+	{
+		.OS = "Windows",
+		.Architecture = {
+			"x86_64",
+		},
+	},
+}
+
+Note that Trondheim and its built-in programs will work on any POSIX compliant system even if it is not included
+in this list.
+
++============================+
+| FREQUENTLY ASKED QUESTIONS |
++============================+
+
+Question:
+
+	How do I list all available built-in programs?
+
+Answer:
+
+	Trondheim --list
+
+Question:
+
+	How do I add Trondheim and its built-in programs to $PATH after building it?
+
+Answer:
+
+	./Build/Trondheim --install "${PATH/:*}" --verbose
+
+Question:
+
+	Why can't I run built-in programs after installing Trondheim?
+
+Answer:
+
+	Ensure the filepath you specified with the 'Trondheim --install' is in the PATH environment variable.
+
++=========+
+| LICENSE |
++=========+
+
+Trondheim and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
+
+Copyright (C) 2024-2026 Kolade Ayomide.

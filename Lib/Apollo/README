@@ -1,0 +1,32 @@
+ ████╗ ██████╗██████╗██╗    ██╗    ██████╗
+██╔═██╗██╔═██║██╔═██║██║    ██║    ██╔═██║
+██████║██████║██║ ██║██║    ██║    ██║ ██║
+██╔═██║██╔═══╝██║ ██║██║    ██║    ██║ ██║
+██║ ██║██║    ██████║██████╗██████╗██████║
+╚═╝ ╚═╝╚═╝    ╚═════╝╚═════╝╚═════╝╚═════╝
+                               v2026.07.10
++========+
+| APOLLO |
++========+
+
+Apollo is a fully featured, C99 compatible, zero dependency, zero allocation command-line argument parsing library
+with support for subcommands.
+
+Apollo supports parsing option arguments pairs in the form --option=argument, --option argument, --option, -o argument
+-oargument, -o=argument, and so on. Apollo also supports an alternate option syntax that allows "commenting" options
+on the commandline;
+
+	ExampleProgram --help --/test --another-option -/th
+
+ExampleProgram will detect '--test', '-t' and '-h', but will not process them any further, beyond parsing them for errors
+(Invalid option, missing argument, unexpected argument...), effectively commenting them out.
+
+Refer to Example/Source/{Basic, Special}.c for a quick overview of how to use this library.
+
++=========+
+| LICENSE |
++=========+
+
+Apollo and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
+
+Copyright (C) 2025-2026 Kolade Ayomide.

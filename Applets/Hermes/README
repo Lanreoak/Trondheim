@@ -1,0 +1,125 @@
+██╗ ██╗██████╗█████╗  ██████╗ ██████╗ █████╗
+██║ ██║██╔═══╝██╔═██╗██╔██╔██╗██╔═══╝██╔═══╝
+██████║██████╗█████╔╝██║██║██║██████╗██████╗
+██╔═██║██╔═══╝██╔═██╗██║╚═╝██║██╔═══╝╚═══██║
+██║ ██║██████╗██║ ██║██║   ██║██████╗█████╔╝
+╚═╝ ╚═╝╚═════╝╚═╝ ╚═╝╚═╝   ╚═╝╚═════╝╚════╝
+
++========+
+| HERMES |
++========+
+
+Hermes is a system utility for controlling / managing the execution of other programs / utiliites.
+
++====================+
+| BUILD INSTRUCTIONS |
++====================+
+
+First, clone this repo with git and change the current working directory to that of the cloned repo.
+
+	git clone https://codeberg.org/Lanre/Trondheim.git --depth 1 && cd Trondheim
+
+Build the build tool.
+
+	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 Build.c -o Cake Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c \
+		-I Lib/Bifrost/Include/ -I Lib/Apollo/Include/
+
+Then build Trondheim.
+
+	./Cake --target linux    # Build static binaries for x86-64 Linux.
+	./Cake --target android  # Or build static binaries for aarch64 Android.
+	./Cake --target windows  # Or cross compile static binaries fro x86-64 Windows.
+
++=============+
+| USAGE GUIDE |
++=============+
+
+Hermes - Run the provided program as a child process.
+
+Usage:
+     Hermes [OPTION...] PROGRAM [ARGUMENT...]
+
+Options:
+    -h, --help
+          Display this help message and exit.
+
+    -i, --input <ARG>
+          The ARGuments to pass to the standard input stream of the executed PROGRAM.
+          If this option is not specified, PROGRAM will inherit the standard input of
+          this program instead.
+
+    -n, --no-output <STREAM>
+          Discard any data collected from the specified STREAM of the executed PROGRAM.
+          Where STREAM is a comma seperated list of standard streams;
+          all    -- Discard the data collected from the error and output streams.
+          stderr -- Discard the data collected from the error stream.
+          stdout -- Discard the data collected from the output stream.
+
+    -V, --version
+          Display the version and license information of this program and exit.
+
+    -v, --verbose
+          Show what action is being performed. Note that error messages will always be
+          printed to the standard error stream, even when this option is not specified.
+
+You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+
++------------+--------------------------------------------------------------------------------------------------+
+| Exit code  | Description                                                                                      |
++------------+--------------------------------------------------------------------------------------------------+
+| 0          | The program ran without detected errors.                                                         |
+| 1          | Generic errors (permission issues...).                                                           |
+| 3          | Command line errors (Invalid Input, syntax errors...).                                           |
++------------+--------------------------------------------------------------------------------------------------+
+
++=========+
+| SUPPORT |
++=========+
+
+Hermes has been tested on the following operating systems and corresponding architectures:
+{
+	{
+		.OS = "Android",
+		.Architecture = {
+			"aarch64",
+		},
+	},
+	{
+		.OS = "Linux",
+		.Architecture = {
+			"aarch64",
+			"x86_64",
+		},
+	},
+	{
+		.OS = "Windows",
+		.Architecture = {
+			"x86_64",
+		},
+	},
+}
+
+Note that Hermes may work on other platforms, but this has not been tested and may require patches for full
+support.
+
++============================+
+| FREQUENTLY ASKED QUESTIONS |
++============================+
+
+Question:
+
+	Why does this program exist? What problem does it solve?
+
+Answer:
+	It exists as a matter of convenience. It allows running programs (especially GUI programs) in the
+	background without them spamming log messages to the shell instance.
+
+	It also provides a single entry point, allowing the child process to be easily killed or restarted.
+
++=========+
+| LICENSE |
++=========+
+
+Hermes and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
+
+Copyright (C) 2024-2026 Kolade Ayomide.

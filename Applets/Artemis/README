@@ -1,0 +1,139 @@
+ ████╗ █████╗ ██████╗██████╗ ██████╗ ██████╗ █████╗
+██╔═██╗██╔═██╗╚═██╔═╝██╔═══╝██╔██╔██╗╚═██╔═╝██╔═══╝
+██████║█████╔╝  ██║  ██████╗██║██║██║  ██║  ██████╗
+██╔═██║██╔═██╗  ██║  ██╔═══╝██║╚═╝██║  ██║  ╚═══██║
+██║ ██║██║ ██║  ██║  ██████╗██║   ██║██████╗█████╔╝
+╚═╝ ╚═╝╚═╝ ╚═╝  ╚═╝  ╚═════╝╚═╝   ╚═╝╚═════╝╚════╝
+
++=========+
+| ARTEMIS |
++=========+
+
+Artemis is a system utility for processing and de-duplicating wildcard domain blacklists / whitelists.
+
++====================+
+| BUILD INSTRUCTIONS |
++====================+
+
+First, clone this repo with git and change the current working directory to that of the cloned repo.
+
+	git clone https://codeberg.org/Lanre/Trondheim.git --depth 1 && cd Trondheim
+
+Build the build tool.
+
+	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 Build.c -o Cake Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c \
+		-I Lib/Bifrost/Include/ -I Lib/Apollo/Include/
+
+Then build Trondheim.
+
+	./Cake --target linux    # Build static binaries for x86-64 Linux.
+	./Cake --target android  # Or build static binaries for aarch64 Android.
+	./Cake --target windows  # Or cross compile static binaries fro x86-64 Windows.
+
++=============+
+| USAGE GUIDE |
++=============+
+
+Artemis - Remove redundant wildcard (sub)domain names from FILE.
+
+Usage:
+    Artemis OPTION... FILE
+
+Options:
+    -h, --help
+          Display this help message and exit.
+
+    -l, --no-limit
+          By default, the maximum number of bytes read from FILE is capped at 512 MiB.
+          This option removes that limit.
+
+    -n, --no-clobber
+          Do not overwrite the specified OUTPUT file if it already exists. OUTPUT will
+          be overwritten without prompting the user if this option is not specified.
+
+    -o, --output <OUTPUT>
+          Write the processed domain names into the specified OUTPUT file.
+
+    -p, --parent
+          Create all missing parent directories of FILE.
+
+    -t, --threads <COUNT>
+          Spawn COUNT worker threads for processing the domain names.
+
+    -V, --version
+          Display the version and license information of this program and exit.
+
+    -v, --verbose
+          Show what action is being performed. Note that error messages will always be
+          printed to the standard error stream, even when this option is not specified.
+
+You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+
++------------+--------------------------------------------------------------------------------------------------+
+| Exit code  | Description                                                                                      |
++------------+--------------------------------------------------------------------------------------------------+
+| 0          | The program ran without detected errors.                                                         |
+| 1          | Generic errors (Permission issues, Memory allocation failures...).                               |
+| 3          | Command line errors (Invalid input, syntax errors...).                                           |
+| 5          | A user specified option caused skipped operations                                                |
++------------+--------------------------------------------------------------------------------------------------+
+
++=========+
+| SUPPORT |
++=========+
+
+Artemis has been tested on the following operating systems and corresponding architectures:
+{
+	{
+		.OS = "Android",
+		.Architecture = {
+			"aarch64",
+		},
+	},
+	{
+		.OS = "Linux",
+		.Architecture = {
+			"aarch64",
+			"x86_64",
+		},
+	},
+	{
+		.OS = "Windows",
+		.Architecture = {
+			"x86_64",
+		},
+	},
+}
+
+Note that Artemis will work on any POSIX compliant system even if it is not included in this list.
+
++============================+
+| FREQUENTLY ASKED QUESTIONS |
++============================+
+
+Question:
+
+	Why does this program exist? What problem does it solve?
+
+Answer:
+
+	Because your typical wildcard domain blacklist / whitelist file, is aggregated from multiple hostfile
+	sources, there are usually several redundant (and invalid) entries.
+
+	For example, a blacklist that contains *.example.com, and also contains *.testing.example.com,
+	*.subdomain.testing.example.com... Every single one of these entries are redundant since the base
+	domainname, *.example.com already exists in the blacklist.
+
+	Deleting these entries will not only reduce the overall size of the blacklist file, but will also reduce
+	CPU usage and may even speed up your internet connection since the adblock / DNS resolver has less domain
+	names to parse.
+
+	Plus Artemis also doubles as CPU benchmarking software.
+
++=========+
+| LICENSE |
++=========+
+
+Artemis and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
+
+Copyright (C) 2024-2026 Kolade Ayomide.

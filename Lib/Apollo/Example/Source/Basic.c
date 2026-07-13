@@ -1,0 +1,276 @@
+//+=============================================================================================================+
+//| Copyright (C) 2025-2026 Kolade Ayomide                                                                      |
+//+=============================================================================================================+
+//| This file is part of Apollo: <https://codeberg.org/Lanre/Apollo/>.                                          |
+//+=============================================================================================================+
+//| This program is free software: you can redistribute it and / or modify it under the terms of the GNU        |
+//| General Public License as published by the Free Software Foundation, either version 3 of the License,       |
+//| or (at your option) any later version.                                                                      |
+//|                                                                                                             |
+//| This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even      |
+//| the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public     |
+//| License for more details.                                                                                   |
+//|                                                                                                             |
+//| You should have received a copy of the GNU General Public License along with this program. If not, see      |
+//| <https://www.gnu.org/licenses/>.                                                                            |
+//+=============================================================================================================+
+
+#include <Apollo.h>
+#include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+int main(int Argc, char *Argv[]) {
+	//+=====================================================================================================+
+	//| (Optionally) declare the name of this program.                                                      |
+	//+=====================================================================================================+
+	const char *Program = "Basic";
+
+	//+=====================================================================================================+
+	//| Register supported program options -- LngOpt, ShtOpt, Ident, HasArg.                                |
+	//+=====================================================================================================+
+	//| * Either LngOpt or ShtOpt can be empty for options that do not have corresponding long option or    |
+	//|   short option respectively, but both cannot be empty and neither can be NULL.                      |
+	//| * HasArg can only be either of APOLLO_ARG_NOOPTARG, APOLLO_ARG_REQUIRED or APOLLO_ARG_OPTIONAL.     |
+	//+=====================================================================================================+
+	struct ApolloOpt OptList[] = {
+		{
+			.LngOpt = "",
+			.ShtOpt = "-e",
+			.Ident  = 0,
+			.HasArg = APOLLO_ARG_OPTIONAL,
+		},
+		{
+			.LngOpt = "",
+			.ShtOpt = "-k",
+			.Ident  = 'k',
+			.HasArg = APOLLO_ARG_NOOPTARG,
+		},
+		{
+			.LngOpt = "",
+			.ShtOpt = "-y",
+			.Ident  = 'y',
+			.HasArg = APOLLO_ARG_REQUIRED,
+		},
+		{
+			.LngOpt = "--color",
+			.ShtOpt = "-C",
+			.Ident  = 'C',
+			.HasArg = APOLLO_ARG_OPTIONAL,
+		},
+		{
+			.LngOpt = "--disable",
+			.ShtOpt = "-d",
+			.Ident  = 'd',
+			.HasArg = APOLLO_ARG_NOOPTARG,
+		},
+		{
+			.LngOpt = "--power-level",
+			.ShtOpt = "-p",
+			.Ident  = 'p',
+			.HasArg = APOLLO_ARG_REQUIRED,
+		},
+		{
+			.LngOpt = "--aruba",
+			.ShtOpt = "",
+			.Ident  = 'a',
+			.HasArg = APOLLO_ARG_OPTIONAL,
+		},
+		{
+			.LngOpt = "--help",
+			.ShtOpt = "",
+			.Ident  = 'h',
+			.HasArg = APOLLO_ARG_NOOPTARG,
+		},
+		{
+			.LngOpt = "--testing",
+			.ShtOpt = "",
+			.Ident  = UINT_MAX,
+			.HasArg = APOLLO_ARG_REQUIRED,
+		},
+		{
+			.LngOpt = "--preserve",
+			.ShtOpt = "-P",
+			.Ident  = 'P',
+			.HasArg = APOLLO_ARG_REQUIRED,
+		},
+		{
+			.LngOpt = "",
+			.ShtOpt = "-R",
+			.Ident  = 'r',
+			.HasArg = APOLLO_ARG_NOOPTARG,
+		},
+		{
+			.LngOpt = "--recursive",
+			.ShtOpt = "-r",
+			.Ident  = 'r',
+			.HasArg = APOLLO_ARG_NOOPTARG,
+		},
+		{
+			.LngOpt = "--verbose",
+			.ShtOpt = "-v",
+			.Ident  = 'v',
+			.HasArg = APOLLO_ARG_NOOPTARG,
+		},
+		//+=============================================================================================+
+		//| Invalid option. Used for tests only.                                                        |
+		//+=============================================================================================+
+		{
+			.LngOpt = "++never-matched",
+			.ShtOpt = "+n",
+			.Ident  = 'n',
+			.HasArg = APOLLO_ARG_OPTIONAL,
+		},
+	};
+
+	//+=====================================================================================================+
+	//| OptRes must be zero initialized before calling ApolloParseOpt().                                    |
+	//+=====================================================================================================+
+	struct ApolloOptRes OptRes = { 0 };
+	int Error = 0;
+
+	//+=====================================================================================================+
+	//| To ensure efficiency, OptRes.{ Option, OptArg, PosArg } contain pointers into Argv[], so Argv[]     |
+	//| must not be modified after passing it to this function().                                           |
+	//+=====================================================================================================+
+	//| * ApolloParseOpt guarantees that neither Option nor OptArg will be NULL pointers, and that Option   |
+	//|   will always be at least 3 characters, i.e., '-', 'a', '\0'.                                       |
+	//|                                                                                                     |
+	//| * ApolloParseOpt also guarantees that for all APOLLO_ARG_REQUIRED, OptArg will never be an empty    |
+	//|   string ("\0"), for all APOLLO_ARG_OPTIONAL, OptArg may be optionally empty, and that for all      |
+	//|   APOLLO_ARG_NOOPTARG OptArg will always be empty.                                                  |
+	//+=====================================================================================================+
+	while ((Error = ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) == 0) {
+		switch (OptRes.Ident) {
+			case 0:
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 'k':
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 'y':
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 'C':
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 'd':
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 'p':
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 'a':
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 'h':
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 'n':
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 'P':
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 'r':
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 'v':
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case UINT_MAX:
+				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			//+=====================================================================================+
+			//| Unreachable, since all registered options have been handled above.                  |
+			//+=====================================================================================+
+			default:
+				(void)fprintf(stderr, "%s: Fatal error: Unhandled Option '%s'\n", Program, OptRes.Option);
+				return EXIT_FAILURE;
+		}
+	}
+
+	switch (Error) {
+		//+=============================================================================================+
+		//| No error was detected.                                                                      |
+		//+=============================================================================================+
+		case APOLLO_EXIT_NOFAILURE:
+			break;
+
+		//+=============================================================================================+
+		//| An unregistered long option was detected.                                                   |
+		//+=============================================================================================+
+		case APOLLO_EXIT_INVLNGOPT:
+			(void)fprintf(stderr, "%s: Unrecognized option '%s'\n", Program, OptRes.Option);
+			return 2;
+
+		//+=============================================================================================+
+		//| An unregistered short option was detected. This will print the UTF-8 replacement char, if   |
+		//| the short option is not valid UTF-8.                                                        |
+		//+=============================================================================================+
+		case APOLLO_EXIT_INVSHTOPT:
+			(void)fprintf(stderr, "%s: Invalid option -- '%s'\n", Program, &OptRes.Option[1]);
+			return 2;
+
+		//+=============================================================================================+
+		//| An APOLLO_ARG_OPTIONAL or APOLLO_ARG_REQUIRED option was not provided an argument.          |
+		//+=============================================================================================+
+		case APOLLO_EXIT_MISOPTARG:
+			(void)fprintf(stderr, "%s: An argument is required for '%s' but none was supplied\n", Program, OptRes.Option);
+			return 2;
+
+		//+=============================================================================================+
+		//| A APOLLO_ARG_NOOPTARG option was provided an argument.                                      |
+		//+=============================================================================================+
+		case APOLLO_EXIT_INVOPTARG:
+			(void)fprintf(stderr, "%s: '%s' does not accept any arguments but '%s' was supplied\n", Program, OptRes.Option, OptRes.OptArg);
+			return 2;
+
+		//+=============================================================================================+
+		//| An API precondition was violated. Check your code.                                          |
+		//+=============================================================================================+
+		default:
+			(void)fprintf(stderr, "%s: Fatal error: API precondition violation\n", Program);
+			return 2;
+	}
+
+	//+=====================================================================================================+
+	//| No options were provided to the program.                                                            |
+	//+=====================================================================================================+
+	if (OptRes.OptLen == 0 && OptRes.PosLen == 0) {
+		(void)fprintf(stderr, "%s: Missing options\n", Program);
+		return EXIT_FAILURE;
+	}
+
+	//+=====================================================================================================+
+	//| No non-option arguments were provided to the program.                                               |
+	//+=====================================================================================================+
+	if (OptRes.PosLen == 0) {
+		(void)fprintf(stderr, "%s: Missing arguments\n", Program);
+		return EXIT_FAILURE;
+	}
+
+	//+=====================================================================================================+
+	//| ApolloParseOpt guarantees that for Index values < Apollo.PosLen, Apollo.PosArg[Index] will not      |
+	//| be a NULL pointer.                                                                                  |
+	//+=====================================================================================================+
+	for (size_t Index = 0; Index < OptRes.PosLen; Index += 1) {
+		(void)fprintf(stdout, "%s: Argument [%zu]: '%s'\n", Program, Index, OptRes.PosArg[Index]);
+	}
+
+	return EXIT_SUCCESS;
+}

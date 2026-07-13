@@ -1,0 +1,27 @@
+█████╗ ██████╗██████╗█████╗ ██████╗ █████╗██████╗
+██╔═██╗╚═██╔═╝██╔═══╝██╔═██╗██╔═██║██╔═══╝╚═██╔═╝
+█████╔╝  ██║  ██████╗█████╔╝██║ ██║██████╗  ██║
+██╔═██╗  ██║  ██╔═══╝██╔═██╗██║ ██║╚═══██║  ██║
+█████╔╝██████╗██║    ██║ ██║██████║█████╔╝  ██║
+╚════╝ ╚═════╝╚═╝    ╚═╝ ╚═╝╚═════╝╚════╝   ╚═╝
+                                      v2026.07.10
++=========+
+| BIFROST |
++=========+
+
+Bifrost is a collection of functions, macros and types used across several projects. This library is the "bridge"
+connecting them together.
+
+Refer to Include/Bifrost.h for a quick overview of how to use this library. You can also check out the Artemis or
+Heimdall project repositories, for examples of real world programs built using this library.
+
+	Artemis: 'https://codeberg.org/Lanre/Artemis'
+	Heimdall: 'https://codeberg.org/Lanre/Heimdall'
+
++=========+
+| LICENSE |
++=========+
+
+Bifrost and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
+
+Copyright (C) 2025-2026 Kolade Ayomide.
