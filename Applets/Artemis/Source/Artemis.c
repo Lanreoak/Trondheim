@@ -417,7 +417,7 @@ static int ArtemisPostProcess__(struct BifrostHeap *Heap, struct BifrostHeap Rea
 static int Artemis__(struct BifrostHeap *Heap, const char *Source, struct ArtemisOpt UserOpt) {
 	// Create the output directory first, so the memory can be safely reused.
 	if (UserOpt.Parent == 1) {
-		long long int Error = BifrostCreateDirName(Heap, UserOpt.Output.Arg, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
+		long long int Error = BifrostCreateDirname(Heap, UserOpt.Output.Arg, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
 
 		if (Error < 0 && Error != -EEXIST) {
 			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create output directory: %s.\n", ARTEMIS, strerror((int)-Error));

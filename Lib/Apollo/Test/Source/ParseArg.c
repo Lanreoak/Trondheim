@@ -50,7 +50,7 @@ struct TestArgs {
 static int TestParseArg__(struct BifrostHeap *Heap, struct TestArgs Args, struct ApolloArgRes ArgRes) {
 	int Error = ApolloParseArg(&ArgRes, (char *)Args.Inp, (Args.Inp == NULL) ? 0 : strlen(Args.Inp), ArgList, sizeof(ArgList) / sizeof(ArgList[0]), ',');
 
-	if (Error != Args.Error || (ArgRes.Len != 0 && strlen(Args.Out) != ArgRes.Len) || memcmp(Args.Out, ArgRes.Ptr, ArgRes.Len) != 0 || ArgRes.Val != (size_t)Args.Val) {
+	if (Error != Args.Error || (ArgRes.Len != 0 && strlen(Args.Out) != ArgRes.Len) || (ArgRes.Len != 0 && memcmp(Args.Out, ArgRes.Ptr, ArgRes.Len) != 0) || ArgRes.Val != (size_t)Args.Val) {
 		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
 			"[-] TEST FAILED: '%s'\n"
 			"\t+=======================================================================================================+\n"

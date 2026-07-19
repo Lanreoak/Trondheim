@@ -474,6 +474,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			"",
 			"",
 			"Trondheim: Created link 'Artemis' to 'Trondheim' in 'TestFolder'." TAIL
+			"Trondheim: Created link 'Athena' to 'Trondheim' in 'TestFolder'." TAIL
 			"Trondheim: Created link 'Heimdall' to 'Trondheim' in 'TestFolder'." TAIL
 			"Trondheim: Created link 'Hermes' to 'Trondheim' in 'TestFolder'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
@@ -928,6 +929,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			"",
 			"",
 			"Trondheim: Created link 'Artemis' to 'Trondheim' in 'Build'." TAIL
+			"Trondheim: Created link 'Athena' to 'Trondheim' in 'Build'." TAIL
 			"Trondheim: Created link 'Heimdall' to 'Trondheim' in 'Build'." TAIL
 			"Trondheim: Created link 'Hermes' to 'Trondheim' in 'Build'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS

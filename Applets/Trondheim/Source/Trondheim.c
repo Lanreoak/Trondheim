@@ -32,6 +32,7 @@
 #endif
 
 #include "Artemis.h"
+#include "Athena.h"
 #include "Heimdall.h"
 #include "Hermes.h"
 #include "Trondheim.h"
@@ -45,7 +46,12 @@ static struct TrondheimApplet Applets[] = {
 		.Alt  = (BIFROST_OS_WINDOWS == 1) ? ARTEMIS ".exe" : ARTEMIS,
 		.Func = ArtemisMain,
 	},
-#if !defined(_WIN32)
+#if defined(__linux__)
+	{
+		.Name = ATHENA,
+		.Alt  = (BIFROST_OS_WINDOWS == 1) ? ATHENA ".exe" : ATHENA,
+		.Func = AthenaMain,
+	},
 	{
 		.Name = HEIMDALL,
 		.Alt  = (BIFROST_OS_WINDOWS == 1) ? HEIMDALL ".exe" : HEIMDALL,

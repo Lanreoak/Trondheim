@@ -1,0 +1,112 @@
+ ████╗ ██████╗██╗ ██╗██████╗██████╗ ████╗
+██╔═██╗╚═██╔═╝██║ ██║██╔═══╝██╔═██║██╔═██╗
+██████║  ██║  ██████║██████╗██║ ██║██████║
+██╔═██║  ██║  ██╔═██║██╔═══╝██║ ██║██╔═██║
+██║ ██║  ██║  ██║ ██║██████╗██║ ██║██║ ██║
+╚═╝ ╚═╝  ╚═╝  ╚═╝ ╚═╝╚═════╝╚═╝ ╚═╝╚═╝ ╚═╝
+
++========+
+| ATHENA |
++========+
+
+Athena is a system utility for creating and setting up a swapfiles.
+
++====================+
+| BUILD INSTRUCTIONS |
++====================+
+
+First, clone this repo with git and change the current working directory to that of the cloned repo.
+
+	git clone https://codeberg.org/Lanre/Trondheim.git --depth 1 && cd Trondheim
+
+Build the build tool.
+
+	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 Build.c -o Cake Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c \
+		-I Lib/Bifrost/Include/ -I Lib/Apollo/Include/
+
+Then build Trondheim.
+
+	./Cake --target x86_64-linux     # Build static binaries for x86-64 Linux.
+	./Cake --target x86_64-windows   # Or cross compile static binaries for x86-64 Windows.
+	./Cake --target aarch64-android  # Or cross compile static binaries for aarch64 Android.
+	./Cake --target aarch64-linux    # Or cross compile static binaries for aarch64 Linux.
+
++=============+
+| USAGE GUIDE |
++=============+
+
+Athena - Create and setup a FILE for paging and swapping.
+
+Usage:
+     Athena OPTION... FILE
+
+Options:
+    -f, --force
+          Overwrite the specified FILE if it already exists.
+
+    -h, --help
+          Display this help message and exit.
+
+    -p, --parent
+          Create all missing parent directories of FILE.
+
+    -P, --priority <PRIORITY>
+          Specify the swapfile PRIORITY. Where PRIORITY is an integer between 0 and
+          32767.
+
+    -S, --sparse-file
+          Create the new FILE by preallocating blocks instead of filling a file with
+          zeroes. Support for this option depends on the underlying filesystem.
+
+    -s, --size <SIZE>
+          Specify the SIZE of the swap FILE. The SIZE must be specified with a size
+          suffix, which is either MiB or GiB (The 'iB' is optional).
+
+    -V, --version
+          Display the version and license information of this program and exit.
+
+    -v, --verbose
+          Show what action is being performed. Note that error messages will always be
+          printed to the standard error stream, even when this option is not specified.
+
+You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+
++------------+--------------------------------------------------------------------------------------------------+
+| Exit code  | Description                                                                                      |
++------------+--------------------------------------------------------------------------------------------------+
+| 0          | The program ran without detected errors.                                                         |
+| 1          | Generic errors (permission issues...).                                                           |
+| 3          | Command line errors (Invalid Input, syntax errors...).                                           |
++------------+--------------------------------------------------------------------------------------------------+
+
++=========+
+| SUPPORT |
++=========+
+
+Athena has been tested on the following operating systems and corresponding architectures:
+{
+	{
+		.OS = "Android",
+		.Architecture = {
+			"aarch64",
+		},
+	},
+	{
+		.OS = "Linux",
+		.Architecture = {
+			"aarch64",
+			"x86_64",
+		},
+	},
+}
+
+Note that Athena may work on other platforms, but this has not been tested and may require patches for full
+support.
+
++=========+
+| LICENSE |
++=========+
+
+Athena and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
+
+Copyright (C) 2024-2026 Kolade Ayomide.

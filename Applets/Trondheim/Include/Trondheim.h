@@ -30,15 +30,15 @@
 	#error "Only libApollo version 2026.07.10 is currently supported."
 #endif
 
-#if (BIFROST_VERSION != 20260710L)
-	#error "Only libBifrost version 2026.07.10 is currently supported."
+#if (BIFROST_VERSION != 20260719L)
+	#error "Only libBifrost version 2026.07.19 is currently supported."
 #endif
 
 //+=============================================================================================================+
 //| Program information.                                                                                        |
 //+=============================================================================================================+
 #define TRONDHEIM "Trondheim"
-#define TRONDHEIM_VERSION "2026.07.13"
+#define TRONDHEIM_VERSION "2026.07.19"
 
 //+=============================================================================================================+
 //| Usage information.                                                                                          |

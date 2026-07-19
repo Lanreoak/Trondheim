@@ -15,7 +15,7 @@
 #| <https://www.gnu.org/licenses/>.                                                                             |
 #+==============================================================================================================+
 
-_Applets="Artemis Heimdall Hermes"
+_Applets="Artemis Athena Heimdall Hermes"
 
 _Artemis() {
 	if [[ "$cur" == "--" ]]; then
@@ -42,6 +42,46 @@ _Artemis() {
 		-o | --output)
 			_filedir
 			return
+		;;
+		*)
+			if [[ "$cur" == -* ]]; then
+				COMPREPLY=($(compgen -W "${OPTS[*]}" -- "$cur"))
+			fi
+
+			_filedir
+			return
+		;;
+	esac
+}
+
+_Athena() {
+	if [[ "$cur" == "--" ]]; then
+		_filedir
+	fi
+
+	local OPTS="
+		--force
+		--help
+		--parent
+		--priority
+		--size
+		--sparse-file
+		--verbose
+		--version"
+
+	local prev="${COMP_WORDS[COMP_CWORD - 1]}"
+	local cur="${COMP_WORDS[COMP_CWORD]}"
+
+	case $prev in
+		-h | --help | -V | --version)
+			return
+		;;
+		-p | --priority)
+			local PRIORITY="
+				{0..9}
+				32767"
+
+			COMPREPLY=($(compgen -W "${PRIORITY[*]}" -- "${cur#*=}"))
 		;;
 		*)
 			if [[ "$cur" == -* ]]; then
@@ -153,6 +193,9 @@ _Trondheim() {
 	case "$prev" in
 		Artemis)
 			_Artemis
+		;;
+		Athena)
+			_Athena
 		;;
 		Heimdall)
 			_Heimdall

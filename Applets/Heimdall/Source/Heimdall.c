@@ -19,13 +19,47 @@
 	#define _POSIX_C_SOURCE (200809L)
 #endif
 
-#include <dirent.h>
-#include <errno.h>
-#include <fcntl.h>
-#include <string.h>
-#include <sys/stat.h>
+#if !defined(_WIN32)
+	#include <dirent.h>
+	#include <errno.h>
+	#include <fcntl.h>
+	#include <string.h>
+	#include <sys/stat.h>
+#endif
 
 #include "Heimdall.h"
+
+#if defined(_WIN32)
+
+//+=============================================================================================================+
+//| Main function / entry point for Heimdall.                                                                   |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| * Heap:                                                                                                     |
+//|   The memory to use in this function. Heap must be passed in as non-NULL pointer and Heap->Cap must be      |
+//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
+//|   caller.                                                                                                   |
+//|                                                                                                             |
+//| * Argv:                                                                                                     |
+//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer.   |
+//|   Argv must contain modifiable, NUL terminated strings.                                                     |
+//|                                                                                                             |
+//| * Argc:                                                                                                     |
+//|   The total number of objects stored in Argv.                                                               |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
+//+=============================================================================================================+
+int HeimdallMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
+	return (void)Heap, (void)Argc, (void)Argv, TRONDHEIM_EXIT_HOSTERR;
+}
+
+//+=============================================================================================================+
+//| #if !defined(_WIN32).                                                                                       |
+//+=============================================================================================================+
+#else
 
 //+=============================================================================================================+
 //| Verifies that the host device has been unlocked after initial boot. i.e., that the filesystem has been      |
@@ -370,3 +404,8 @@ int HeimdallMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 	return (Error == TRONDHEIM_EXIT_SUCCESS && UserOpt.Cpu.Arg != NULL) ? HeimdallCpu__(Heap, UserOpt) : Error;
 }
+
+//+=============================================================================================================+
+//| _WIN32.                                                                                                     |
+//+=============================================================================================================+
+#endif

@@ -29,15 +29,15 @@
 	#error "Only libApollo version 2026.07.10 is currently supported."
 #endif
 
-#if (BIFROST_VERSION != 20260710L)
-	#error "Only libBifrost version 2026.07.10 is currently supported."
+#if (BIFROST_VERSION != 20260719L)
+	#error "Only libBifrost version 2026.07.19 is currently supported."
 #endif
 
 //+=============================================================================================================+
 //| Program information.                                                                                        |
 //+=============================================================================================================+
 #define PROGRAM "Cake"
-#define VERSION "2026.07.13"
+#define VERSION "2026.07.19"
 
 //+=============================================================================================================+
 //| Build directory.                                                                                            |
@@ -82,11 +82,10 @@ static const char Help[] = {
 	"          Display this help message and exit.\n\n"
 	"    -t, --target <TARGET>\n"
 	"          Specify the build target. Where TARGET is either of;\n"
-	"          android     -- Build static release binaries for Android.\n"
-	"          linux       -- Build static release binaries for Linux.\n"
-	"          linux-asan  -- Build sanitized debug binaries for Linux.\n"
-	"          linux-debug -- Build debug binaries for Linux.\n"
-	"          windows     -- Build static release binaries for Windows.\n\n"
+	"          aarch64-android -- Build static release binaries for aarch64 Android.\n"
+	"          aarch64-linux   -- Build static release binaries for aarch64 Linux.\n"
+	"          x86-64-linux    -- Build static release binaries for x86-64 Linux.\n"
+	"          x86-64-windows  -- Build static release binaries for x86-64 Windows.\n\n"
 	"    -V, --version\n"
 	"          Display the version and license information of this program and exit.\n\n"
 	"    -v, --verbose\n"
@@ -140,35 +139,47 @@ struct UserOpt {
 //| Build targets.                                                                                              |
 //+=============================================================================================================+
 static struct TargetInfo Targets[] = {
+	//+=====================================================================================================+
+	//| Release builds.                                                                                     |
+	//+=====================================================================================================+
 	{
-		.Flag = (char *[]) { "-s", "-static", "-Wno-unused-command-line-argument", FLAGS, NULL },
-		.Comp = "/usr/local/bin/aarch64-linux-android/aarch64-linux-android35-clang",
+		.Flag = (char *[]) { "-flto", "-static", "-s", "-Wno-unused-command-line-argument", FLAGS, NULL },
+		.Comp = "/usr/local/bin/aarch64-linux-android/aarch64-linux-android30-clang",
 		.Arch = "/usr/bin/ar",
-		.Name = "android",
+		.Name = "aarch64-android",
+	},
+	{
+		.Flag = (char *[]) { "-flto", "-static", "-s", FLAGS, NULL },
+		.Comp = "/usr/bin/aarch64-linux-gnu-gcc",
+		.Arch = "/usr/bin/aarch64-linux-gnu-ar",
+		.Name = "aarch64-linux",
 	},
 	{
 		.Flag = (char *[]) { "-flto", "-static", "-s", FLAGS, NULL },
 		.Comp = "/usr/bin/gcc",
 		.Arch = "/usr/bin/ar",
-		.Name = "linux",
+		.Name = "x86-64-linux",
 	},
+	{
+		.Flag = (char *[]) { "-flto", "-static", "-s", FLAGS, NULL },
+		.Comp = "/usr/bin/x86_64-w64-mingw32-gcc",
+		.Arch = "/usr/bin/x86_64-w64-mingw32-ar",
+		.Name = "x86-64-windows",
+	},
+	//+=====================================================================================================+
+	//| Debug builds.                                                                                       |
+	//+=====================================================================================================+
 	{
 		.Flag = (char *[]) { "-ggdb", FLAGS, NULL },
 		.Comp = "/usr/bin/gcc",
 		.Arch = "/usr/bin/ar",
-		.Name = "linux-debug",
+		.Name = "x86-64-linux-debug",
 	},
 	{
 		.Flag = (char *[]) { "-ggdb", "-fsanitize=memory,undefined", FLAGS, NULL },
 		.Comp = "/usr/bin/clang",
 		.Arch = "/usr/bin/ar",
-		.Name = "linux-asan",
-	},
-	{
-		.Flag = (char *[]) { "-static", FLAGS, NULL },
-		.Comp = "/usr/bin/x86_64-w64-mingw32-gcc",
-		.Arch = "/usr/bin/ar",
-		.Name = "windows",
+		.Name = "x86-64-linux-asan",
 	},
 };
 
@@ -179,6 +190,10 @@ static struct SourceFile LibFiles[] = {
 	{
 		.Src = "Applets/Artemis/Source/Artemis.c",
 		.Bin = BUILD_DIR "/Artemis.o"
+	},
+	{
+		.Src = "Applets/Athena/Source/Athena.c",
+		.Bin = BUILD_DIR "/Athena.o"
 	},
 	{
 		.Src = "Applets/Heimdall/Source/Heimdall.c",
@@ -253,6 +268,10 @@ static struct SourceFile BinFiles[] = {
 		.Bin = BUILD_DIR "/Artemis"
 	},
 	{
+		.Src = "Applets/Athena/Source/Main.c",
+		.Bin = BUILD_DIR "/Athena"
+	},
+	{
 		.Src = "Applets/Heimdall/Source/Main.c",
 		.Bin = BUILD_DIR "/Heimdall"
 	},
@@ -275,6 +294,10 @@ static struct SourceFile TestFiles[] = {
 	{
 		.Src = "Applets/Artemis/Test/Source/Main.c",
 		.Bin = BUILD_DIR "/TestArtemis"
+	},
+	{
+		.Src = "Applets/Athena/Test/Source/Main.c",
+		.Bin = BUILD_DIR "/TestAthena"
 	},
 	{
 		.Src = "Applets/Heimdall/Test/Source/Main.c",
@@ -439,14 +462,14 @@ static int Build__(struct BifrostHeap *Heap, struct DynArray *Array, struct User
 	long long int Error = BifrostRemove(Heap, BUILD_DIR, BIFROST_PATH_REMOVEALL);
 
 	if (Error < 0 && Error != -ENOENT) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove old build directory '%s': %s.\n", PROGRAM, BUILD_DIR, strerror(-Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove old build directory '%s': %s.\n", PROGRAM, BUILD_DIR, strerror((int)-Error));
 		return EXIT_FAILURE;
 	}
 
 	Error = BifrostCreateDir(Heap, BUILD_DIR, 0755, BIFROST_PATH_CREATEALL);
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create build directory '%s': %s.\n", PROGRAM, BUILD_DIR, strerror(-Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create build directory '%s': %s.\n", PROGRAM, BUILD_DIR, strerror((int)-Error));
 		return EXIT_FAILURE;
 	}
 

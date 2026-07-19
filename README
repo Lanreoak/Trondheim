@@ -4,7 +4,7 @@
   ██║  ██╔═██╗██║ ██║██║ ██║██║ ██║██╔═██║██╔═══╝  ██║  ██║╚═╝██║
   ██║  ██║ ██║██████║██║ ██║█████╔╝██║ ██║██████╗██████╗██║   ██║
   ╚═╝  ╚═╝ ╚═╝╚═════╝╚═╝ ╚═╝╚════╝ ╚═╝ ╚═╝╚═════╝╚═════╝╚═╝   ╚═╝
-                                                      v2026.07.13
+                                                      v2026.07.19
 +===========+
 | TRONDHEIM |
 +===========+
@@ -26,9 +26,10 @@ Build the build tool.
 
 Then build Trondheim.
 
-	./Cake --target linux    # Build static binaries for x86-64 Linux.
-	./Cake --target android  # Or build static binaries for aarch64 Android.
-	./Cake --target windows  # Or cross compile static binaries fro x86-64 Windows.
+	./Cake --target x86_64-linux     # Build static binaries for x86-64 Linux.
+	./Cake --target x86_64-windows   # Or cross compile static binaries for x86-64 Windows.
+	./Cake --target aarch64-android  # Or cross compile static binaries for aarch64 Android.
+	./Cake --target aarch64-linux    # Or cross compile static binaries for aarch64 Linux.
 
 +=============+
 | USAGE GUIDE |
