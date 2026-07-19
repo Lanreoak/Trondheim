@@ -59,7 +59,8 @@
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
 int AthenaMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
-	return (void)Heap, (void)Argc, (void)Argv, TRONDHEIM_EXIT_HOSTERR;
+	(void)Argc, (void)Argv, BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. Unsupported device.\n", ATHENA);
+	return TRONDHEIM_EXIT_HOSTERR;
 }
 
 //+=============================================================================================================+
