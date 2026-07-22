@@ -1,15 +1,15 @@
-██╗ ██╗██████╗█████╗  ██████╗ ██████╗ █████╗
-██║ ██║██╔═══╝██╔═██╗██╔██╔██╗██╔═══╝██╔═══╝
-██████║██████╗█████╔╝██║██║██║██████╗██████╗
-██╔═██║██╔═══╝██╔═██╗██║╚═╝██║██╔═══╝╚═══██║
-██║ ██║██████╗██║ ██║██║   ██║██████╗█████╔╝
-╚═╝ ╚═╝╚═════╝╚═╝ ╚═╝╚═╝   ╚═╝╚═════╝╚════╝
+█████╗ ██╗ ██╗██████╗
+██╔═██╗██║ ██║██╔═██║
+█████╔╝██║ ██║██║ ██║
+██╔═██╗██║ ██║██║ ██║
+██║ ██║██████║██║ ██║
+╚═╝ ╚═╝╚═════╝╚═╝ ╚═╝
 
-+========+
-| HERMES |
-+========+
++=====+
+| RUN |
++=====+
 
-Hermes is a system utility for controlling / managing the execution of other programs / utiliites.
+Run is a system utility for controlling / managing the execution of other programs / utiliites.
 
 +====================+
 | BUILD INSTRUCTIONS |
@@ -35,10 +35,10 @@ Then build Trondheim.
 | USAGE GUIDE |
 +=============+
 
-Hermes - Run the provided program as a child process.
+Run - Run the provided program as a child process.
 
 Usage:
-     Hermes [OPTION...] PROGRAM [ARGUMENT...]
+     Run [OPTION...] PROGRAM [ARGUMENT...]
 
 Options:
     -h, --help
@@ -77,7 +77,7 @@ You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondh
 | SUPPORT |
 +=========+
 
-Hermes has been tested on the following operating systems and corresponding architectures:
+Run has been tested on the following operating systems and corresponding architectures:
 {
 	{
 		.OS = "Android",
@@ -100,7 +100,7 @@ Hermes has been tested on the following operating systems and corresponding arch
 	},
 }
 
-Note that Hermes may work on other platforms, but this has not been tested and may require patches for full
+Note that Run may work on other platforms, but this has not been tested and may require patches for full
 support.
 
 +============================+
@@ -121,6 +121,6 @@ Answer:
 | LICENSE |
 +=========+
 
-Hermes and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
+Run and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
 
 Copyright (C) 2024-2026 Kolade Ayomide.

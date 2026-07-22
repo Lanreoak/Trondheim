@@ -15,9 +15,9 @@
 //| <https://www.gnu.org/licenses/>.                                                                            |
 //+=============================================================================================================+
 
-#include "Hermes.h"
+#include "Run.h"
 
 int main(int Argc, char *Argv[]) {
 	struct BifrostHeap Heap = { 0 };
-	return Argc = HermesMain(&Heap, Argc, Argv), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), Argc;
+	return Argc = RunMain(&Heap, Argc, Argv), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), Argc;
 }

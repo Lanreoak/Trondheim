@@ -18,319 +18,319 @@
 #include <errno.h>
 #include <stdlib.h>
 
-#include "Hermes.h"
+#include "Run.h"
 
 #if defined(_WIN32)
-	#define BIN "./Build/Trondheim.exe", "Hermes"
+	#define BIN "./Build/Trondheim.exe", "Run"
 	#define TAIL "\r\n"
 #else
-	#define BIN "./Build/Trondheim", "Hermes"
+	#define BIN "./Build/Trondheim", "Run"
 	#define TAIL "\n"
 #endif
 
 static void RunTest__(struct BifrostHeap *Heap) {
 	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
 		"+===============================================================================================================+\n"
-		"| Running Hermes tests.                                                                                         |\n"
+		"| Running Run tests.                                                                                            |\n"
 		"+===============================================================================================================+\n"
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --/help.                                                                                     |
+	//| Run --/help.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help", NULL },
 		"",
-		"Hermes: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed. Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --help=sdsd.                                                                                 |
+	//| Run --help=sdsd.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help=sdsd", NULL },
 		"",
-		"Hermes: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
+		"Run: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --/help=sdsd.                                                                                |
+	//| Run --/help=sdsd.                                                                                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help=sdsd", NULL },
 		"",
-		"Hermes: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
+		"Run: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --does-not-exist.                                                                            |
+	//| Run --does-not-exist.                                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--does-not-exist", NULL },
 		"",
-		"Hermes: Unrecognized option '--does-not-exist'." TAIL,
+		"Run: Unrecognized option '--does-not-exist'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --.                                                                                          |
+	//| Run --.                                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", NULL },
 		"",
-		"Hermes: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed. Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --/.                                                                                         |
+	//| Run --/.                                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/", NULL },
 		"",
-		"Hermes: Unrecognized option '--/'." TAIL,
+		"Run: Unrecognized option '--/'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --/does-not-exist.                                                                           |
+	//| Run --/does-not-exist.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/does-not-exist", NULL },
 		"",
-		"Hermes: Unrecognized option '--/does-not-exist'." TAIL,
+		"Run: Unrecognized option '--/does-not-exist'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -/.                                                                                          |
+	//| Run -/.                                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-/", NULL },
 		"",
-		"Hermes: Invalid option -- '/'." TAIL,
+		"Run: Invalid option -- '/'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -esd.                                                                                        |
+	//| Run -esd.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-esd", NULL },
 		"",
-		"Hermes: Invalid option -- 'e'." TAIL,
+		"Run: Invalid option -- 'e'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -nall,stderr,test.                                                                           |
+	//| Run -nall,stderr,test.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-nall,stderr,test", NULL },
 		"",
-		"Hermes: Failed to parse directive 'test' for '-n': Invalid argument." TAIL,
+		"Run: Failed to parse directive 'test' for '-n': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -n all, stderr,test.                                                                         |
+	//| Run -n all, stderr,test.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "all, stderr,test", NULL },
 		"",
-		"Hermes: Failed to parse directive ' stderr' for '-n': Invalid argument." TAIL,
+		"Run: Failed to parse directive ' stderr' for '-n': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -n ,all, stderr,test.                                                                        |
+	//| Run -n ,all, stderr,test.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", ",all, stderr,test", NULL },
 		"",
-		"Hermes: Failed to parse directive '' for '-n': Invalid argument." TAIL,
+		"Run: Failed to parse directive '' for '-n': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -n ' '.                                                                                      |
+	//| Run -n ' '.                                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n ", NULL },
 		"",
-		"Hermes: Failed to parse directive ' ' for '-n': Invalid argument." TAIL,
+		"Run: Failed to parse directive ' ' for '-n': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -n a.                                                                                        |
+	//| Run -n a.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "a", NULL },
 		"",
-		"Hermes: Failed to parse directive 'a' for '-n': Invalid argument." TAIL,
+		"Run: Failed to parse directive 'a' for '-n': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -n al.                                                                                       |
+	//| Run -n al.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "al", NULL },
 		"",
-		"Hermes: Failed to parse directive 'al' for '-n': Invalid argument." TAIL,
+		"Run: Failed to parse directive 'al' for '-n': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -n all.                                                                                      |
+	//| Run -n all.                                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "all", NULL },
 		"",
-		"Hermes: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed. Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -n all,stderr ,stdout.                                                                       |
+	//| Run -n all,stderr ,stdout.                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-nall,stderr ,stdout", NULL },
 		"",
-		"Hermes: Failed to parse directive 'stderr ' for '-n': Invalid argument." TAIL,
+		"Run: Failed to parse directive 'stderr ' for '-n': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -n all,stderr.stdout.                                                                        |
+	//| Run -n all,stderr.stdout.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-nall,stderr.stdout", NULL },
 		"",
-		"Hermes: Failed to parse directive 'stderr.stdout' for '-n': Invalid argument." TAIL,
+		"Run: Failed to parse directive 'stderr.stdout' for '-n': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --no-output all,stderr.stdout.                                                               |
+	//| Run --no-output all,stderr.stdout.                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--no-output", "all,stderr.stdout", NULL },
 		"",
-		"Hermes: Failed to parse directive 'stderr.stdout' for '--no-output': Invalid argument." TAIL,
+		"Run: Failed to parse directive 'stderr.stdout' for '--no-output': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -n all,stderr,stdout.                                                                        |
+	//| Run -n all,stderr,stdout.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "all,stderr,stdout", NULL },
 		"",
-		"Hermes: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed. Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --no-output all,stderr,stdout.                                                               |
+	//| Run --no-output all,stderr,stdout.                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--no-output", "all,stderr,stdout", NULL },
 		"",
-		"Hermes: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed. Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --verbose.                                                                                   |
+	//| Run --verbose.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--verbose", NULL },
 		"",
-		"Hermes: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed. Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --verbose.                                                                                   |
+	//| Run --verbose.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-v", NULL },
 		"",
-		"Hermes: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed. Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --input something --input anotherthing.                                                      |
+	//| Run --input something --input anotherthing.                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--input", "something", "--input", "anotherthing", NULL },
 		"",
-		"Hermes: Cannot proceed. '--input:anotherthing' conflicts with previous directive '--input:something'." TAIL,
+		"Run: Cannot proceed. '--input:anotherthing' conflicts with previous directive '--input:something'." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --input something --input anotherthing.                                                      |
+	//| Run --input something --input anotherthing.                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--input", "something", "-ianotherthing", NULL },
 		"",
-		"Hermes: Cannot proceed. '-i:anotherthing' conflicts with previous directive '--input:something'." TAIL,
+		"Run: Cannot proceed. '-i:anotherthing' conflicts with previous directive '--input:something'." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -338,31 +338,31 @@ static void RunTest__(struct BifrostHeap *Heap) {
 #if defined (_WIN32)
 
 	//+=====================================================================================================+
-	//| Hermes \0.                                                                                          |
+	//| Run \0.                                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "", NULL },
 		"",
-		"Hermes: Failed to spawn child process '\\0': No such file or directory." TAIL,
+		"Run: Failed to spawn child process '\\0': No such file or directory." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes \0 --help.                                                                                   |
+	//| Run \0 --help.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "", "--help", NULL },
 		"",
-		"Hermes: Failed to spawn child process '\\0': No such file or directory." TAIL,
+		"Run: Failed to spawn child process '\\0': No such file or directory." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes where cmd.exe.                                                                               |
+	//| Run where cmd.exe.                                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -374,7 +374,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --verbose where does\not\exist.                                                              |
+	//| Run --verbose where does\not\exist.                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -382,12 +382,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		"",
 		"",
 		"C:\\windows\\system32\\cmd.exe" TAIL
-		"Hermes: Child process 'where' exited (error code 0)." TAIL,
+		"Run: Child process 'where' exited (error code 0)." TAIL,
 		0
 	);
 
 	//+=====================================================================================================+
-	//| Hermes where does\not\exist.                                                                        |
+	//| Run where does\not\exist.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -399,19 +399,19 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --verbose where does\not\exist.                                                              |
+	//| Run --verbose where does\not\exist.                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--verbose", "where", "does\\not\\exist", NULL },
 		"",
 		"File not found" TAIL,
-		"Hermes: Child process 'where' exited (error code 1)." TAIL,
+		"Run: Child process 'where' exited (error code 1)." TAIL,
 		1
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --no-output stderr -- where does\not\exist.                                                  |
+	//| Run --no-output stderr -- where does\not\exist.                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -423,7 +423,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --no-output stdout -- where does\not\exist.                                                  |
+	//| Run --no-output stdout -- where does\not\exist.                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -440,91 +440,91 @@ static void RunTest__(struct BifrostHeap *Heap) {
 #else
 
 	//+=====================================================================================================+
-	//| Hermes \0.                                                                                          |
+	//| Run \0.                                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "", NULL },
 		"",
-		"Hermes: Failed to wait for child process '': No such file or directory." TAIL,
+		"Run: Failed to wait for child process '': No such file or directory." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes \0 --help.                                                                                   |
+	//| Run \0 --help.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "", "--help", NULL },
 		"",
-		"Hermes: Failed to wait for child process '': No such file or directory." TAIL,
+		"Run: Failed to wait for child process '': No such file or directory." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --help.                                                                                      |
+	//| Run --help.                                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", NULL },
 		"",
 		"",
-		HermesHelp,
+		RunHelp,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -h.                                                                                          |
+	//| Run -h.                                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-h", NULL },
 		"",
 		"",
-		HermesHelp,
+		RunHelp,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --version.                                                                                   |
+	//| Run --version.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--version", NULL },
 		"",
 		"",
-		HermesInfo,
+		RunInfo,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -V.                                                                                          |
+	//| Run -V.                                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-V", NULL },
 		"",
 		"",
-		HermesInfo,
+		RunInfo,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -- ls.                                                                                       |
+	//| Run -- ls.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "ls", NULL },
 		"",
-		"Hermes: Failed to wait for child process 'ls': No such file or directory." TAIL,
+		"Run: Failed to wait for child process 'ls': No such file or directory." TAIL,
 		"",
 		1
 	);
 
 	//+=====================================================================================================+
-	//| Hermes /bin/ls 𘚟.                                                                                  |
+	//| Run /bin/ls 𘚟.                                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -536,31 +536,31 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --verbose /bin/ls 𘚟.                                                                        |
+	//| Run --verbose /bin/ls 𘚟.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--verbose", "/bin/ls", "𘚟", NULL },
 		"",
 		"/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
-		"Hermes: Child process '/bin/ls' exited (error code 2)." TAIL,
+		"Run: Child process '/bin/ls' exited (error code 2)." TAIL,
 		1
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --verbose /bin/ls 𘚟.                                                                        |
+	//| Run --verbose /bin/ls 𘚟.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-v", "/bin/ls", "𘚟", NULL },
 		"",
 		"/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
-		"Hermes: Child process '/bin/ls' exited (error code 2)." TAIL,
+		"Run: Child process '/bin/ls' exited (error code 2)." TAIL,
 		1
 	);
 
 	//+=====================================================================================================+
-	//| Hermes /bin/ls 𘚟 s'ss.                                                                             |
+	//| Run /bin/ls 𘚟 s'ss.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -572,7 +572,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes /bin/ls 𘚟 .                                                                                 |
+	//| Run /bin/ls 𘚟 .                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -584,7 +584,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes /bin/ls  𘚟.                                                                                 |
+	//| Run /bin/ls  𘚟.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -596,7 +596,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes /bin/ls .                                                                                    |
+	//| Run /bin/ls .                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -608,7 +608,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes -- /bin/ls /bin/cat.                                                                         |
+	//| Run -- /bin/ls /bin/cat.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -620,7 +620,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --no-output stdout -- /bin/ls /bin/cat.                                                      |
+	//| Run --no-output stdout -- /bin/ls /bin/cat.                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -632,7 +632,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --no-output stderr /bin/ls /bin/cat.                                                         |
+	//| Run --no-output stderr /bin/ls /bin/cat.                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -644,7 +644,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --no-output all -- /bin/ls /bin/cat.                                                         |
+	//| Run --no-output all -- /bin/ls /bin/cat.                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -656,31 +656,31 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --no-output -- /bin/ls /bin/cat.                                                             |
+	//| Run --no-output -- /bin/ls /bin/cat.                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "--", "/bin/ls", "/bin/cat", NULL },
 		"",
-		"Hermes: An argument is required for '-n' but none was supplied." TAIL,
+		"Run: An argument is required for '-n' but none was supplied." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --no-output testing -- /bin/ls /bin/cat.                                                     |
+	//| Run --no-output testing -- /bin/ls /bin/cat.                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "testing", "--", "/bin/ls", "/bin/cat", NULL },
 		"",
-		"Hermes: Failed to parse directive 'testing' for '-n': Invalid argument." TAIL,
+		"Run: Failed to parse directive 'testing' for '-n': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --no-output stderr /bin/cp.                                                                  |
+	//| Run --no-output stderr /bin/cp.                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -692,7 +692,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --input no --/no-output stderr -- /bin/rm -i /bin/rm.                                        |
+	//| Run --input no --/no-output stderr -- /bin/rm -i /bin/rm.                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -704,7 +704,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --input no --no-output stderr /bin/rm -i /bin/rm.                                            |
+	//| Run --input no --no-output stderr /bin/rm -i /bin/rm.                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -716,7 +716,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --no-output stderr -- /bin/rm -i /bin/rm.                                                    |
+	//| Run --no-output stderr -- /bin/rm -i /bin/rm.                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -728,7 +728,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --/no-output stderr /bin/rm -i /bin/rm.                                                      |
+	//| Run --/no-output stderr /bin/rm -i /bin/rm.                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
@@ -740,7 +740,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Hermes --/no-output invalid -- /bin/rm -i /bin/rm.                                                  |
+	//| Run --/no-output invalid -- /bin/rm -i /bin/rm.                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,

@@ -15,7 +15,7 @@
 #| <https://www.gnu.org/licenses/>.                                                                             |
 #+==============================================================================================================+
 
-_Hermes() {
+_Run() {
 	local OPTS="
 		--help
 		--input
@@ -66,4 +66,4 @@ _Hermes() {
 	esac
 }
 
-complete -F _Hermes Hermes
+complete -F _Run Run
