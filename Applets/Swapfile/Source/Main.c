@@ -15,9 +15,9 @@
 //| <https://www.gnu.org/licenses/>.                                                                            |
 //+=============================================================================================================+
 
-#include "Athena.h"
+#include "Swapfile.h"
 
 int main(int Argc, char *Argv[]) {
 	struct BifrostHeap Heap = { 0 };
-	return Argc = AthenaMain(&Heap, Argc, Argv), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), Argc;
+	return Argc = SwapfileMain(&Heap, Argc, Argv), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), Argc;
 }

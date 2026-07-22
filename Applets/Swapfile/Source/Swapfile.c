@@ -33,12 +33,12 @@
 	#include <sys/swap.h>
 #endif
 
-#include "Athena.h"
+#include "Swapfile.h"
 
 #if defined(_WIN32)
 
 //+=============================================================================================================+
-//| Main function / entry point for Athena.                                                                     |
+//| Main function / entry point for Swapfile.                                                                   |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -58,8 +58,8 @@
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-int AthenaMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
-	(void)Argc, (void)Argv, BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. Unsupported device.\n", ATHENA);
+int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
+	(void)Argc, (void)Argv, BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. Unsupported device.\n", SWAPFILE);
 	return TRONDHEIM_EXIT_HOSTERR;
 }
 
@@ -88,7 +88,7 @@ int AthenaMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-static int AthenaParseSize__(uintmax_t *Parsed, char *Ptr, size_t Len) {
+static int SwapfileParseSize__(uintmax_t *Parsed, char *Ptr, size_t Len) {
 	char Tmp = 0; int Error = -EINVAL;
 
 	for (size_t Index = 0; Index < Len; Index += 1) {
@@ -139,7 +139,7 @@ ParseError:
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-static int AthenaCreateSwapfile__(const char *Path, int File, long int PageSize, struct AthenaOpt UserOpt) {
+static int SwapfileCreateSwapfile__(const char *Path, int File, long int PageSize, struct SwapfileOpt UserOpt) {
 	if (flock(File, LOCK_EX | LOCK_NB) < 0 || fchown(File, 0, 0) < 0) {
 		return -errno;
 	}
@@ -193,7 +193,7 @@ static int AthenaCreateSwapfile__(const char *Path, int File, long int PageSize,
 			return Error;
 		}
 
-		char Label[] = "Athena"; Error = BifrostWrite(Label, sizeof(Label) - 1, File, 0);
+		char Label[] = "Swapfile"; Error = BifrostWrite(Label, sizeof(Label) - 1, File, 0);
 
 		if (Error < 0) {
 			return Error;
@@ -240,11 +240,11 @@ static int AthenaCreateSwapfile__(const char *Path, int File, long int PageSize,
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int Athena__(struct BifrostHeap *Heap, const char *Path, struct AthenaOpt UserOpt) {
+static int Swapfile__(struct BifrostHeap *Heap, const char *Path, struct SwapfileOpt UserOpt) {
 	long int PageSize = sysconf(_SC_PAGESIZE); PageSize = (PageSize <= 0) ? 4096 : PageSize;
 
 	if (UserOpt.Size.Val < 100 * 1024 * 1024 || ((long int)UserOpt.Size.Val / PageSize) < 10) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0 , "%s: Cannot proceed. The file size '%s' specified with the '%s' option is too small.\n", ATHENA, UserOpt.Size.Arg, UserOpt.Size.Opt);
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0 , "%s: Cannot proceed. The file size '%s' specified with the '%s' option is too small.\n", SWAPFILE, UserOpt.Size.Arg, UserOpt.Size.Opt);
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
@@ -254,7 +254,7 @@ static int Athena__(struct BifrostHeap *Heap, const char *Path, struct AthenaOpt
 		Error = BifrostCreateDirname(Heap, Path, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
 
 		if (Error < 0 && Error != -EEXIST) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create target directory: %s.\n", ATHENA, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create target directory: %s.\n", SWAPFILE, strerror((int)-Error));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
@@ -263,7 +263,7 @@ static int Athena__(struct BifrostHeap *Heap, const char *Path, struct AthenaOpt
 		Error = BifrostRemove(Heap, Path, 0);
 
 		if (Error < 0 && Error != -ENOENT) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to overwrite '%s': %s.\n", ATHENA, Path, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to overwrite '%s': %s.\n", SWAPFILE, Path, strerror((int)-Error));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
@@ -271,26 +271,26 @@ static int Athena__(struct BifrostHeap *Heap, const char *Path, struct AthenaOpt
 	int File = open(Path, O_WRONLY | O_MSLOP | O_CREAT | O_TRUNC | O_EXCL, S_IRUSR | S_IWUSR);
 
 	if (File < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create empty file '%s': %s.\n", ATHENA, Path, strerror(errno));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create empty file '%s': %s.\n", SWAPFILE, Path, strerror(errno));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	Error = AthenaCreateSwapfile__(Path, File, PageSize, UserOpt), (void)close(File);
+	Error = SwapfileCreateSwapfile__(Path, File, PageSize, UserOpt), (void)close(File);
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create swapfile '%s': %s.\n", ATHENA, Path, strerror((int)-Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create swapfile '%s': %s.\n", SWAPFILE, Path, strerror((int)-Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
 	if (UserOpt.Verbose == 1) {
-		(void)BifrostHeapWrite(Heap, STDOUT_FILENO, 0, "%s: Created new swapfile '%s', size = %zu MiB.\n", ATHENA, Path, UserOpt.Size.Val / 1024 / 1024);
+		(void)BifrostHeapWrite(Heap, STDOUT_FILENO, 0, "%s: Created new swapfile '%s', size = %zu MiB.\n", SWAPFILE, Path, UserOpt.Size.Val / 1024 / 1024);
 	}
 
 	return TRONDHEIM_EXIT_SUCCESS;
 }
 
 //+=============================================================================================================+
-//| Main function / entry point for Athena.                                                                     |
+//| Main function / entry point for Swapfile.                                                                   |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -310,7 +310,7 @@ static int Athena__(struct BifrostHeap *Heap, const char *Path, struct AthenaOpt
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-int AthenaMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
+int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 	struct ApolloOpt OptList[] = {
 		{
 			.LngOpt = "--force",
@@ -365,7 +365,7 @@ int AthenaMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 	struct ApolloOptRes OptRes = { 0 };
 	int Error = 0;
 
-	struct AthenaOpt UserOpt = { 0 };
+	struct SwapfileOpt UserOpt = { 0 };
 
 	for (uintmax_t Parsed = 0; (Error = ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) == 0; /* ( x _ x) */) {
 		switch (OptRes.Ident) {
@@ -383,7 +383,7 @@ int AthenaMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 			case 'P':
 				if (UserOpt.Priority.Opt != NULL) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%zu'.\n", ATHENA, OptRes.Option, OptRes.OptArg, UserOpt.Priority.Opt, UserOpt.Priority.Arg);
+					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%zu'.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, UserOpt.Priority.Opt, UserOpt.Priority.Arg);
 					return TRONDHEIM_EXIT_FAILURE;
 				}
 
@@ -394,7 +394,7 @@ int AthenaMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s' for '%s': %s.\n", ATHENA, OptRes.OptArg, OptRes.Option, strerror(-Error));
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s' for '%s': %s.\n", SWAPFILE, OptRes.OptArg, OptRes.Option, strerror(-Error));
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'S':
@@ -403,18 +403,18 @@ int AthenaMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 			case 's':
 				if (UserOpt.Size.Opt != NULL) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%s'.\n", ATHENA, OptRes.Option, OptRes.OptArg, UserOpt.Size.Opt, UserOpt.Size.Arg);
+					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%s'.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, UserOpt.Size.Opt, UserOpt.Size.Arg);
 					return TRONDHEIM_EXIT_FAILURE;
 				}
 
-				Error = AthenaParseSize__(&Parsed, OptRes.OptArg, strlen(OptRes.OptArg));
+				Error = SwapfileParseSize__(&Parsed, OptRes.OptArg, strlen(OptRes.OptArg));
 
 				if (Error == 0) {
 					UserOpt.Size = (__typeof__(UserOpt.Size)) { .Opt = OptRes.Option, .Arg = OptRes.OptArg, .Val = (size_t)Parsed };
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s' for '%s': %s.\n", ATHENA, OptRes.OptArg, OptRes.Option, strerror(-Error));
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s' for '%s': %s.\n", SWAPFILE, OptRes.OptArg, OptRes.Option, strerror(-Error));
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'V':
@@ -426,7 +426,7 @@ int AthenaMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				break;
 
 			default:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unhandled Option '%s'. This is a bug, stop trying to eat it.\n", ATHENA, OptRes.Option);
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unhandled Option '%s'. This is a bug, stop trying to eat it.\n", SWAPFILE, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
@@ -436,51 +436,51 @@ int AthenaMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 			break;
 
 		case APOLLO_EXIT_INVLNGOPT:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", ATHENA, OptRes.Option);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", SWAPFILE, OptRes.Option);
 			return TRONDHEIM_EXIT_CLERROR;
 
 		case APOLLO_EXIT_INVSHTOPT:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", ATHENA, &OptRes.Option[1]);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", SWAPFILE, &OptRes.Option[1]);
 			return TRONDHEIM_EXIT_CLERROR;
 
 		case APOLLO_EXIT_MISOPTARG:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", ATHENA, OptRes.Option);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", SWAPFILE, OptRes.Option);
 			return TRONDHEIM_EXIT_CLERROR;
 
 		case APOLLO_EXIT_INVOPTARG:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", ATHENA, OptRes.Option, OptRes.OptArg);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", SWAPFILE, OptRes.Option, OptRes.OptArg);
 			return TRONDHEIM_EXIT_CLERROR;
 
 		default:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: API precondition violation. Please, ignore the unmarked van outside.\n", ATHENA);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: API precondition violation. Please, ignore the unmarked van outside.\n", SWAPFILE);
 			return TRONDHEIM_EXIT_FAILURE;
 	}
 
 	if (UserOpt.Help == 1) {
-		(void)BifrostWrite(AthenaHelp, sizeof(AthenaHelp) - 1, STDOUT_FILENO, 0);
+		(void)BifrostWrite(SwapfileHelp, sizeof(SwapfileHelp) - 1, STDOUT_FILENO, 0);
 		return TRONDHEIM_EXIT_SUCCESS;
 	}
 
 	if (UserOpt.Info == 1) {
-		(void)BifrostWrite(AthenaInfo, sizeof(AthenaInfo) - 1, STDOUT_FILENO, 0);
+		(void)BifrostWrite(SwapfileInfo, sizeof(SwapfileInfo) - 1, STDOUT_FILENO, 0);
 		return TRONDHEIM_EXIT_SUCCESS;
 	}
 
 	switch (OptRes.PosLen) {
 		case 0:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. Missing file argument.\n", ATHENA);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. Missing file argument.\n", SWAPFILE);
 			return TRONDHEIM_EXIT_FAILURE;
 
 		case 1:
 			if (UserOpt.Size.Arg != 0) {
-				return Athena__(Heap, OptRes.PosArg[0], UserOpt);
+				return Swapfile__(Heap, OptRes.PosArg[0], UserOpt);
 			}
 
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. The '--size' option was not specified.\n", ATHENA);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. The '--size' option was not specified.\n", SWAPFILE);
 			return TRONDHEIM_EXIT_FAILURE;
 
 		default:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unexpected argument '%s'.\n", ATHENA, OptRes.PosArg[1]);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unexpected argument '%s'.\n", SWAPFILE, OptRes.PosArg[1]);
 			return TRONDHEIM_EXIT_FAILURE;
 	}
 }

@@ -19,45 +19,45 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "Athena.h"
+#include "Swapfile.h"
 
 #if defined(_WIN32)
-	#define BIN "./Build/Trondheim.exe", "Athena"
+	#define BIN "./Build/Trondheim.exe", "Swapfile"
 	#define TAIL "\r\n"
 #else
-	#define BIN "./Build/Trondheim", "Athena"
+	#define BIN "./Build/Trondheim", "Swapfile"
 	#define TAIL "\n"
 #endif
 
 static void RunTest__(struct BifrostHeap *Heap) {
 	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
 		"+===============================================================================================================+\n"
-		"| Running Athena tests.                                                                                         |\n"
+		"| Running Swapfile tests.                                                                                       |\n"
 		"+===============================================================================================================+\n"
 	);
 
 #if defined (_WIN32)
 
 	//+=====================================================================================================+
-	//| Athena --help.                                                                                      |
+	//| Swapfile --help.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", NULL },
 		"",
-		"Trondheim: 'Athena' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Swapfile' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --help.                                                                                      |
+	//| Swapfile --help.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN ".exe", "--help", NULL },
 		"",
-		"Trondheim: 'Athena.exe' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Swapfile.exe' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -68,331 +68,331 @@ static void RunTest__(struct BifrostHeap *Heap) {
 #else
 
 	//+=====================================================================================================+
-	//| Athena --/help.                                                                                     |
+	//| Swapfile --/help.                                                                                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help", NULL },
 		"",
-		"Athena: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed. Missing file argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --help=sdsd.                                                                                 |
+	//| Swapfile --help=sdsd.                                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help=sdsd", NULL },
 		"",
-		"Athena: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
+		"Swapfile: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Athena --/help=sdsd.                                                                                |
+	//| Swapfile --/help=sdsd.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help=sdsd", NULL },
 		"",
-		"Athena: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
+		"Swapfile: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Athena --does-not-exist.                                                                            |
+	//| Swapfile --does-not-exist.                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--does-not-exist", NULL },
 		"",
-		"Athena: Unrecognized option '--does-not-exist'." TAIL,
+		"Swapfile: Unrecognized option '--does-not-exist'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Athena --.                                                                                          |
+	//| Swapfile --.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", NULL },
 		"",
-		"Athena: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed. Missing file argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --/.                                                                                         |
+	//| Swapfile --/.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/", NULL },
 		"",
-		"Athena: Unrecognized option '--/'." TAIL,
+		"Swapfile: Unrecognized option '--/'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Athena --/does-not-exist.                                                                           |
+	//| Swapfile --/does-not-exist.                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/does-not-exist", NULL },
 		"",
-		"Athena: Unrecognized option '--/does-not-exist'." TAIL,
+		"Swapfile: Unrecognized option '--/does-not-exist'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Athena -/.                                                                                          |
+	//| Swapfile -/.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-/", NULL },
 		"",
-		"Athena: Invalid option -- '/'." TAIL,
+		"Swapfile: Invalid option -- '/'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Athena -esd.                                                                                        |
+	//| Swapfile -esd.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-esd", NULL },
 		"",
-		"Athena: Invalid option -- 'e'." TAIL,
+		"Swapfile: Invalid option -- 'e'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Athena --verbose.                                                                                   |
+	//| Swapfile --verbose.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--verbose", NULL },
 		"",
-		"Athena: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed. Missing file argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --verbose.                                                                                   |
+	//| Swapfile --verbose.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-v", NULL },
 		"",
-		"Athena: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed. Missing file argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --help.                                                                                      |
+	//| Swapfile --help.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", NULL },
 		"",
 		"",
-		AthenaHelp,
+		SwapfileHelp,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Athena -h.                                                                                          |
+	//| Swapfile -h.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-h", NULL },
 		"",
 		"",
-		AthenaHelp,
+		SwapfileHelp,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Athena --version.                                                                                   |
+	//| Swapfile --version.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--version", NULL },
 		"",
 		"",
-		AthenaInfo,
+		SwapfileInfo,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Athena -V.                                                                                          |
+	//| Swapfile -V.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-V", NULL },
 		"",
 		"",
-		AthenaInfo,
+		SwapfileInfo,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Athena --priority <PRIORITY>.                                                                       |
+	//| Swapfile --priority <PRIORITY>.                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--priority", "32768", NULL },
 		"",
-		"Athena: Failed to parse directive '32768' for '--priority': Numerical result out of range." TAIL,
+		"Swapfile: Failed to parse directive '32768' for '--priority': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --priority <PRIORITY>.                                                                       |
+	//| Swapfile --priority <PRIORITY>.                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--priority=-1", NULL },
 		"",
-		"Athena: Failed to parse directive '-1' for '--priority': Numerical result out of range." TAIL,
+		"Swapfile: Failed to parse directive '-1' for '--priority': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --priority <PRIORITY>.                                                                       |
+	//| Swapfile --priority <PRIORITY>.                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--priority", "0", NULL },
 		"",
-		"Athena: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed. Missing file argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --priority <PRIORITY>.                                                                       |
+	//| Swapfile --priority <PRIORITY>.                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--priority", "32767", NULL },
 		"",
-		"Athena: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed. Missing file argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --size <SIZE>.                                                                               |
+	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "20000000000000000000000000g", NULL },
 		"",
-		"Athena: Failed to parse directive '20000000000000000000000000g' for '--size': Numerical result out of range." TAIL,
+		"Swapfile: Failed to parse directive '20000000000000000000000000g' for '--size': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --size <SIZE>.                                                                               |
+	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "20000g", NULL },
 		"",
-		"Athena: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed. Missing file argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --size <SIZE>.                                                                               |
+	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "20000k", NULL },
 		"",
-		"Athena: Failed to parse directive '20000k' for '--size': Invalid argument." TAIL,
+		"Swapfile: Failed to parse directive '20000k' for '--size': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --size <SIZE>.                                                                               |
+	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "20000t", NULL },
 		"",
-		"Athena: Failed to parse directive '20000t' for '--size': Invalid argument." TAIL,
+		"Swapfile: Failed to parse directive '20000t' for '--size': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --size <SIZE>.                                                                               |
+	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "20000", NULL },
 		"",
-		"Athena: Failed to parse directive '20000' for '--size': Invalid argument." TAIL,
+		"Swapfile: Failed to parse directive '20000' for '--size': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --size <SIZE>.                                                                               |
+	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", " ", NULL },
 		"",
-		"Athena: Failed to parse directive ' ' for '--size': Invalid argument." TAIL,
+		"Swapfile: Failed to parse directive ' ' for '--size': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --size <SIZE>.                                                                               |
+	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "", NULL },
 		"",
-		"Athena: An argument is required for '--size' but none was supplied." TAIL,
+		"Swapfile: An argument is required for '--size' but none was supplied." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Athena --size <SIZE>.                                                                               |
+	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "m", NULL },
 		"",
-		"Athena: Failed to parse directive 'm' for '--size': Invalid argument." TAIL,
+		"Swapfile: Failed to parse directive 'm' for '--size': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Athena --size 2303m 'Output'.                                                                       |
+	//| Swapfile --size 2303m 'Output'.                                                                     |
 	//+=====================================================================================================+
 	{
 		char Output[] = "TestSwapfile";
@@ -401,7 +401,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { BIN, "--size", "2303m", Output, Output, NULL },
 			"",
-			"Athena: Unexpected argument 'TestSwapfile'." TAIL,
+			"Swapfile: Unexpected argument 'TestSwapfile'." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -410,7 +410,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { BIN, "--size", "2303mib", Output, NULL },
 			"",
-			"Athena: Failed to create swapfile 'TestSwapfile': Operation not permitted." TAIL,
+			"Swapfile: Failed to create swapfile 'TestSwapfile': Operation not permitted." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -419,7 +419,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { BIN, "--size", "2303mb", Output, NULL },
 			"",
-			"Athena: Failed to create empty file 'TestSwapfile': File exists." TAIL,
+			"Swapfile: Failed to create empty file 'TestSwapfile': File exists." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -428,7 +428,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { BIN, "--size", "2g", "--force", Output, NULL },
 			"",
-			"Athena: Failed to create swapfile 'TestSwapfile': Operation not permitted." TAIL,
+			"Swapfile: Failed to create swapfile 'TestSwapfile': Operation not permitted." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -436,13 +436,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		long long int Error = BifrostRemove(Heap, Output, 0);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", ATHENA, Output, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", SWAPFILE, Output, strerror((int)-Error));
 			abort();
 		}
 	}
 
 	//+=====================================================================================================+
-	//| Athena --size 2303m --parent 'Output'.                                                              |
+	//| Swapfile --size 2303m --parent 'Output'.                                                            |
 	//+=====================================================================================================+
 	{
 		char Output[] = "TestDirectory/TestSwapfile";
@@ -451,7 +451,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { BIN, "--size", "99m", "--parent", Output, NULL },
 			"",
-			"Athena: Cannot proceed. The file size '99m' specified with the '--size' option is too small." TAIL,
+			"Swapfile: Cannot proceed. The file size '99m' specified with the '--size' option is too small." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -460,7 +460,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { BIN, "--size", "100M", Output, NULL },
 			"",
-			"Athena: Failed to create empty file 'TestDirectory/TestSwapfile': No such file or directory." TAIL,
+			"Swapfile: Failed to create empty file 'TestDirectory/TestSwapfile': No such file or directory." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -469,7 +469,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { BIN, "--size", "100mIB", "--parent", "--priority=23232", Output, NULL },
 			"",
-			"Athena: Failed to create swapfile 'TestDirectory/TestSwapfile': Operation not permitted." TAIL,
+			"Swapfile: Failed to create swapfile 'TestDirectory/TestSwapfile': Operation not permitted." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -477,7 +477,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		long long int Error = BifrostRemove(Heap, "TestDirectory", BIFROST_PATH_REMOVEALL);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", ATHENA, Output, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", SWAPFILE, Output, strerror((int)-Error));
 			abort();
 		}
 	}

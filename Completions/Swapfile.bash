@@ -15,7 +15,7 @@
 #| <https://www.gnu.org/licenses/>.                                                                             |
 #+==============================================================================================================+
 
-_Athena() {
+_Swapfile() {
 	if [[ "$cur" == "--" ]]; then
 		_filedir
 	fi
@@ -55,4 +55,4 @@ _Athena() {
 	esac
 }
 
-complete -F _Athena Athena
+complete -F _Swapfile Swapfile

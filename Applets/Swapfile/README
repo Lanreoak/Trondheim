@@ -1,15 +1,15 @@
- ████╗ ██████╗██╗ ██╗██████╗██████╗ ████╗
-██╔═██╗╚═██╔═╝██║ ██║██╔═══╝██╔═██║██╔═██╗
-██████║  ██║  ██████║██████╗██║ ██║██████║
-██╔═██║  ██║  ██╔═██║██╔═══╝██║ ██║██╔═██║
-██║ ██║  ██║  ██║ ██║██████╗██║ ██║██║ ██║
-╚═╝ ╚═╝  ╚═╝  ╚═╝ ╚═╝╚═════╝╚═╝ ╚═╝╚═╝ ╚═╝
+ █████╗██╗   ██╗ ████╗ █████╗ ██████╗██████╗██╗    ██████╗
+██╔═══╝██║   ██║██╔═██╗██╔═██╗██╔═══╝╚═██╔═╝██║    ██╔═══╝
+██████╗██║██╗██║██████║█████╔╝██████╗  ██║  ██║    ██████╗
+╚═══██║██║██║██║██╔═██║██╔══╝ ██╔═══╝  ██║  ██║    ██╔═══╝
+█████╔╝╚██████╔╝██║ ██║██║    ██║    ██████╗██████╗██████╗
+╚════╝  ╚═════╝ ╚═╝ ╚═╝╚═╝    ╚═╝    ╚═════╝╚═════╝╚═════╝
 
-+========+
-| ATHENA |
-+========+
++==========+
+| Swapfile |
++==========+
 
-Athena is a system utility for creating and setting up a swapfiles.
+Swapfile is a system utility for creating and setting up a swapfiles.
 
 +====================+
 | BUILD INSTRUCTIONS |
@@ -35,10 +35,10 @@ Then build Trondheim.
 | USAGE GUIDE |
 +=============+
 
-Athena - Create and setup a FILE for paging and swapping.
+Swapfile - Create and setup a FILE for paging and swapping.
 
 Usage:
-     Athena OPTION... FILE
+     Swapfile OPTION... FILE
 
 Options:
     -f, --force
@@ -83,7 +83,7 @@ You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondh
 | SUPPORT |
 +=========+
 
-Athena has been tested on the following operating systems and corresponding architectures:
+Swapfile has been tested on the following operating systems and corresponding architectures:
 {
 	{
 		.OS = "Android",
@@ -100,13 +100,13 @@ Athena has been tested on the following operating systems and corresponding arch
 	},
 }
 
-Note that Athena may work on other platforms, but this has not been tested and may require patches for full
+Note that Swapfile may work on other platforms, but this has not been tested and may require patches for full
 support.
 
 +=========+
 | LICENSE |
 +=========+
 
-Athena and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
+Swapfile and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
 
 Copyright (C) 2024-2026 Kolade Ayomide.
