@@ -25,7 +25,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#include "Artemis.h"
+#include "Prune.h"
 
 //+=============================================================================================================+
 //| Runtime limits.                                                                                             |
@@ -47,7 +47,7 @@ enum { DOMAIN_MAX = (255), LABEL_MAX = (63), READ_MAX = (512 * 1024 * 1024), THR
 //+=============================================================================================================+
 //| This function will return the processed string.                                                             |
 //+=============================================================================================================+
-static char *ArtemisProcessDomain__(char *Ptr, size_t Len) {
+static char *PruneProcessDomain__(char *Ptr, size_t Len) {
 	char Tmp = '\0';
 
 	for (size_t Cursor = 0; Cursor < (Len / 2); Cursor += 1) {
@@ -71,7 +71,7 @@ static char *ArtemisProcessDomain__(char *Ptr, size_t Len) {
 //+=============================================================================================================+
 //| This function will return an int, following memcmp(3) semantics for ordering.                               |
 //+=============================================================================================================+
-static int ArtemisQSortHelper__(const void *S1, const void *S2) {
+static int PruneQSortHelper__(const void *S1, const void *S2) {
 	const unsigned char *S1__ = *(const unsigned char **)S1;
 	const unsigned char *S2__ = *(const unsigned char **)S2;
 
@@ -105,7 +105,7 @@ static int ArtemisQSortHelper__(const void *S1, const void *S2) {
 //+=============================================================================================================+
 //| This function will return the number of valid wildcard domain names in Heap.                                |
 //+=============================================================================================================+
-static size_t ArtemisCountDomains__(struct BifrostHeap *Heap) {
+static size_t PruneCountDomains__(struct BifrostHeap *Heap) {
 	size_t Domains = 0;
 
 	for (struct BifrostToken Line = { 0 }, Host = { 0 }; BifrostSplit(&Line, Heap->Ptr, Heap->Len, "\n") == 0; Host.Ind = 0) {
@@ -142,13 +142,13 @@ static size_t ArtemisCountDomains__(struct BifrostHeap *Heap) {
 //|                                                                                                             |
 //| * Array:                                                                                                    |
 //|   The array to store the domain names into. Array must be passed in as a non-NULL pointer to a dynamic      |
-//|   array already allocated using the result of ArtemisCountDomains__().                                      |
+//|   array already allocated using the result of PruneCountDomains__().                                        |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return the number of invalid wildcard domain names in Heap.                              |
 //+=============================================================================================================+
-static size_t ArtemisCollectDomains__(struct BifrostHeap *Heap, struct ArtemisArray *Array) {
+static size_t PruneCollectDomains__(struct BifrostHeap *Heap, struct PruneArray *Array) {
 	size_t Invalid = 0;
 
 	for (struct BifrostToken Line = { 0 }, Host = { 0 }; BifrostSplit(&Line, Heap->Ptr, Heap->Len, "\n") == 0; Host.Ind = 0) {
@@ -168,14 +168,14 @@ static size_t ArtemisCollectDomains__(struct BifrostHeap *Heap, struct ArtemisAr
 			}
 		}
 
-		Line.Ptr[Line.Len] = (char)Line.Len, Array->Ptr[Array->Len -= 1] = ArtemisProcessDomain__(Line.Ptr, Line.Len + 1);
+		Line.Ptr[Line.Len] = (char)Line.Len, Array->Ptr[Array->Len -= 1] = PruneProcessDomain__(Line.Ptr, Line.Len + 1);
 		continue;
 
 	ResumeParsing:
 		Invalid += 1;
 	}
 
-	return qsort(Array->Ptr, Array->Len = Array->Cap, sizeof(Array->Ptr[0]), ArtemisQSortHelper__), Invalid;
+	return qsort(Array->Ptr, Array->Len = Array->Cap, sizeof(Array->Ptr[0]), PruneQSortHelper__), Invalid;
 }
 
 //+=============================================================================================================+
@@ -193,7 +193,7 @@ static size_t ArtemisCollectDomains__(struct BifrostHeap *Heap, struct ArtemisAr
 //+=============================================================================================================+
 //| This function will return the number of domains names "removed" from Ptr.                                   |
 //+=============================================================================================================+
-static size_t ArtemisRemoveDuplicates__(char *Ptr[], size_t Len) {
+static size_t PruneRemoveDuplicates__(char *Ptr[], size_t Len) {
 	struct BifrostSlice Outer = { 0 }, Inner = { 0 };
 	size_t Removed = 0;
 
@@ -236,11 +236,11 @@ static size_t ArtemisRemoveDuplicates__(char *Ptr[], size_t Len) {
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
-//| This function will return a pointer to an ArtemisThread structure.                                          |
+//| This function will return a pointer to an PruneThread structure.                                            |
 //+=============================================================================================================+
-static void *ArtemisThreadHelper__(void *Arg) {
-	for (struct ArtemisThread *Thread = Arg; Thread->Ptr != NULL; /* ( x _ x) */) {
-		Thread->Removed = ArtemisRemoveDuplicates__(Thread->Ptr, Thread->Len);
+static void *PruneThreadHelper__(void *Arg) {
+	for (struct PruneThread *Thread = Arg; Thread->Ptr != NULL; /* ( x _ x) */) {
+		Thread->Removed = PruneRemoveDuplicates__(Thread->Ptr, Thread->Len);
 		(void)pthread_barrier_wait(Thread->Barrier);
 		(void)pthread_barrier_wait(Thread->Barrier);
 	}
@@ -269,12 +269,12 @@ static void *ArtemisThreadHelper__(void *Arg) {
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int ArtemisThreadDispatch__(struct BifrostHeap *Heap, struct ArtemisThread Thread[], struct ArtemisArray *Array, struct ArtemisOpt UserOpt) {
+static int PruneThreadDispatch__(struct BifrostHeap *Heap, struct PruneThread Thread[], struct PruneArray *Array, struct PruneOpt UserOpt) {
 	pthread_barrier_t Barrier = { 0 };
 	int Error = pthread_barrier_init(&Barrier, NULL, (unsigned int)UserOpt.Thread.Arg + 1);
 
 	if (Error != 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create thread barrier: %s.\n", ARTEMIS, strerror(Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create thread barrier: %s.\n", PRUNE, strerror(Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
@@ -286,10 +286,10 @@ static int ArtemisThreadDispatch__(struct BifrostHeap *Heap, struct ArtemisThrea
 		Thread[Index].Len = (Index + 1 == UserOpt.Thread.Arg) ? Len + Rem : Len;
 		Thread[Index].Barrier = &Barrier;
 
-		Error = pthread_create(&Thread[Index].Id, NULL, ArtemisThreadHelper__, &Thread[Index]);
+		Error = pthread_create(&Thread[Index].Id, NULL, PruneThreadHelper__, &Thread[Index]);
 
 		if (Error != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to spawn thread '%zu': %s.\n", ARTEMIS, Index, strerror(Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to spawn thread '%zu': %s.\n", PRUNE, Index, strerror(Error));
 			exit(Error);
 		}
 	}
@@ -315,7 +315,7 @@ static int ArtemisThreadDispatch__(struct BifrostHeap *Heap, struct ArtemisThrea
 			return pthread_barrier_destroy(&Barrier), TRONDHEIM_EXIT_SUCCESS;
 		}
 
-		qsort(Array->Ptr, Array->Len, sizeof(Array->Ptr[0]), ArtemisQSortHelper__);
+		qsort(Array->Ptr, Array->Len, sizeof(Array->Ptr[0]), PruneQSortHelper__);
 
 		Array->Len -= Removed;
 		Len = Array->Len / UserOpt.Thread.Arg;
@@ -348,26 +348,26 @@ static int ArtemisThreadDispatch__(struct BifrostHeap *Heap, struct ArtemisThrea
 //+=============================================================================================================+
 //| This function will return either of the TRONDHEIM_EXIT_* constants, depending on the exit state.            |
 //+=============================================================================================================+
-static int ArtemisPostProcess__(struct BifrostHeap *Heap, struct BifrostHeap Reap, struct ArtemisArray *Array, struct ArtemisOpt UserOpt) {
+static int PrunePostProcess__(struct BifrostHeap *Heap, struct BifrostHeap Reap, struct PruneArray *Array, struct PruneOpt UserOpt) {
 	int File = open(UserOpt.Output.Arg, O_WRONLY | O_MSLOP | O_CREAT | O_TRUNC | ((UserOpt.NoClobber == 1) ? O_EXCL : 0), S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
 
 	if (File < 0) {
 		if (errno == EEXIST && UserOpt.NoClobber == 1) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Not overwriting existing file '%s'.\n", ARTEMIS, UserOpt.Output.Arg);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Not overwriting existing file '%s'.\n", PRUNE, UserOpt.Output.Arg);
 			return TRONDHEIM_EXIT_USERERR;
 		}
 		else {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open '%s' for writing: %s.\n", ARTEMIS, UserOpt.Output.Arg, strerror(errno));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open '%s' for writing: %s.\n", PRUNE, UserOpt.Output.Arg, strerror(errno));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 
 	{
 		for (size_t Index = 0; Index < Array->Len; Index += 1) {
-			(void)ArtemisProcessDomain__(&Array->Ptr[Index][1], (unsigned char)Array->Ptr[Index][0]);
+			(void)PruneProcessDomain__(&Array->Ptr[Index][1], (unsigned char)Array->Ptr[Index][0]);
 		}
 
-		qsort(Array->Ptr, Array->Len, sizeof(Array->Ptr[0]), ArtemisQSortHelper__);
+		qsort(Array->Ptr, Array->Len, sizeof(Array->Ptr[0]), PruneQSortHelper__);
 
 		for (size_t Index = Reap.Len = 0, Len = 0; Index < Array->Len; Index += 1) {
 			(void)memcpy(&Reap.Ptr[Reap.Len], &Array->Ptr[Index][1], Len = (unsigned char)Array->Ptr[Index][0]);
@@ -379,14 +379,14 @@ static int ArtemisPostProcess__(struct BifrostHeap *Heap, struct BifrostHeap Rea
 	(void)close(File);
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to write into '%s': %s.\n", ARTEMIS, UserOpt.Output.Arg, strerror(-Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to write into '%s': %s.\n", PRUNE, UserOpt.Output.Arg, strerror(-Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 	
 	if (UserOpt.Verbose == 1) {
 		(void)BifrostHeapWrite(Heap, STDOUT_FILENO, 0,
 			"%s: Input: '%zu', Invalid: '%zu', Duplicates: '%zu', Output: '%zu', Threads: '%zu'.\n",
-			ARTEMIS, Array->Cap + Array->Inv, Array->Inv, Array->Cap - Array->Len, Array->Len, UserOpt.Thread.Arg + 1
+			PRUNE, Array->Cap + Array->Inv, Array->Inv, Array->Cap - Array->Len, Array->Len, UserOpt.Thread.Arg + 1
 		);
 	}
 	
@@ -414,13 +414,13 @@ static int ArtemisPostProcess__(struct BifrostHeap *Heap, struct BifrostHeap Rea
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int Artemis__(struct BifrostHeap *Heap, const char *Source, struct ArtemisOpt UserOpt) {
+static int Prune__(struct BifrostHeap *Heap, const char *Source, struct PruneOpt UserOpt) {
 	// Create the output directory first, so the memory can be safely reused.
 	if (UserOpt.Parent == 1) {
 		long long int Error = BifrostCreateDirname(Heap, UserOpt.Output.Arg, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
 
 		if (Error < 0 && Error != -EEXIST) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create output directory: %s.\n", ARTEMIS, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create output directory: %s.\n", PRUNE, strerror((int)-Error));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
@@ -428,7 +428,7 @@ static int Artemis__(struct BifrostHeap *Heap, const char *Source, struct Artemi
 	int File = open(Source, O_RDONLY | O_MSLOP);
 
 	if (File < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open '%s': %s.\n", ARTEMIS, Source, strerror(errno));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open '%s': %s.\n", PRUNE, Source, strerror(errno));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
@@ -436,14 +436,14 @@ static int Artemis__(struct BifrostHeap *Heap, const char *Source, struct Artemi
 	(void)close(File);
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to read from '%s': %s.\n", ARTEMIS, Source, strerror(-Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to read from '%s': %s.\n", PRUNE, Source, strerror(-Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	struct ArtemisArray Array = { .Len = ArtemisCountDomains__(Heap), .Cap = Array.Len };
+	struct PruneArray Array = { .Len = PruneCountDomains__(Heap), .Cap = Array.Len };
 
 	if (Array.Len == 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: No valid wildcard domain names were found in '%s'.\n", ARTEMIS, Source);
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: No valid wildcard domain names were found in '%s'.\n", PRUNE, Source);
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
@@ -451,43 +451,43 @@ static int Artemis__(struct BifrostHeap *Heap, const char *Source, struct Artemi
 
 	// Only spawn threads when the user explicitly requests it.
 	if (UserOpt.Thread.Arg != 0 && Array.Len > UserOpt.Thread.Arg) {
-		New += BifrostAlignLen(UserOpt.Thread.Arg, sizeof(struct ArtemisThread), __alignof__(struct ArtemisThread));
+		New += BifrostAlignLen(UserOpt.Thread.Arg, sizeof(struct PruneThread), __alignof__(struct PruneThread));
 	}
 
 	if (New > Heap->Cap) {
 		Error = BifrostMemAlloc((void **)&Heap->Ptr, &Heap->Cap, 1, New, BIFROST_MEM_RALLOC);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to allocate memory for the domain name array: %s.\n", ARTEMIS, strerror(-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to allocate memory for the domain name array: %s.\n", PRUNE, strerror(-Error));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 
-	Array.Inv = ArtemisCollectDomains__(Heap, (Array.Ptr = BifrostAlignPtr(&Heap->Ptr[Heap->Len + 1], __alignof__(char *)), &Array));
+	Array.Inv = PruneCollectDomains__(Heap, (Array.Ptr = BifrostAlignPtr(&Heap->Ptr[Heap->Len + 1], __alignof__(char *)), &Array));
 
 	if (UserOpt.Thread.Arg != 0 && Array.Len > UserOpt.Thread.Arg) {
-		Error = ArtemisThreadDispatch__(Heap, BifrostAlignPtr(&Array.Ptr[Array.Len], __alignof__(struct ArtemisThread)), &Array, UserOpt);
+		Error = PruneThreadDispatch__(Heap, BifrostAlignPtr(&Array.Ptr[Array.Len], __alignof__(struct PruneThread)), &Array, UserOpt);
 
 		if (Error != TRONDHEIM_EXIT_SUCCESS) {
 			return Error;
 		}
 	}
 	else {
-		size_t Removed = ArtemisRemoveDuplicates__(Array.Ptr, Array.Len);
+		size_t Removed = PruneRemoveDuplicates__(Array.Ptr, Array.Len);
 		UserOpt.Thread.Arg = 0;
-		qsort(Array.Ptr, Array.Len, sizeof(Array.Ptr[0]), ArtemisQSortHelper__), Array.Len -= Removed;
+		qsort(Array.Ptr, Array.Len, sizeof(Array.Ptr[0]), PruneQSortHelper__), Array.Len -= Removed;
 	}
 
 	if (Array.Len == Array.Cap && Array.Inv == 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: No duplicate or invalid (sub)domains were found in '%s'.\n", ARTEMIS, Source);
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: No duplicate or invalid (sub)domains were found in '%s'.\n", PRUNE, Source);
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	return ArtemisPostProcess__(Heap, (struct BifrostHeap) { .Ptr = BifrostAlignPtr(&Array.Ptr[Array.Len], 1), .Cap = Heap->Len + 1 }, &Array, UserOpt);
+	return PrunePostProcess__(Heap, (struct BifrostHeap) { .Ptr = BifrostAlignPtr(&Array.Ptr[Array.Len], 1), .Cap = Heap->Len + 1 }, &Array, UserOpt);
 }
 
 //+=============================================================================================================+
-//| Main function / entry point for Artemis.                                                                    |
+//| Main function / entry point for Prune.                                                                      |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -507,7 +507,7 @@ static int Artemis__(struct BifrostHeap *Heap, const char *Source, struct Artemi
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-int ArtemisMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
+int PruneMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 	struct ApolloOpt OptList[] = {
 		{
 			.LngOpt = "--help",
@@ -562,7 +562,7 @@ int ArtemisMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 	struct ApolloOptRes OptRes = { 0 };
 	int Error = 0;
 
-	struct ArtemisOpt UserOpt = { 0 };
+	struct PruneOpt UserOpt = { 0 };
 
 	while ((Error = ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) == 0) {
 		switch (OptRes.Ident) {
@@ -584,7 +584,7 @@ int ArtemisMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%s'.\n", ARTEMIS, OptRes.Option, OptRes.OptArg, UserOpt.Output.Opt, UserOpt.Output.Arg);
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%s'.\n", PRUNE, OptRes.Option, OptRes.OptArg, UserOpt.Output.Opt, UserOpt.Output.Arg);
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'p':
@@ -593,14 +593,14 @@ int ArtemisMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 			case 't':
 				if (UserOpt.Thread.Arg != 0) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%zu'.\n", ARTEMIS, OptRes.Option, OptRes.OptArg, UserOpt.Thread.Opt, UserOpt.Thread.Arg);
+					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%zu'.\n", PRUNE, OptRes.Option, OptRes.OptArg, UserOpt.Thread.Opt, UserOpt.Thread.Arg);
 					return TRONDHEIM_EXIT_FAILURE;
 				}
 
 				uintmax_t Parsed = 0; Error = BifrostParseInt(OptRes.OptArg, &Parsed, 1, THREAD_MAX, 10);
 
 				if (Error < 0) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s' for '%s': %s.\n", ARTEMIS, OptRes.OptArg, OptRes.Option, strerror(-Error));
+					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s' for '%s': %s.\n", PRUNE, OptRes.OptArg, OptRes.Option, strerror(-Error));
 					return TRONDHEIM_EXIT_FAILURE;
 				}
 
@@ -616,7 +616,7 @@ int ArtemisMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				break;
 
 			default:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unhandled Option '%s'. This is a bug, stop trying to eat it.\n", ARTEMIS, OptRes.Option);
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unhandled Option '%s'. This is a bug, stop trying to eat it.\n", PRUNE, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
@@ -626,51 +626,51 @@ int ArtemisMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 			break;
 
 		case APOLLO_EXIT_INVLNGOPT:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", ARTEMIS, OptRes.Option);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", PRUNE, OptRes.Option);
 			return TRONDHEIM_EXIT_CLERROR;
 
 		case APOLLO_EXIT_INVSHTOPT:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", ARTEMIS, &OptRes.Option[1]);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", PRUNE, &OptRes.Option[1]);
 			return TRONDHEIM_EXIT_CLERROR;
 
 		case APOLLO_EXIT_MISOPTARG:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", ARTEMIS, OptRes.Option);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", PRUNE, OptRes.Option);
 			return TRONDHEIM_EXIT_CLERROR;
 
 		case APOLLO_EXIT_INVOPTARG:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", ARTEMIS, OptRes.Option, OptRes.OptArg);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", PRUNE, OptRes.Option, OptRes.OptArg);
 			return TRONDHEIM_EXIT_CLERROR;
 
 		default:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: API precondition violation. Please, ignore the unmarked van outside.\n", ARTEMIS);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: API precondition violation. Please, ignore the unmarked van outside.\n", PRUNE);
 			return TRONDHEIM_EXIT_FAILURE;
 	}
 
 	if (UserOpt.Help == 1) {
-		(void)BifrostWrite(ArtemisHelp, sizeof(ArtemisHelp) - 1, STDOUT_FILENO, 0);
+		(void)BifrostWrite(PruneHelp, sizeof(PruneHelp) - 1, STDOUT_FILENO, 0);
 		return TRONDHEIM_EXIT_SUCCESS;
 	}
 
 	if (UserOpt.Info == 1) {
-		(void)BifrostWrite(ArtemisInfo, sizeof(ArtemisInfo) - 1, STDOUT_FILENO, 0);
+		(void)BifrostWrite(PruneInfo, sizeof(PruneInfo) - 1, STDOUT_FILENO, 0);
 		return TRONDHEIM_EXIT_SUCCESS;
 	}
 
 	switch (OptRes.PosLen) {
 		case 0:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. Missing input file argument.\n", ARTEMIS);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. Missing input file argument.\n", PRUNE);
 			return TRONDHEIM_EXIT_FAILURE;
 
 		case 1:
 			if (UserOpt.Output.Arg != NULL) {
-				return Artemis__(Heap, OptRes.PosArg[0], UserOpt);
+				return Prune__(Heap, OptRes.PosArg[0], UserOpt);
 			}
 
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. The '--output' option was not specified.\n", ARTEMIS);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. The '--output' option was not specified.\n", PRUNE);
 			return TRONDHEIM_EXIT_FAILURE;
 
 		default:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unexpected argument '%s'.\n", ARTEMIS, OptRes.PosArg[1]);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unexpected argument '%s'.\n", PRUNE, OptRes.PosArg[1]);
 			return TRONDHEIM_EXIT_FAILURE;
 	}
 }

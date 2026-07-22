@@ -15,7 +15,7 @@
 #| <https://www.gnu.org/licenses/>.                                                                             |
 #+==============================================================================================================+
 
-_Artemis() {
+_Prune() {
 	if [[ "$cur" == "--" ]]; then
 		_filedir
 	fi
@@ -52,4 +52,4 @@ _Artemis() {
 	esac
 }
 
-complete -F _Artemis Artemis
+complete -F _Prune Prune

@@ -1,15 +1,15 @@
- ████╗ █████╗ ██████╗██████╗ ██████╗ ██████╗ █████╗
-██╔═██╗██╔═██╗╚═██╔═╝██╔═══╝██╔██╔██╗╚═██╔═╝██╔═══╝
-██████║█████╔╝  ██║  ██████╗██║██║██║  ██║  ██████╗
-██╔═██║██╔═██╗  ██║  ██╔═══╝██║╚═╝██║  ██║  ╚═══██║
-██║ ██║██║ ██║  ██║  ██████╗██║   ██║██████╗█████╔╝
-╚═╝ ╚═╝╚═╝ ╚═╝  ╚═╝  ╚═════╝╚═╝   ╚═╝╚═════╝╚════╝
+█████╗ █████╗ ██╗ ██╗██████╗██████╗
+██╔═██╗██╔═██╗██║ ██║██╔═██║██╔═══╝
+█████╔╝█████╔╝██║ ██║██║ ██║██████╗
+██╔══╝ ██╔═██╗██║ ██║██║ ██║██╔═══╝
+██║    ██║ ██║██████║██║ ██║██████╗
+╚═╝    ╚═╝ ╚═╝╚═════╝╚═╝ ╚═╝╚═════╝
 
-+=========+
-| ARTEMIS |
-+=========+
++=======+
+| PRUNE |
++=======+
 
-Artemis is a system utility for processing and de-duplicating wildcard domain blacklists / whitelists.
+Prune is a system utility for processing and de-duplicating wildcard domain blacklists / whitelists.
 
 +====================+
 | BUILD INSTRUCTIONS |
@@ -35,10 +35,10 @@ Then build Trondheim.
 | USAGE GUIDE |
 +=============+
 
-Artemis - Remove redundant wildcard (sub)domain names from FILE.
+Prune - Remove redundant wildcard (sub)domain names from FILE.
 
 Usage:
-    Artemis OPTION... FILE
+    Prune OPTION... FILE
 
 Options:
     -h, --help
@@ -83,7 +83,7 @@ You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondh
 | SUPPORT |
 +=========+
 
-Artemis has been tested on the following operating systems and corresponding architectures:
+Prune has been tested on the following operating systems and corresponding architectures:
 {
 	{
 		.OS = "Android",
@@ -106,7 +106,7 @@ Artemis has been tested on the following operating systems and corresponding arc
 	},
 }
 
-Note that Artemis will work on any POSIX compliant system even if it is not included in this list.
+Note that Prune will work on any POSIX compliant system even if it is not included in this list.
 
 +============================+
 | FREQUENTLY ASKED QUESTIONS |
@@ -129,12 +129,12 @@ Answer:
 	CPU usage and may even speed up your internet connection since the adblock / DNS resolver has less domain
 	names to parse.
 
-	Plus Artemis also doubles as CPU benchmarking software.
+	Plus Prune also doubles as CPU benchmarking software.
 
 +=========+
 | LICENSE |
 +=========+
 
-Artemis and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
+Prune and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
 
 Copyright (C) 2024-2026 Kolade Ayomide.

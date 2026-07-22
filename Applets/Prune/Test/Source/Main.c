@@ -1,7 +1,7 @@
 //+=============================================================================================================+
-//| Copyright (C) 2025-2026 Kolade Ayomide                                                                      |
+//| Copyright (C) 2024-2026 Kolade Ayomide                                                                      |
 //+=============================================================================================================+
-//| This file is part of Artemis: <https://codeberg.org/Lanre/Artemis/>.                                        |
+//| This file is part of Trondheim: <https://codeberg.org/Lanre/Trondheim/>.                                    |
 //+=============================================================================================================+
 //| This program is free software: you can redistribute it and / or modify it under the terms of the GNU        |
 //| General Public License as published by the Free Software Foundation, either version 3 of the License,       |
@@ -20,29 +20,29 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "Artemis.h"
+#include "Prune.h"
 
 #if defined(_WIN32)
-	#define BIN "./Build/Trondheim.exe", "Artemis"
+	#define BIN "./Build/Trondheim.exe", "Prune"
 	#define TAIL "\r\n"
 #else
-	#define BIN "./Build/Trondheim", "Artemis"
+	#define BIN "./Build/Trondheim", "Prune"
 	#define TAIL "\n"
 #endif
 
-#define MT_DOMAINS "Applets/Artemis/Test/Utils/MultiThread/Domains.txt"
-#define MT_RESULTS "Applets/Artemis/Test/Utils/MultiThread/Results.txt"
+#define MT_DOMAINS "Applets/Prune/Test/Utils/MultiThread/Domains.txt"
+#define MT_RESULTS "Applets/Prune/Test/Utils/MultiThread/Results.txt"
 
-#define ST_DOMAINS "Applets/Artemis/Test/Utils/SingleThread/Domains.txt"
-#define ST_RESULTS "Applets/Artemis/Test/Utils/SingleThread/Results.txt"
+#define ST_DOMAINS "Applets/Prune/Test/Utils/SingleThread/Domains.txt"
+#define ST_RESULTS "Applets/Prune/Test/Utils/SingleThread/Results.txt"
 
-#define TESTRESULT "Applets/Artemis/Test/Utils/Results.txt"
+#define TESTRESULT "Applets/Prune/Test/Utils/Results.txt"
 
-static void ArtemisReadHelper__(struct BifrostHeap *Heap, const char *Path) {
+static void PruneReadHelper__(struct BifrostHeap *Heap, const char *Path) {
 	int File = open(Path, O_RDONLY | O_MSLOP);
 
 	if (File < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open '%s': %s.\n", ARTEMIS, Path, strerror(errno));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open '%s': %s.\n", PRUNE, Path, strerror(errno));
 		abort();
 	}
 
@@ -50,7 +50,7 @@ static void ArtemisReadHelper__(struct BifrostHeap *Heap, const char *Path) {
 	(void)close(File);
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to read from '%s': %s.\n", ARTEMIS, Path, strerror(-Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to read from '%s': %s.\n", PRUNE, Path, strerror(-Error));
 		abort();
 	}
 }
@@ -58,7 +58,7 @@ static void ArtemisReadHelper__(struct BifrostHeap *Heap, const char *Path) {
 static void RunTest__(struct BifrostHeap *Heap) {
 	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
 		"+===============================================================================================================+\n"
-		"| Running Artemis tests.                                                                                        |\n"
+		"| Running Prune tests.                                                                                          |\n"
 		"+===============================================================================================================+\n"
 	);
 
@@ -67,50 +67,50 @@ static void RunTest__(struct BifrostHeap *Heap) {
 #if !defined(_WIN32)
 
 	//+=====================================================================================================+
-	//| Artemis --help.                                                                                     |
+	//| Prune --help.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", NULL },
 		"",
 		"",
-		ArtemisHelp,
+		PruneHelp,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Artemis -h.                                                                                         |
+	//| Prune -h.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-h", NULL },
 		"",
 		"",
-		ArtemisHelp,
+		PruneHelp,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --version.                                                                                  |
+	//| Prune --version.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--version", NULL },
 		"",
 		"",
-		ArtemisInfo,
+		PruneInfo,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Artemis -V.                                                                                         |
+	//| Prune -V.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-V", NULL },
 		"",
 		"",
-		ArtemisInfo,
+		PruneInfo,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
@@ -120,319 +120,319 @@ static void RunTest__(struct BifrostHeap *Heap) {
 #endif
 
 	//+=====================================================================================================+
-	//| Artemis --help=sdsd.                                                                                |
+	//| Prune --help=sdsd.                                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help=sdsd", NULL },
 		"",
-		"Artemis: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
+		"Prune: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Artemis -- --help.                                                                                  |
+	//| Prune -- --help.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", "--help", NULL },
 		"",
-		"Artemis: Cannot proceed. The '--output' option was not specified." TAIL,
+		"Prune: Cannot proceed. The '--output' option was not specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --output something --output anotherthing.                                                   |
+	//| Prune --output something --output anotherthing.                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--output", "something", "--output", "anotherthing", NULL },
 		"",
-		"Artemis: Cannot proceed. '--output:anotherthing' conflicts with previous directive '--output:something'." TAIL,
+		"Prune: Cannot proceed. '--output:anotherthing' conflicts with previous directive '--output:something'." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --does-not-exist.                                                                           |
+	//| Prune --does-not-exist.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--does-not-exist", NULL },
 		"",
-		"Artemis: Unrecognized option '--does-not-exist'." TAIL,
+		"Prune: Unrecognized option '--does-not-exist'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Artemis -.                                                                                          |
+	//| Prune -.                                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-", NULL },
 		"",
-		"Artemis: Cannot proceed. The '--output' option was not specified." TAIL,
+		"Prune: Cannot proceed. The '--output' option was not specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis -esd.                                                                                       |
+	//| Prune -esd.                                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-esd", NULL },
 		"",
-		"Artemis: Invalid option -- 'e'." TAIL,
+		"Prune: Invalid option -- 'e'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --/help.                                                                                    |
+	//| Prune --/help.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help", NULL },
 		"",
-		"Artemis: Cannot proceed. Missing input file argument." TAIL,
+		"Prune: Cannot proceed. Missing input file argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --/help=sdsd.                                                                               |
+	//| Prune --/help=sdsd.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help=sdsd", NULL },
 		"",
-		"Artemis: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
+		"Prune: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --parent=test.                                                                              |
+	//| Prune --parent=test.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--parent=test", NULL },
 		"",
-		"Artemis: '--parent' does not accept any arguments but 'test' was supplied." TAIL,
+		"Prune: '--parent' does not accept any arguments but 'test' was supplied." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --parent=test.                                                                              |
+	//| Prune --parent=test.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-p=test", NULL },
 		"",
-		"Artemis: '-p' does not accept any arguments but 'test' was supplied." TAIL,
+		"Prune: '-p' does not accept any arguments but 'test' was supplied." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --/.                                                                                        |
+	//| Prune --/.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/", NULL },
 		"",
-		"Artemis: Unrecognized option '--/'." TAIL,
+		"Prune: Unrecognized option '--/'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --/does-not-exist.                                                                          |
+	//| Prune --/does-not-exist.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/does-not-exist", NULL },
 		"",
-		"Artemis: Unrecognized option '--/does-not-exist'." TAIL,
+		"Prune: Unrecognized option '--/does-not-exist'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Artemis -/.                                                                                         |
+	//| Prune -/.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-/", NULL },
 		"",
-		"Artemis: Invalid option -- '/'." TAIL,
+		"Prune: Invalid option -- '/'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --/threads 655361222323232323232323.                                                        |
+	//| Prune --/threads 655361222323232323232323.                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-/t=655361222323232323232323", NULL },
 		"",
-		"Artemis: Cannot proceed. Missing input file argument." TAIL,
+		"Prune: Cannot proceed. Missing input file argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads 2040m.                                                                            |
+	//| Prune --threads 2040m.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--threads", "2040m", NULL },
 		"",
-		"Artemis: Failed to parse directive '2040m' for '--threads': Invalid argument." TAIL,
+		"Prune: Failed to parse directive '2040m' for '--threads': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads " 2040m".                                                                         |
+	//| Prune --threads " 2040m".                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--threads= 2040m", NULL },
 		"",
-		"Artemis: Failed to parse directive ' 2040m' for '--threads': Invalid argument." TAIL,
+		"Prune: Failed to parse directive ' 2040m' for '--threads': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads "2040 ".                                                                          |
+	//| Prune --threads "2040 ".                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--threads=2040 ", NULL },
 		"",
-		"Artemis: Failed to parse directive '2040 ' for '--threads': Invalid argument." TAIL,
+		"Prune: Failed to parse directive '2040 ' for '--threads': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads=-2040.                                                                            |
+	//| Prune --threads=-2040.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--threads=-2040", NULL },
 		"",
-		"Artemis: Failed to parse directive '-2040' for '--threads': Numerical result out of range." TAIL,
+		"Prune: Failed to parse directive '-2040' for '--threads': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads 0.                                                                                |
+	//| Prune --threads 0.                                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-t", "0", NULL },
 		"",
-		"Artemis: Failed to parse directive '0' for '-t': Numerical result out of range." TAIL,
+		"Prune: Failed to parse directive '0' for '-t': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads 1001.                                                                             |
+	//| Prune --threads 1001.                                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--threads", "1001", NULL },
 		"",
-		"Artemis: Failed to parse directive '1001' for '--threads': Numerical result out of range." TAIL,
+		"Prune: Failed to parse directive '1001' for '--threads': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads 65536122.                                                                         |
+	//| Prune --threads 65536122.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--threads", "65536122", NULL },
 		"",
-		"Artemis: Failed to parse directive '65536122' for '--threads': Numerical result out of range." TAIL,
+		"Prune: Failed to parse directive '65536122' for '--threads': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads 655361222323232323232323.                                                         |
+	//| Prune --threads 655361222323232323232323.                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-t=655361222323232323232323", NULL },
 		"",
-		"Artemis: Failed to parse directive '655361222323232323232323' for '-t': Numerical result out of range." TAIL,
+		"Prune: Failed to parse directive '655361222323232323232323' for '-t': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads "20 40".                                                                          |
+	//| Prune --threads "20 40".                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--threads", "20 40", NULL },
 		"",
-		"Artemis: Failed to parse directive '20 40' for '--threads': Invalid argument." TAIL,
+		"Prune: Failed to parse directive '20 40' for '--threads': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads " ".                                                                              |
+	//| Prune --threads " ".                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--threads", " ", NULL },
 		"",
-		"Artemis: Failed to parse directive ' ' for '--threads': Invalid argument." TAIL,
+		"Prune: Failed to parse directive ' ' for '--threads': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads "".                                                                               |
+	//| Prune --threads "".                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--threads=", NULL },
 		"",
-		"Artemis: An argument is required for '--threads' but none was supplied." TAIL,
+		"Prune: An argument is required for '--threads' but none was supplied." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
-	//| Artemis --threads 8 CannotExist.txt -o Does/not/exist.txt.                                          |
+	//| Prune --threads 8 CannotExist.txt -o Does/not/exist.txt.                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--threads", "8", "CannotExist.txt", "-o", "Does/not/exist.txt", NULL },
 		"",
-		"Artemis: Failed to open 'CannotExist.txt': No such file or directory." TAIL,
+		"Prune: Failed to open 'CannotExist.txt': No such file or directory." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Artemis <ST_DOMAINS> --verbose --output OutputFile.txt --parent.                                    |
+	//| Prune <ST_DOMAINS> --verbose --output OutputFile.txt --parent.                                      |
 	//+=====================================================================================================+
 	{
 		char *Output = "OutputFile.txt";
@@ -443,31 +443,31 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			(char *[]) { BIN, ST_DOMAINS, "-vo", Output, "--parent", NULL },
 			"",
 			"",
-			"Artemis: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
+			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
 		Reap.Len = 0;
-		ArtemisReadHelper__(&Reap, Output);
+		PruneReadHelper__(&Reap, Output);
 
 		Heap->Len = 0;
-		ArtemisReadHelper__(Heap, ST_RESULTS);
+		PruneReadHelper__(Heap, ST_RESULTS);
 
 		if (Heap->Len != Reap.Len || memcmp(Heap->Ptr, Reap.Ptr, Heap->Len) != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", ARTEMIS);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", PRUNE);
 			abort();
 		}
 
 		Error = BifrostRemove(Heap, Output, 0);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", ARTEMIS, Output, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", PRUNE, Output, strerror((int)-Error));
 			abort();
 		}
 	}
 
 	//+=====================================================================================================+
-	//| Artemis <ST_DOMAINS> --verbose --output Build/Not/Exist/OutputFile.txt.                             |
+	//| Prune <ST_DOMAINS> --verbose --output Build/Not/Exist/OutputFile.txt.                               |
 	//+=====================================================================================================+
 	{
 		char *Output = "Build/Not/Exist/OutputFile.txt";
@@ -477,7 +477,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { BIN, ST_DOMAINS, "-vo", Output, NULL },
 			"",
-			"Artemis: Failed to open 'Build/Not/Exist/OutputFile.txt' for writing: No such file or directory." TAIL,
+			"Prune: Failed to open 'Build/Not/Exist/OutputFile.txt' for writing: No such file or directory." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -485,13 +485,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Error = BifrostRemove(Heap, Output, 0);
 
 		if (Error == 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' Should not exist.\n", ARTEMIS, Output);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' Should not exist.\n", PRUNE, Output);
 			abort();
 		}
 	}
 
 	//+=====================================================================================================+
-	//| Artemis <ST_DOMAINS> --verbose --output Build/Not/Exist/OutputFile.txt --parent.                    |
+	//| Prune <ST_DOMAINS> --verbose --output Build/Not/Exist/OutputFile.txt --parent.                      |
 	//+=====================================================================================================+
 	{
 		char *Output = "Build/Not/Exist/OutputFile.txt";
@@ -502,31 +502,31 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			(char *[]) { BIN, ST_DOMAINS, "-vo", Output, "-p", NULL },
 			"",
 			"",
-			"Artemis: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
+			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
 		Reap.Len = 0;
-		ArtemisReadHelper__(&Reap, Output);
+		PruneReadHelper__(&Reap, Output);
 
 		Heap->Len = 0;
-		ArtemisReadHelper__(Heap, ST_RESULTS);
+		PruneReadHelper__(Heap, ST_RESULTS);
 
 		if (Heap->Len != Reap.Len || memcmp(Heap->Ptr, Reap.Ptr, Heap->Len) != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", ARTEMIS);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", PRUNE);
 			abort();
 		}
 
 		Error = BifrostRemove(Heap, "Build/Not", BIFROST_PATH_REMOVEALL);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", ARTEMIS, Output, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", PRUNE, Output, strerror((int)-Error));
 			abort();
 		}
 	}
 
 	//+=====================================================================================================+
-	//| Artemis <ST_DOMAINS> --verbose --output <TESTRESULT>.                                               |
+	//| Prune <ST_DOMAINS> --verbose --output <TESTRESULT>.                                                 |
 	//+=====================================================================================================+
 	{
 		char *Output = TESTRESULT;
@@ -537,31 +537,31 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			(char *[]) { BIN, ST_DOMAINS, "-vo", Output, NULL },
 			"",
 			"",
-			"Artemis: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
+			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
 		Reap.Len = 0;
-		ArtemisReadHelper__(&Reap, Output);
+		PruneReadHelper__(&Reap, Output);
 
 		Heap->Len = 0;
-		ArtemisReadHelper__(Heap, ST_RESULTS);
+		PruneReadHelper__(Heap, ST_RESULTS);
 
 		if (Heap->Len != Reap.Len || memcmp(Heap->Ptr, Reap.Ptr, Heap->Len) != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", ARTEMIS);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", PRUNE);
 			abort();
 		}
 
 		Error = BifrostRemove(Heap, Output, 0);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", ARTEMIS, Output, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", PRUNE, Output, strerror((int)-Error));
 			abort();
 		}
 	}
 
 	//+=====================================================================================================+
-	//| Artemis <ST_DOMAINS> --verbose --output <TESTRESULT> --threads 8.                                   |
+	//| Prune <ST_DOMAINS> --verbose --output <TESTRESULT> --threads 8.                                     |
 	//+=====================================================================================================+
 	{
 		char *Output = TESTRESULT;
@@ -572,41 +572,41 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			(char *[]) { BIN, ST_DOMAINS, "-vo", Output, "-t", "8", NULL },
 			"",
 			"",
-			"Artemis: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '9'." TAIL,
+			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '9'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
 		Reap.Len = 0;
-		ArtemisReadHelper__(&Reap, Output);
+		PruneReadHelper__(&Reap, Output);
 
 		Heap->Len = 0;
-		ArtemisReadHelper__(Heap, ST_RESULTS);
+		PruneReadHelper__(Heap, ST_RESULTS);
 
 		if (Heap->Len != Reap.Len || memcmp(Heap->Ptr, Reap.Ptr, Heap->Len) != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", ARTEMIS);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", PRUNE);
 			abort();
 		}
 
 		//+=============================================================================================+
-		//| Artemis <ST_DOMAINS> --no-clobber --verbose --output <TESTRESULT>.                          |
+		//| Prune <ST_DOMAINS> --no-clobber --verbose --output <TESTRESULT>.                            |
 		//+=============================================================================================+
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, ST_DOMAINS, "-nvo" TESTRESULT, NULL },
 			"",
-			"Artemis: Not overwriting existing file '" TESTRESULT "'." TAIL,
+			"Prune: Not overwriting existing file '" TESTRESULT "'." TAIL,
 			"",
 			TRONDHEIM_EXIT_USERERR
 		);
 
 		//+=============================================================================================+
-		//| Artemis <ST_DOMAINS> --no-clobber --no-limit --verbose --output <TESTRESULT>.               |
+		//| Prune <ST_DOMAINS> --no-clobber --no-limit --verbose --output <TESTRESULT>.                 |
 		//+=============================================================================================+
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, ST_DOMAINS, "--no-clobber", "--no-limit", "-l", "-vo" TESTRESULT, NULL },
 			"",
-			"Artemis: Not overwriting existing file '" TESTRESULT "'." TAIL,
+			"Prune: Not overwriting existing file '" TESTRESULT "'." TAIL,
 			"",
 			TRONDHEIM_EXIT_USERERR
 		);
@@ -614,13 +614,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Error = BifrostRemove(Heap, Output, 0);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", ARTEMIS, Output, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", PRUNE, Output, strerror((int)-Error));
 			abort();
 		}
 	}
 
 	//+=====================================================================================================+
-	//| Artemis <MT_DOMAINS> --verbose --output <TESTRESULT> --threads 128.                                    |
+	//| Prune <MT_DOMAINS> --verbose --output <TESTRESULT> --threads 128.                                   |
 	//+=====================================================================================================+
 	{
 		char *Output = TESTRESULT;
@@ -631,25 +631,25 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			(char *[]) { BIN, MT_DOMAINS, "-vo" TESTRESULT, "--threads", "128", NULL },
 			"",
 			"",
-			"Artemis: Input: '312998', Invalid: '421', Duplicates: '10348', Output: '302229', Threads: '129'." TAIL,
+			"Prune: Input: '312998', Invalid: '421', Duplicates: '10348', Output: '302229', Threads: '129'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
 		Reap.Len = 0;
-		ArtemisReadHelper__(&Reap, Output);
+		PruneReadHelper__(&Reap, Output);
 
 		Heap->Len = 0;
-		ArtemisReadHelper__(Heap, MT_RESULTS);
+		PruneReadHelper__(Heap, MT_RESULTS);
 
 		if (Heap->Len != Reap.Len || memcmp(Heap->Ptr, Reap.Ptr, Heap->Len) != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", ARTEMIS);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", PRUNE);
 			abort();
 		}
 
 		Error = BifrostRemove(Heap, Output, 0);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", ARTEMIS, Output, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", PRUNE, Output, strerror((int)-Error));
 			abort();
 		}
 	}
