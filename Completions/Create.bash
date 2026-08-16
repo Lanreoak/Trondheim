@@ -15,33 +15,53 @@
 #| <https://www.gnu.org/licenses/>.                                                                             |
 #+==============================================================================================================+
 
-_Heimdall() {
+_Create() {
+	if [[ "$cur" == "--" ]]; then
+		_filedir
+	fi
+
 	local OPTS="
-		--cpu-governor
+		--backup
+		--clobber
+		--device-number
+		--filetype
 		--help
+		--interactive
+		--mode
+		--parent
+		--target
 		--verbose
-		--version
-		--wait-for-device"
+		--version"
 
 	local prev="${COMP_WORDS[COMP_CWORD - 1]}"
 	local cur="${COMP_WORDS[COMP_CWORD]}"
 
-	case "$prev" in
-		-c | --cpu-governor)
-			local GOVERNOR="$(cat "/sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors" 2>/dev/null)"
-
-			if [[ -n "$GOVERNOR" ]]; then
-				COMPREPLY=($(compgen -W "${GOVERNOR[*]}" -- "${cur#*=}"))
-			fi
-		;;
+	case $prev in
 		-h | --help | -V | --version)
 			return
 		;;
+		-F | --filetype)
+			local FILETYPE="
+				block
+				char
+				directory
+				fifo
+				hardlink
+				regular
+				symlink"
+
+			COMPREPLY=($(compgen -W "${FILETYPE[*]}" -- "${cur#*=}"))
+			return
+		;;
 		*)
-			COMPREPLY=($(compgen -W "${OPTS[*]}" -- "$cur"))
+			if [[ "$cur" == -* ]]; then
+				COMPREPLY=($(compgen -W "${OPTS[*]}" -- "$cur"))
+			fi
+
+			_filedir
 			return
 		;;
 	esac
 }
 
-complete -F _Heimdall Heimdall
+complete -F _Create Create

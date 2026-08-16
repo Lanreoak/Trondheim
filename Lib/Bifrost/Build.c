@@ -25,19 +25,19 @@
 //+=============================================================================================================+
 //| Version guards.                                                                                             |
 //+=============================================================================================================+
-#if (APOLLO_VERSION != 20260710L)
-	#error "Only libApollo version 2026.07.10 is currently supported."
+#if (APOLLO_VERSION != 20260805L)
+	#error "Unsupported libApollo version detected."
 #endif
 
-#if (BIFROST_VERSION != 20260719L)
-	#error "Only libBifrost version 2026.07.19 is currently supported."
+#if (BIFROST_VERSION != 20260805L)
+	#error "Unsupported libBifrost version detected."
 #endif
 
 //+=============================================================================================================+
 //| Program information.                                                                                        |
 //+=============================================================================================================+
 #define PROGRAM "Cake"
-#define VERSION "2026.07.19"
+#define VERSION "2026.08.05"
 
 //+=============================================================================================================+
 //| Build directory.                                                                                            |
@@ -76,7 +76,7 @@ static const char Help[] = {
 	"Usage:\n"
 	"    " PROGRAM " OPTION...\n\n"
 	"Options:\n"
-	"    -b, --build-test\n"
+	"    -B, --build-test\n"
 	"          Build the test binaries.\n\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
@@ -255,20 +255,8 @@ static struct SourceFile TestFiles[] = {
 		.Bin = BUILD_DIR "/Error",
 	},
 	{
-		.Src = "Test/Source/Fread.c",
-		.Bin = BUILD_DIR "/Fread",
-	},
-	{
-		.Src = "Test/Source/Fwrite.c",
-		.Bin = BUILD_DIR "/Fwrite",
-	},
-	{
 		.Src = "Test/Source/HeapAppend.c",
 		.Bin = BUILD_DIR "/HeapAppend",
-	},
-	{
-		.Src = "Test/Source/HeapFwrite.c",
-		.Bin = BUILD_DIR "/HeapFwrite",
 	},
 	{
 		.Src = "Test/Source/HeapWrite.c",
@@ -295,6 +283,10 @@ static struct SourceFile TestFiles[] = {
 		.Bin = BUILD_DIR "/Read",
 	},
 	{
+		.Src = "Test/Source/Readline.c",
+		.Bin = BUILD_DIR "/Readline",
+	},
+	{
 		.Src = "Test/Source/Remove.c",
 		.Bin = BUILD_DIR "/Remove",
 	},
@@ -305,6 +297,10 @@ static struct SourceFile TestFiles[] = {
 	{
 		.Src = "Test/Source/Write.c",
 		.Bin = BUILD_DIR "/Write",
+	},
+	{
+		.Src = "Test/Utils/Readline.c",
+		.Bin = BUILD_DIR "/Utils/Readline",
 	},
 };
 enum { TEST_MAX = sizeof(TestFiles) / sizeof(TestFiles[0]) };
@@ -461,10 +457,10 @@ static int Build__(struct BifrostHeap *Heap, struct DynArray *Array, struct User
 		return EXIT_FAILURE;
 	}
 
-	Error = BifrostCreateDir(Heap, BUILD_DIR, 0755, BIFROST_PATH_CREATEALL);
+	Error = BifrostCreateDir(Heap, BUILD_DIR "/Utils", 0755, BIFROST_PATH_CREATEALL);
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create build directory '%s': %s.\n", PROGRAM, BUILD_DIR, strerror((int)-Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create build directory '%s/Utils': %s.\n", PROGRAM, BUILD_DIR, strerror((int)-Error));
 		return EXIT_FAILURE;
 	}
 
@@ -483,8 +479,8 @@ static int BuildMain__(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 	struct ApolloOpt OptList[] = {
 		{
 			.LngOpt = "--build-test",
-			.ShtOpt = "-b",
-			.Ident  = 'b',
+			.ShtOpt = "-B",
+			.Ident  = 'B',
 			.HasArg = APOLLO_ARG_NOOPTARG,
 		},
 		{
@@ -520,7 +516,7 @@ static int BuildMain__(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 	while ((Error = ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) == 0) {
 		switch (OptRes.Ident) {
-			case 'b':
+			case 'B':
 				UserOpt.Test = 1;
 				break;
 

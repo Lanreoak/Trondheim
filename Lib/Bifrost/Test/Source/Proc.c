@@ -19,6 +19,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#if defined(_WIN32)
+	#define TAIL "\r\n"
+#else
+	#define TAIL "\n"
+#endif
+
 static void RunTest__(struct BifrostHeap *Heap) {
 	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
 		"+===============================================================================================================+\n"
@@ -33,13 +39,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//+=====================================================================================================+
 	{
 		char *Argv[] = { "where", "Does\\Not\\Exist", NULL };
-		int ExpRet = 1;
+
+		long long int Pid = 0;
 
 		int StdInp = -1;
 		int StdErr = -1;
 		int StdOut = -1;
 
-		long long int Pid = 0;
 		int Error = BifrostProcInit(Argv, &StdInp, &StdErr, &StdOut, &Pid);
 
 		if (Error < 0) {
@@ -53,11 +59,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			abort();
 		}
 
-		(void)close(StdInp);
-		(void)close(StdErr);
-		(void)close(StdOut);
+		Error = BifrostProcWait(Pid);
 
-		if ((Error = BifrostProcWait(Pid)) < 0) {
+		if (Error < 0) {
 			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
 				"[-] TEST FAILED: '%s'\n"
 				"\t+=======================================================================================================+\n"
@@ -68,7 +72,11 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			abort();
 		}
 
-		if (Error != ExpRet) {
+		(void)close(StdInp);
+		(void)close(StdErr);
+		(void)close(StdOut);
+
+		if (Error != 1) {
 			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
 				"[-] TEST FAILED: '%s'\n"
 				"\t+=======================================================================================================+\n"
@@ -78,7 +86,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 				"\t+=======================================================================================================+\n"
 				"\t| Actual exit code.                                                                                     |\n"
 				"\t+=======================================================================================================+\n"
-				"\t%d\n", Argv[0], ExpRet, Error
+				"\t%d\n", Argv[0], 1, Error
 			);
 			abort();
 		}
@@ -94,7 +102,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		(char *[]) { "where", "cmd.exe", NULL },
 		"",
 		"",
-		"C:\\windows\\system32\\cmd.exe\r\n",
+		"C:\\windows\\system32\\cmd.exe" TAIL,
 		0
 	);
 
@@ -105,11 +113,22 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { "where", "Does\\Not\\Exist", NULL },
 		"",
-		"File not found\r\n",
+		"File not found" TAIL,
 		"",
 		1
 	);
 
+	//+=====================================================================================================+
+	//| where .                                                                                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { "where", "", NULL },
+		"",
+		"File not found" TAIL,
+		"",
+		1
+	);
 
 //+=============================================================================================================+
 //| #if !defined(_WIN32).                                                                                       |
@@ -121,13 +140,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//+=====================================================================================================+
 	{
 		char *Argv[] = { "/bin/rm", "-i", "/bin/rm", NULL };
-		int ExpRet = 1;
+
+		long long int Pid = 0;
 
 		int StdInp = -1;
 		int StdErr = -1;
 		int StdOut = -1;
 
-		long long int Pid = 0;
 		int Error = BifrostProcInit(Argv, &StdInp, &StdErr, &StdOut, &Pid);
 
 		if (Error < 0) {
@@ -141,11 +160,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			abort();
 		}
 
-		(void)close(StdInp);
-		(void)close(StdErr);
-		(void)close(StdOut);
+		Error = BifrostProcWait(Pid);
 
-		if ((Error = BifrostProcWait(Pid)) < 0) {
+		if (Error < 0) {
 			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
 				"[-] TEST FAILED: '%s'\n"
 				"\t+=======================================================================================================+\n"
@@ -156,7 +173,11 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			abort();
 		}
 
-		if (Error != ExpRet) {
+		(void)close(StdInp);
+		(void)close(StdErr);
+		(void)close(StdOut);
+
+		if (Error != 1) {
 			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
 				"[-] TEST FAILED: '%s'\n"
 				"\t+=======================================================================================================+\n"
@@ -166,7 +187,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 				"\t+=======================================================================================================+\n"
 				"\t| Actual exit code.                                                                                     |\n"
 				"\t+=======================================================================================================+\n"
-				"\t%d\n", Argv[0], ExpRet, Error
+				"\t%d\n", Argv[0], 1, Error
 			);
 			abort();
 		}
@@ -192,7 +213,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { "/bin/rm", "-i", "/bin/rm", NULL },
-		"n",
+		"n" TAIL,
 		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
 		"",
 		0
@@ -204,7 +225,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { "/bin/rm", "-i", "/bin/rm", NULL },
-		"",
+		"" TAIL,
 		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
 		"",
 		0
@@ -216,7 +237,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { "/bin/rm", "-i", "/bin/rm", NULL },
-		"y",
+		"y" TAIL,
 		"/bin/rm: remove write-protected regular file '/bin/rm'? /bin/rm: cannot remove '/bin/rm': Permission denied\n",
 		"",
 		1
@@ -240,7 +261,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { "/bin/rm", "-i\xFF", NULL },
-		"n",
+		"n" TAIL,
 		"/bin/rm: invalid option -- '\xFF'\n" "Try '/bin/rm --help' for more information.\n",
 		"",
 		1

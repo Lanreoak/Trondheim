@@ -696,6 +696,189 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		"Basic: Option: '-e' Argument: ''" TAIL,
 		1
 	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg .                                                                                 |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "", NULL },
+		"",
+		"Basic: An argument is required for '--parse-arg' but none was supplied" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg a.                                                                                |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "a", NULL },
+		"",
+		"Basic: Invalid suboption 'a' in directive '--parse-arg:a'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg al.                                                                               |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "al", NULL },
+		"",
+		"Basic: Invalid suboption 'al' in directive '--parse-arg:al'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg alll.                                                                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "alll", NULL },
+		"",
+		"Basic: Invalid suboption 'alll' in directive '--parse-arg:alll'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg stder.                                                                            |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "stder", NULL },
+		"",
+		"Basic: Invalid suboption 'stder' in directive '--parse-arg:stder'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg stderrr.                                                                          |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "stderrr", NULL },
+		"",
+		"Basic: Invalid suboption 'stderrr' in directive '--parse-arg:stderrr'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg stderr.                                                                           |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "stderr", NULL },
+		"",
+		"Basic: Missing arguments" TAIL,
+		"Basic: Option: '--parse-arg', SubOpt: 'stderr'" TAIL,
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg all,stderr.                                                                       |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "all,stderr", NULL },
+		"",
+		"Basic: Missing arguments" TAIL,
+		"Basic: Option: '--parse-arg', SubOpt: 'all'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'stderr'" TAIL,
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg stderr,all.                                                                       |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "stderr,all", NULL },
+		"",
+		"Basic: Missing arguments" TAIL,
+		"Basic: Option: '--parse-arg', SubOpt: 'stderr'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'all'" TAIL,
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg stderr,all,.                                                                      |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "stderr,all,", NULL },
+		"",
+		"Basic: Invalid suboption '' in directive '--parse-arg:stderr,all,'" TAIL,
+		"Basic: Option: '--parse-arg', SubOpt: 'stderr'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'all'" TAIL,
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg stderr,all,unknown.                                                               |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "stderr,all,unknown", NULL },
+		"",
+		"Basic: Invalid suboption 'unknown' in directive '--parse-arg:stderr,all,unknown'" TAIL,
+		"Basic: Option: '--parse-arg', SubOpt: 'stderr'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'all'" TAIL,
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg stderr,,all,unknown.                                                              |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "stderr,,all,unknown", NULL },
+		"",
+		"Basic: Invalid suboption '' in directive '--parse-arg:stderr,,all,unknown'" TAIL,
+		"Basic: Option: '--parse-arg', SubOpt: 'stderr'" TAIL,
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg stderr,all, --parse-arg stdout --parse-arg=all,stderr,stdout.                     |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "stderr,all", "--parse-arg", "stdout", "--parse-arg=all,stderr,stdout", NULL },
+		"",
+		"Basic: Missing arguments" TAIL,
+		"Basic: Option: '--parse-arg', SubOpt: 'stderr'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'all'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'stdout'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'all'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'stderr'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'stdout'" TAIL,
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Basic --parse-arg stdout,stderr,stderr,stdout,all,all,all,.                                         |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--parse-arg", "stdout,stderr,stderr,stdout,all,all,all,", NULL },
+		"",
+		"Basic: Invalid suboption '' in directive '--parse-arg:stdout,stderr,stderr,stdout,all,all,all,'" TAIL,
+		"Basic: Option: '--parse-arg', SubOpt: 'stdout'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'stderr'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'stderr'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'stdout'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'all'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'all'" TAIL
+		"Basic: Option: '--parse-arg', SubOpt: 'all'" TAIL,
+		2
+	);
 }
 
 int main(void) {

@@ -25,19 +25,19 @@
 //+=============================================================================================================+
 //| Version guards.                                                                                             |
 //+=============================================================================================================+
-#if (APOLLO_VERSION != 20260710L)
-	#error "Only libApollo version 2026.07.10 is currently supported."
+#if (APOLLO_VERSION != 20260805L)
+	#error "Unsupported libApollo version detected."
 #endif
 
-#if (BIFROST_VERSION != 20260719L)
-	#error "Only libBifrost version 2026.07.19 is currently supported."
+#if (BIFROST_VERSION != 20260805L)
+	#error "Unsupported libBifrost version detected."
 #endif
 
 //+=============================================================================================================+
 //| Program information.                                                                                        |
 //+=============================================================================================================+
 #define PROGRAM "Cake"
-#define VERSION "2026.07.19"
+#define VERSION "2026.08.16"
 
 //+=============================================================================================================+
 //| Build directory.                                                                                            |
@@ -65,7 +65,13 @@
 	"-Wsign-conversion",											\
 	"-Wswitch-enum",											\
 	"-Wvla",												\
-	"-IInclude",												\
+	"-IApplets/Create/Include",										\
+	"-IApplets/Prune/Include",										\
+	"-IApplets/Run/Include",										\
+	"-IApplets/Swapfile/Include",										\
+	"-IApplets/Trondheim/Include",										\
+	"-ILib/Apollo/Include",											\
+	"-ILib/Bifrost/Include",										\
 	"-DNDEBUG"
 
 //+=============================================================================================================+
@@ -76,7 +82,7 @@ static const char Help[] = {
 	"Usage:\n"
 	"    " PROGRAM " OPTION...\n\n"
 	"Options:\n"
-	"    -b, --build-test\n"
+	"    -B, --build-test\n"
 	"          Build the test binaries.\n\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
@@ -128,7 +134,7 @@ struct DynArray {
 };
 
 struct UserOpt {
-	struct { const char *Opt; const char *Arg; size_t Ind; } Target;
+	struct { const char *Opt; const char *Arg; size_t Val; } Target;
 	short int Help;
 	short int Info;
 	short int Test;
@@ -182,26 +188,27 @@ static struct TargetInfo Targets[] = {
 		.Name = "x86-64-linux-asan",
 	},
 };
+enum { TARGET_MAX = sizeof(Targets) / sizeof(Targets[0]) };
 
 //+=============================================================================================================+
 //| Static lib source files.                                                                                    |
 //+=============================================================================================================+
 static struct SourceFile LibFiles[] = {
 	{
-		.Src = "Applets/Artemis/Source/Artemis.c",
-		.Bin = BUILD_DIR "/Artemis.o"
+		.Src = "Applets/Create/Source/Create.c",
+		.Bin = BUILD_DIR "/Create.o"
 	},
 	{
-		.Src = "Applets/Athena/Source/Athena.c",
-		.Bin = BUILD_DIR "/Athena.o"
+		.Src = "Applets/Prune/Source/Prune.c",
+		.Bin = BUILD_DIR "/Prune.o"
 	},
 	{
-		.Src = "Applets/Heimdall/Source/Heimdall.c",
-		.Bin = BUILD_DIR "/Heimdall.o"
+		.Src = "Applets/Run/Source/Run.c",
+		.Bin = BUILD_DIR "/Run.o"
 	},
 	{
-		.Src = "Applets/Hermes/Source/Hermes.c",
-		.Bin = BUILD_DIR "/Hermes.o"
+		.Src = "Applets/Swapfile/Source/Swapfile.c",
+		.Bin = BUILD_DIR "/Swapfile.o"
 	},
 	{
 		.Src = "Applets/Trondheim/Source/Trondheim.c",
@@ -262,24 +269,6 @@ enum { LIB_MAX = sizeof(LibFiles) / sizeof(LibFiles[0]) };
 //| Trondheim source files                                                                                      |
 //+=============================================================================================================+
 static struct SourceFile BinFiles[] = {
-#if 0
-	{
-		.Src = "Applets/Artemis/Source/Main.c",
-		.Bin = BUILD_DIR "/Artemis"
-	},
-	{
-		.Src = "Applets/Athena/Source/Main.c",
-		.Bin = BUILD_DIR "/Athena"
-	},
-	{
-		.Src = "Applets/Heimdall/Source/Main.c",
-		.Bin = BUILD_DIR "/Heimdall"
-	},
-	{
-		.Src = "Applets/Hermes/Source/Main.c",
-		.Bin = BUILD_DIR "/Hermes"
-	},
-#endif
 	{
 		.Src = "Applets/Trondheim/Source/Main.c",
 		.Bin = BUILD_DIR "/Trondheim"
@@ -292,20 +281,20 @@ enum { BIN_MAX = sizeof(BinFiles) / sizeof(BinFiles[0]) };
 //+=============================================================================================================+
 static struct SourceFile TestFiles[] = {
 	{
-		.Src = "Applets/Artemis/Test/Source/Main.c",
-		.Bin = BUILD_DIR "/TestArtemis"
+		.Src = "Applets/Create/Test/Source/Main.c",
+		.Bin = BUILD_DIR "/TestCreate"
 	},
 	{
-		.Src = "Applets/Athena/Test/Source/Main.c",
-		.Bin = BUILD_DIR "/TestAthena"
+		.Src = "Applets/Prune/Test/Source/Main.c",
+		.Bin = BUILD_DIR "/TestPrune"
 	},
 	{
-		.Src = "Applets/Heimdall/Test/Source/Main.c",
-		.Bin = BUILD_DIR "/TestHeimdall"
+		.Src = "Applets/Run/Test/Source/Main.c",
+		.Bin = BUILD_DIR "/TestRun"
 	},
 	{
-		.Src = "Applets/Hermes/Test/Source/Main.c",
-		.Bin = BUILD_DIR "/TestHermes"
+		.Src = "Applets/Swapfile/Test/Source/Main.c",
+		.Bin = BUILD_DIR "/TestSwapfile"
 	},
 	{
 		.Src = "Applets/Trondheim/Test/Source/Main.c",
@@ -383,10 +372,10 @@ static void EndProcess__(struct BifrostHeap *Heap, long long int Pid) {
 }
 
 static int BuildLibObjects__(struct BifrostHeap *Heap, struct DynArray *Array, struct UserOpt *UserOpt) {
-	int Error = ArrayAppend__((Array->Len = 0, Array), Targets[UserOpt->Target.Ind].Comp, (char *)NULL);
+	int Error = ArrayAppend__((Array->Len = 0, Array), Targets[UserOpt->Target.Val].Comp, (char *)NULL);
 
 	if (Error == 0) {
-		Error = ArrayMerge__(Array, Targets[UserOpt->Target.Ind].Flag);
+		Error = ArrayMerge__(Array, Targets[UserOpt->Target.Val].Flag);
 	}
 
 	if (Error < 0) {
@@ -412,7 +401,7 @@ static int BuildLibObjects__(struct BifrostHeap *Heap, struct DynArray *Array, s
 }
 
 static int LinkObjectFiles__(struct BifrostHeap *Heap, struct DynArray *Array, struct UserOpt *UserOpt) {
-	int Error = ArrayAppend__((Array->Len = 0, Array), Targets[UserOpt->Target.Ind].Arch, "rcs", STATIC_LIB, (char *)NULL);
+	int Error = ArrayAppend__((Array->Len = 0, Array), Targets[UserOpt->Target.Val].Arch, "rcs", STATIC_LIB, (char *)NULL);
 
 	if (Error < 0) {
 	ConstructorError:
@@ -432,10 +421,10 @@ static int LinkObjectFiles__(struct BifrostHeap *Heap, struct DynArray *Array, s
 }
 
 static int BuildBinary__(struct BifrostHeap *Heap, struct DynArray *Array, long long int Pids[], struct SourceFile SrcList[], size_t ListLen, struct UserOpt *UserOpt) {
-	int Error = ArrayAppend__((Array->Len = 0, Array), Targets[UserOpt->Target.Ind].Comp, (char *)NULL);
+	int Error = ArrayAppend__((Array->Len = 0, Array), Targets[UserOpt->Target.Val].Comp, (char *)NULL);
 
 	if (Error == 0) {
-		Error = ArrayMerge__(Array, Targets[UserOpt->Target.Ind].Flag);
+		Error = ArrayMerge__(Array, Targets[UserOpt->Target.Val].Flag);
 	}
 
 	if (Error < 0) {
@@ -492,8 +481,8 @@ static int BuildMain__(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 	struct ApolloOpt OptList[] = {
 		{
 			.LngOpt = "--build-test",
-			.ShtOpt = "-b",
-			.Ident  = 'b',
+			.ShtOpt = "-B",
+			.Ident  = 'B',
 			.HasArg = APOLLO_ARG_NOOPTARG,
 		},
 		{
@@ -529,7 +518,7 @@ static int BuildMain__(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 	while ((Error = ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) == 0) {
 		switch (OptRes.Ident) {
-			case 'b':
+			case 'B':
 				UserOpt.Test = 1;
 				break;
 
@@ -538,19 +527,19 @@ static int BuildMain__(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				break;
 
 			case 't':
-				if (UserOpt.Target.Arg != NULL) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%s'.\n", PROGRAM, OptRes.Option, OptRes.OptArg, UserOpt.Target.Opt, UserOpt.Target.Arg);
+				if (UserOpt.Target.Opt != NULL && strcmp(UserOpt.Target.Arg, OptRes.OptArg) != 0) {
+					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", PROGRAM, OptRes.Option, OptRes.OptArg, UserOpt.Target.Opt, UserOpt.Target.Arg);
 					return EXIT_FAILURE;
 				}
 
 				for (size_t Index = 0; /* ( x _ x ) */; Index += 1) {
-					if (Index == sizeof(Targets) / sizeof(Targets[0])) {
-						(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s' for '%s': %s.\n", PROGRAM, OptRes.OptArg, OptRes.Option, strerror(EINVAL));
+					if (Index == TARGET_MAX) {
+						(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", PROGRAM, OptRes.Option, OptRes.OptArg, strerror(EINVAL));
 						return EXIT_FAILURE;
 					}
 
 					if (strcmp(OptRes.OptArg, Targets[Index].Name) == 0) {
-						UserOpt.Target = (__typeof__(UserOpt.Target)) { .Opt = OptRes.Option, .Arg = OptRes.OptArg, .Ind = Index };
+						UserOpt.Target.Opt = OptRes.Option, UserOpt.Target.Arg = OptRes.OptArg, UserOpt.Target.Val = Index;
 						break;
 					}
 				}
@@ -566,7 +555,7 @@ static int BuildMain__(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				break;
 
 			default:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unhandled Option '%s'. This is a bug, stop trying to eat it.\n", PROGRAM, OptRes.Option);
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered option '%s'.\n", PROGRAM, OptRes.Option);
 				return EXIT_FAILURE;
 		}
 	}
@@ -592,7 +581,7 @@ static int BuildMain__(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 			return 3;
 
 		default:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: API precondition violation. Please, ignore the unmarked van outside.\n", PROGRAM);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", PROGRAM);
 			return 3;
 	}
 
@@ -607,7 +596,7 @@ static int BuildMain__(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 	}
 
 	if (UserOpt.Target.Arg == NULL) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. The '--target' option was not specified.\n", PROGRAM);
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '--target' option was not specified.\n", PROGRAM);
 		return EXIT_FAILURE;
 	}
 

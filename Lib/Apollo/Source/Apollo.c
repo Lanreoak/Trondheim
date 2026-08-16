@@ -461,62 +461,57 @@ static int ApolloShortOption__(struct ApolloOptRes *OptRes, struct ApolloOpt Opt
 }
 
 //+=============================================================================================================+
-//| Parses the provided string, splitting it by the specified delimiter.                                        |
+//| Parses the provided string for comma-seperated suboptions.                                                  |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| * ArgRes:                                                                                                   |
-//|   The structure to store the parsed arguments into. ArgRes must be passed in as a non-NULL pointer.         |
+//|   The structure to store the parsed suboption into. ArgRes must be passed in as a non-NULL pointer to a     |
+//|   zero initialized ApolloArgRes structure.                                                                  |
 //|                                                                                                             |
-//| * Ptr:                                                                                                      |
-//|   The string to parse through. Ptr must be passed in as a non-NULL pointer.                                 |
-//|                                                                                                             |
-//| * Len:                                                                                                      |
-//|   The amount of bytes to parse in Ptr.                                                                      |
+//| * OptArg:                                                                                                   |
+//|   The string to parse. Ptr must be passed in as a non-NULL pointer to a modifiable, NUL terminated string.  |
 //|                                                                                                             |
 //| * ArgList:                                                                                                  |
-//|   The array containing registered arguments and their corresponding values. ArgList must be passed in as    |
-//|   a non-NULL pointer.                                                                                       |
+//|   The array containing registered suboptions. ArgList must be passed in as a non-NULL pointer.              |
 //|                                                                                                             |
 //| * ListLen:                                                                                                  |
 //|   The total number of objects stored in ArgList.                                                            |
-//|                                                                                                             |
-//| * Delim:                                                                                                    |
-//|   The seperator character to search for in Ptr.                                                             |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
-//| This function will return 0 on success, and on errors, will either return APOLLO_EXIT_VIOLATION, if an      |
-//| invalid function parameter was detected, or APOLLO_EXIT_INVOPTARG if the argument being parsed is invalid.  |
+//| This function will return 0 on success, and on errors, or if Ptr has been parsed completely, this           |
+//| function will return the APOLLO_EXIT_* constant that corresponds to the detected state.                     |
 //+=============================================================================================================+
-int ApolloParseArg(struct ApolloArgRes *ArgRes, char *Ptr, size_t__ Len, struct ApolloArg ArgList[], size_t__ ListLen, char Delim) {
-	if (Len == 0 || Ptr == NULL__ || ArgRes == NULL__ || ListLen == 0 || ArgList == NULL__) {
-		return APOLLO_EXIT_VIOLATION;
+int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg ArgList[], size_t__ ListLen) {
+	// NOTE: This is intentional. Your program should SEGFAULT if ArgRes is NULL.
+	if (ArgRes->SubInd__ == 0 && ArgRes->SubLen__ == 0) {
+		if (OptArg == NULL__ || (ArgRes->SubLen__ = ApolloStrLen__(OptArg)) == 0 || ListLen == 0 || ArgList == NULL__) {
+			return APOLLO_EXIT_VIOLATION;
+		}
 	}
 
-	for (size_t__ Cursor = ArgRes->Len = ArgRes->Val = 0, Index = 0; Cursor < Len + 1; Cursor += 1) {
-		if (Cursor != Len && Ptr[Cursor] != Delim) {
-			ArgRes->Len += 1;
+	for (ArgRes->SubOpt.Len = 0, ArgRes->SubOpt.Ptr = OptArg; ArgRes->SubInd__ < ArgRes->SubLen__ + 1; ArgRes->SubInd__ += 1) {
+		if (ArgRes->SubInd__ != ArgRes->SubLen__ && OptArg[ArgRes->SubInd__] != ',') {
+			ArgRes->SubOpt.Len += 1;
 			continue;
 		}
 
-		ArgRes->Ptr = &Ptr[Cursor - ArgRes->Len];
+		ArgRes->SubOpt.Ptr = &OptArg[ArgRes->SubInd__ - ArgRes->SubOpt.Len];
 
-		if (ArgRes->Len != 0) {
-			for (Index = 0; Index < ListLen; Index += 1) {
-				if (ArgRes->Len == ApolloStrLen__(ArgList[Index].Arg) && ApolloStrnCmp__(ArgRes->Ptr, ArgList[Index].Arg, ArgRes->Len) == 0) {
-					ArgRes->Val |= ArgList[Index].Val, ArgRes->Len = 0;
-					goto ResumeParsing;
+		if (ArgRes->SubOpt.Len != 0) {
+			for (size_t__ Index = 0; Index < ListLen; Index += 1) {
+				if (ArgRes->SubOpt.Len == ApolloStrLen__(ArgList[Index].SubOpt) && ApolloStrnCmp__(ArgRes->SubOpt.Ptr, ArgList[Index].SubOpt, ArgRes->SubOpt.Len) == 0) {
+					ArgRes->Ident = ArgList[Index].Ident, ArgRes->SubInd__ += 1;
+					return 0;
 				}
 			}
 		}
 
-		return ArgRes->Val = 0, APOLLO_EXIT_INVOPTARG;
-	ResumeParsing:;
+		return APOLLO_EXIT_INVSUBOPT;
 	}
 
-	ArgRes->Ptr = Ptr, ArgRes->Len = 0;
-	return 0;
+	return (ArgRes->SubInd__ >= ArgRes->SubLen__) ? APOLLO_EXIT_NOFAILURE : APOLLO_EXIT_VIOLATION;
 }
 
 //+=============================================================================================================+
@@ -551,7 +546,7 @@ int ApolloParseArg(struct ApolloArgRes *ArgRes, char *Ptr, size_t__ Len, struct 
 //| function will return the APOLLO_EXIT_* constant that corresponds to the detected state.                     |
 //+=============================================================================================================+
 int ApolloParseOpt(struct ApolloOptRes *OptRes, char *Argv[], int Argc, struct ApolloOpt OptList[], size_t__ ListLen, int Flag) {
-	// This is intentional. Your program should SEGFAULT if OptRes is NULL.
+	// NOTE: This is intentional. Your program should SEGFAULT if OptRes is NULL.
 	if (OptRes->OptInd__ == 0) {
 		if (Argc <= 0 || Argv == NULL__ || ListLen == 0 || OptList == NULL__) {
 			return APOLLO_EXIT_VIOLATION;

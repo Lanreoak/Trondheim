@@ -138,19 +138,31 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", "--help", NULL },
 		"",
-		"Prune: Cannot proceed. The '--output' option was not specified." TAIL,
+		"Prune: Cannot proceed: No OUTPUT file argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Prune --output something --output anotherthing.                                                     |
+	//| Prune --backup something --backup anotherthing.                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--output", "something", "--output", "anotherthing", NULL },
+		(char *[]) { BIN, "--backup", "something", "--backup", "anotherthing", NULL },
 		"",
-		"Prune: Cannot proceed. '--output:anotherthing' conflicts with previous directive '--output:something'." TAIL,
+		"Prune: Cannot proceed: '--backup:anotherthing' conflicts with previous directive '--backup:something'." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Prune --backup something --backup something.                                                        |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--backup", "something", "--backup", "something", NULL },
+		"",
+		"Prune: Cannot proceed: No INPUT file argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -174,7 +186,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-", NULL },
 		"",
-		"Prune: Cannot proceed. The '--output' option was not specified." TAIL,
+		"Prune: Cannot proceed: No OUTPUT file argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -198,7 +210,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--/help", NULL },
 		"",
-		"Prune: Cannot proceed. Missing input file argument." TAIL,
+		"Prune: Cannot proceed: No INPUT file argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -282,7 +294,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-/t=655361222323232323232323", NULL },
 		"",
-		"Prune: Cannot proceed. Missing input file argument." TAIL,
+		"Prune: Cannot proceed: No INPUT file argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -294,7 +306,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--threads", "2040m", NULL },
 		"",
-		"Prune: Failed to parse directive '2040m' for '--threads': Invalid argument." TAIL,
+		"Prune: Failed to parse directive '--threads:2040m': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -306,7 +318,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--threads= 2040m", NULL },
 		"",
-		"Prune: Failed to parse directive ' 2040m' for '--threads': Invalid argument." TAIL,
+		"Prune: Failed to parse directive '--threads: 2040m': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -318,7 +330,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--threads=2040 ", NULL },
 		"",
-		"Prune: Failed to parse directive '2040 ' for '--threads': Invalid argument." TAIL,
+		"Prune: Failed to parse directive '--threads:2040 ': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -330,7 +342,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--threads=-2040", NULL },
 		"",
-		"Prune: Failed to parse directive '-2040' for '--threads': Numerical result out of range." TAIL,
+		"Prune: Failed to parse directive '--threads:-2040': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -342,7 +354,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-t", "0", NULL },
 		"",
-		"Prune: Failed to parse directive '0' for '-t': Numerical result out of range." TAIL,
+		"Prune: Failed to parse directive '-t:0': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -354,7 +366,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--threads", "1001", NULL },
 		"",
-		"Prune: Failed to parse directive '1001' for '--threads': Numerical result out of range." TAIL,
+		"Prune: Failed to parse directive '--threads:1001': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -366,7 +378,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--threads", "65536122", NULL },
 		"",
-		"Prune: Failed to parse directive '65536122' for '--threads': Numerical result out of range." TAIL,
+		"Prune: Failed to parse directive '--threads:65536122': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -378,7 +390,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-t=655361222323232323232323", NULL },
 		"",
-		"Prune: Failed to parse directive '655361222323232323232323' for '-t': Numerical result out of range." TAIL,
+		"Prune: Failed to parse directive '-t:655361222323232323232323': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -390,7 +402,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--threads", "20 40", NULL },
 		"",
-		"Prune: Failed to parse directive '20 40' for '--threads': Invalid argument." TAIL,
+		"Prune: Failed to parse directive '--threads:20 40': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -402,7 +414,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--threads", " ", NULL },
 		"",
-		"Prune: Failed to parse directive ' ' for '--threads': Invalid argument." TAIL,
+		"Prune: Failed to parse directive '--threads: ': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -420,27 +432,27 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Prune --threads 8 CannotExist.txt -o Does/not/exist.txt.                                            |
+	//| Prune --threads 8 CannotExist.txt Does/not/exist.txt.                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--threads", "8", "CannotExist.txt", "-o", "Does/not/exist.txt", NULL },
+		(char *[]) { BIN, "--threads", "8", "CannotExist.txt", "Does/not/exist.txt", NULL },
 		"",
-		"Prune: Failed to open 'CannotExist.txt': No such file or directory." TAIL,
+		"Prune: Failed to open input file 'CannotExist.txt': No such file or directory." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose --output OutputFile.txt --parent.                                      |
+	//| Prune <ST_DOMAINS> --verbose OutputFile.txt --parent.                                               |
 	//+=====================================================================================================+
 	{
-		char *Output = "OutputFile.txt";
+		char Output[] = "OutputFile.txt";
 		(void)BifrostRemove(Heap, Output, 0);
 
 		BifrostTestBin(
 			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "-vo", Output, "--parent", NULL },
+			(char *[]) { BIN, ST_DOMAINS, "-v", Output, "--parent", NULL },
 			"",
 			"",
 			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
@@ -467,17 +479,17 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	}
 
 	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose --output Build/Not/Exist/OutputFile.txt.                               |
+	//| Prune <ST_DOMAINS> --verbose Build/Not/Exist/OutputFile.txt.                                        |
 	//+=====================================================================================================+
 	{
-		char *Output = "Build/Not/Exist/OutputFile.txt";
+		char Output[] = "Build/Not/Exist/OutputFile.txt";
 		(void)BifrostRemove(Heap, Output, 0);
 
 		BifrostTestBin(
 			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "-vo", Output, NULL },
+			(char *[]) { BIN, ST_DOMAINS, "-v", Output, NULL },
 			"",
-			"Prune: Failed to open 'Build/Not/Exist/OutputFile.txt' for writing: No such file or directory." TAIL,
+			"Prune: Failed to open output file 'Build/Not/Exist/OutputFile.txt': No such file or directory." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -491,15 +503,15 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	}
 
 	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose --output Build/Not/Exist/OutputFile.txt --parent.                      |
+	//| Prune <ST_DOMAINS> --verbose Build/Not/Exist/OutputFile.txt --parent.                               |
 	//+=====================================================================================================+
 	{
-		char *Output = "Build/Not/Exist/OutputFile.txt";
+		char Output[] = "Build/Not/Exist/OutputFile.txt";
 		(void)BifrostRemove(Heap, Output, 0);
 
 		BifrostTestBin(
 			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "-vo", Output, "-p", NULL },
+			(char *[]) { BIN, ST_DOMAINS, "-v", Output, "-p", NULL },
 			"",
 			"",
 			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
@@ -526,15 +538,15 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	}
 
 	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose --output <TESTRESULT>.                                                 |
+	//| Prune <ST_DOMAINS> --verbose <TESTRESULT>.                                                          |
 	//+=====================================================================================================+
 	{
-		char *Output = TESTRESULT;
+		char Output[] = TESTRESULT;
 		(void)BifrostRemove(Heap, Output, 0);
 
 		BifrostTestBin(
 			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "-vo", Output, NULL },
+			(char *[]) { BIN, ST_DOMAINS, "--verbose", Output, NULL },
 			"",
 			"",
 			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
@@ -561,15 +573,15 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	}
 
 	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose --output <TESTRESULT> --threads 8.                                     |
+	//| Prune <ST_DOMAINS> --verbose <TESTRESULT> --threads 8.                                              |
 	//+=====================================================================================================+
 	{
-		char *Output = TESTRESULT;
+		char Output[] = TESTRESULT;
 		(void)BifrostRemove(Heap, Output, 0);
 
 		BifrostTestBin(
 			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "-vo", Output, "-t", "8", NULL },
+			(char *[]) { BIN, ST_DOMAINS, "--verbose", Output, "--threads", "8", NULL },
 			"",
 			"",
 			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '9'." TAIL,
@@ -588,27 +600,15 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		}
 
 		//+=============================================================================================+
-		//| Prune <ST_DOMAINS> --no-clobber --verbose --output <TESTRESULT>.                            |
+		//| Prune <ST_DOMAINS> --verbose <TESTRESULT>.                                                  |
 		//+=============================================================================================+
 		BifrostTestBin(
 			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "-nvo" TESTRESULT, NULL },
+			(char *[]) { BIN, ST_DOMAINS, "-v", TESTRESULT, NULL },
 			"",
-			"Prune: Not overwriting existing file '" TESTRESULT "'." TAIL,
+			"Prune: Failed to open output file 'Applets/Prune/Test/Utils/Results.txt': File exists." TAIL,
 			"",
-			TRONDHEIM_EXIT_USERERR
-		);
-
-		//+=============================================================================================+
-		//| Prune <ST_DOMAINS> --no-clobber --no-limit --verbose --output <TESTRESULT>.                 |
-		//+=============================================================================================+
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "--no-clobber", "--no-limit", "-l", "-vo" TESTRESULT, NULL },
-			"",
-			"Prune: Not overwriting existing file '" TESTRESULT "'." TAIL,
-			"",
-			TRONDHEIM_EXIT_USERERR
+			TRONDHEIM_EXIT_FAILURE
 		);
 
 		Error = BifrostRemove(Heap, Output, 0);
@@ -620,15 +620,15 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	}
 
 	//+=====================================================================================================+
-	//| Prune <MT_DOMAINS> --verbose --output <TESTRESULT> --threads 128.                                   |
+	//| Prune <MT_DOMAINS> --verbose <TESTRESULT> --threads 128.                                            |
 	//+=====================================================================================================+
 	{
-		char *Output = TESTRESULT;
+		char Output[] = TESTRESULT;
 		(void)BifrostRemove(Heap, Output, 0);
 
 		BifrostTestBin(
 			Heap,
-			(char *[]) { BIN, MT_DOMAINS, "-vo" TESTRESULT, "--threads", "128", NULL },
+			(char *[]) { BIN, MT_DOMAINS, "-v", TESTRESULT, "-t128", NULL },
 			"",
 			"",
 			"Prune: Input: '312998', Invalid: '421', Duplicates: '10348', Output: '302229', Threads: '129'." TAIL,

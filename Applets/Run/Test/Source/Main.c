@@ -42,7 +42,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--/help", NULL },
 		"",
-		"Run: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -90,7 +90,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", NULL },
 		"",
-		"Run: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -150,9 +150,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-nall,stderr,test", NULL },
 		"",
-		"Run: Failed to parse directive 'test' for '-n': Invalid argument." TAIL,
+		"Run: Cannot proceed: Invalid suboption 'test' in directive '-n:all,stderr,test'." TAIL,
 		"",
-		TRONDHEIM_EXIT_FAILURE
+		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
@@ -162,9 +162,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-n", "all, stderr,test", NULL },
 		"",
-		"Run: Failed to parse directive ' stderr' for '-n': Invalid argument." TAIL,
+		"Run: Cannot proceed: Invalid suboption ' stderr' in directive '-n:all, stderr,test'." TAIL,
 		"",
-		TRONDHEIM_EXIT_FAILURE
+		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
@@ -174,9 +174,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-n", ",all, stderr,test", NULL },
 		"",
-		"Run: Failed to parse directive '' for '-n': Invalid argument." TAIL,
+		"Run: Cannot proceed: Invalid suboption '' in directive '-n:,all, stderr,test'." TAIL,
 		"",
-		TRONDHEIM_EXIT_FAILURE
+		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
@@ -186,9 +186,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-n ", NULL },
 		"",
-		"Run: Failed to parse directive ' ' for '-n': Invalid argument." TAIL,
+		"Run: Cannot proceed: Invalid suboption ' ' in directive '-n: '." TAIL,
 		"",
-		TRONDHEIM_EXIT_FAILURE
+		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
@@ -198,9 +198,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-n", "a", NULL },
 		"",
-		"Run: Failed to parse directive 'a' for '-n': Invalid argument." TAIL,
+		"Run: Cannot proceed: Invalid suboption 'a' in directive '-n:a'." TAIL,
 		"",
-		TRONDHEIM_EXIT_FAILURE
+		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
@@ -210,9 +210,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-n", "al", NULL },
 		"",
-		"Run: Failed to parse directive 'al' for '-n': Invalid argument." TAIL,
+		"Run: Cannot proceed: Invalid suboption 'al' in directive '-n:al'." TAIL,
 		"",
-		TRONDHEIM_EXIT_FAILURE
+		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
@@ -222,7 +222,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-n", "all", NULL },
 		"",
-		"Run: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -234,9 +234,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-nall,stderr ,stdout", NULL },
 		"",
-		"Run: Failed to parse directive 'stderr ' for '-n': Invalid argument." TAIL,
+		"Run: Cannot proceed: Invalid suboption 'stderr ' in directive '-n:all,stderr ,stdout'." TAIL,
 		"",
-		TRONDHEIM_EXIT_FAILURE
+		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
@@ -246,9 +246,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-nall,stderr.stdout", NULL },
 		"",
-		"Run: Failed to parse directive 'stderr.stdout' for '-n': Invalid argument." TAIL,
+		"Run: Cannot proceed: Invalid suboption 'stderr.stdout' in directive '-n:all,stderr.stdout'." TAIL,
 		"",
-		TRONDHEIM_EXIT_FAILURE
+		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
@@ -258,9 +258,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--no-output", "all,stderr.stdout", NULL },
 		"",
-		"Run: Failed to parse directive 'stderr.stdout' for '--no-output': Invalid argument." TAIL,
+		"Run: Cannot proceed: Invalid suboption 'stderr.stdout' in directive '--no-output:all,stderr.stdout'." TAIL,
 		"",
-		TRONDHEIM_EXIT_FAILURE
+		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
@@ -270,7 +270,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-n", "all,stderr,stdout", NULL },
 		"",
-		"Run: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -282,7 +282,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--no-output", "all,stderr,stdout", NULL },
 		"",
-		"Run: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -294,7 +294,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--verbose", NULL },
 		"",
-		"Run: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -306,31 +306,43 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-v", NULL },
 		"",
-		"Run: Cannot proceed. Missing executable program argument." TAIL,
+		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Run --input something --input anotherthing.                                                         |
+	//| Run --stdin something --stdin something --stdin something.                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--input", "something", "--input", "anotherthing", NULL },
+		(char *[]) { BIN, "--stdin", "something", "--stdin", "something", "-ssomething", NULL },
 		"",
-		"Run: Cannot proceed. '--input:anotherthing' conflicts with previous directive '--input:something'." TAIL,
+		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Run --input something --input anotherthing.                                                         |
+	//| Run --stdin something --stdin anotherthing.                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--input", "something", "-ianotherthing", NULL },
+		(char *[]) { BIN, "--stdin", "something", "--stdin", "anotherthing", NULL },
 		"",
-		"Run: Cannot proceed. '-i:anotherthing' conflicts with previous directive '--input:something'." TAIL,
+		"Run: Cannot proceed: '--stdin:anotherthing' conflicts with previous directive '--stdin:something'." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run --stdin something --stdin anotherthing.                                                         |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--stdin", "something", "-sanotherthing", NULL },
+		"",
+		"Run: Cannot proceed: '-s:anotherthing' conflicts with previous directive '--stdin:something'." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -344,7 +356,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "", NULL },
 		"",
-		"Run: Failed to spawn child process '\\0': No such file or directory." TAIL,
+		"Run: Failed to spawn child process '': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -356,7 +368,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "", "--help", NULL },
 		"",
-		"Run: Failed to spawn child process '\\0': No such file or directory." TAIL,
+		"Run: Failed to spawn child process '': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -446,7 +458,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "", NULL },
 		"",
-		"Run: Failed to wait for child process '': No such file or directory." TAIL,
+		"Run: Failed to spawn child process '': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -458,7 +470,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "", "--help", NULL },
 		"",
-		"Run: Failed to wait for child process '': No such file or directory." TAIL,
+		"Run: Failed to spawn child process '': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -674,9 +686,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-n", "testing", "--", "/bin/ls", "/bin/cat", NULL },
 		"",
-		"Run: Failed to parse directive 'testing' for '-n': Invalid argument." TAIL,
+		"Run: Cannot proceed: Invalid suboption 'testing' in directive '-n:testing'." TAIL,
 		"",
-		TRONDHEIM_EXIT_FAILURE
+		TRONDHEIM_EXIT_CLERROR
 	);
 
 	//+=====================================================================================================+
@@ -692,11 +704,11 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Run --input no --/no-output stderr -- /bin/rm -i /bin/rm.                                           |
+	//| Run --stdin no --/no-output stderr -- /bin/rm -i /bin/rm.                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--input", "no", "--/no-output", "stderr", "--", "/bin/rm", "-i", "/bin/rm", NULL },
+		(char *[]) { BIN, "--stdin", "no", "--/no-output", "stderr", "--", "/bin/rm", "-i", "/bin/rm", NULL },
 		"",
 		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
 		"",
@@ -704,11 +716,11 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Run --input no --no-output stderr /bin/rm -i /bin/rm.                                               |
+	//| Run --stdin no --no-output stderr /bin/rm -i /bin/rm.                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--input", "no", "--no-output", "stderr", "/bin/rm", "-i", "/bin/rm", NULL },
+		(char *[]) { BIN, "--stdin", "no", "--no-output", "stderr", "/bin/rm", "-i", "/bin/rm", NULL },
 		"",
 		"",
 		"",
@@ -721,7 +733,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--no-output", "stderr", "--", "/bin/rm", "-i", "/bin/rm", NULL },
-		"n",
+		"n" TAIL,
 		"",
 		"",
 		TRONDHEIM_EXIT_SUCCESS
@@ -733,7 +745,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/no-output", "stderr", "/bin/rm", "-i", "/bin/rm", NULL },
-		"n",
+		"n" TAIL,
 		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
 		"",
 		TRONDHEIM_EXIT_SUCCESS
@@ -745,7 +757,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/no-output", "invalid", "--", "/bin/rm", "-i", "/bin/rm", NULL },
-		"n",
+		"n" TAIL,
 		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
 		"",
 		TRONDHEIM_EXIT_SUCCESS

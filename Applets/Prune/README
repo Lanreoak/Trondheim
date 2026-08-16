@@ -9,7 +9,7 @@
 | PRUNE |
 +=======+
 
-Prune is a system utility for processing and de-duplicating wildcard domain blacklists / whitelists.
+Prune is a system utility for validating and de-duplicating wildcard domain blacklists / whitelists.
 
 +====================+
 | BUILD INSTRUCTIONS |
@@ -35,28 +35,31 @@ Then build Trondheim.
 | USAGE GUIDE |
 +=============+
 
-Prune - Remove redundant wildcard (sub)domain names from FILE.
+Prune - Remove redundant wildcard domain names from INPUT.
 
 Usage:
-    Prune OPTION... FILE
+    Prune OPTION... INPUT OUTPUT
 
 Options:
+    -b, --backup <SUFFIX>
+          Create a backup of the specified OUTPUT file if it already exists. The existing
+          file will be renamed by attaching SUFFIX to the original file name.
+
+    -c, --clobber
+          Overwrite the specified OUTPUT file without prompting the user.
+
     -h, --help
           Display this help message and exit.
 
-    -l, --no-limit
-          By default, the maximum number of bytes read from FILE is capped at 512 MiB.
-          This option removes that limit.
+    -i, --interactive
+          Display an interactive prompt before overwriting the specified OUTPUT file.
 
-    -n, --no-clobber
-          Do not overwrite the specified OUTPUT file if it already exists. OUTPUT will
-          be overwritten without prompting the user if this option is not specified.
-
-    -o, --output <OUTPUT>
-          Write the processed domain names into the specified OUTPUT file.
+    -n, --no-limit
+          By default, the maximum number of bytes read from the INPUT file is capped at
+          128 MiB. This option removes that limit.
 
     -p, --parent
-          Create all missing parent directories of FILE.
+          Iteratively create the missing parent directories of the specified OUTPUT file.
 
     -t, --threads <COUNT>
           Spawn COUNT worker threads for processing the domain names.
@@ -70,14 +73,14 @@ Options:
 
 You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
 
-+------------+--------------------------------------------------------------------------------------------------+
-| Exit code  | Description                                                                                      |
-+------------+--------------------------------------------------------------------------------------------------+
-| 0          | The program ran without detected errors.                                                         |
-| 1          | Generic errors (Permission issues, Memory allocation failures...).                               |
-| 3          | Command line errors (Invalid input, syntax errors...).                                           |
-| 5          | A user specified option caused skipped operations                                                |
-+------------+--------------------------------------------------------------------------------------------------+
++-----------+---------------------------------------------------------------------------------------------------+
+| Exit code | Description                                                                                       |
++-----------+---------------------------------------------------------------------------------------------------+
+| 0         | The program ran without detected errors.                                                          |
+| 1         | Generic errors (Permission issues, Memory allocation failures...).                                |
+| 3         | Command line errors (Invalid input, syntax errors...).                                            |
+| 5         | A user specified option caused skipped operations.                                                |
++-----------+---------------------------------------------------------------------------------------------------+
 
 +=========+
 | SUPPORT |
@@ -107,29 +110,6 @@ Prune has been tested on the following operating systems and corresponding archi
 }
 
 Note that Prune will work on any POSIX compliant system even if it is not included in this list.
-
-+============================+
-| FREQUENTLY ASKED QUESTIONS |
-+============================+
-
-Question:
-
-	Why does this program exist? What problem does it solve?
-
-Answer:
-
-	Because your typical wildcard domain blacklist / whitelist file, is aggregated from multiple hostfile
-	sources, there are usually several redundant (and invalid) entries.
-
-	For example, a blacklist that contains *.example.com, and also contains *.testing.example.com,
-	*.subdomain.testing.example.com... Every single one of these entries are redundant since the base
-	domainname, *.example.com already exists in the blacklist.
-
-	Deleting these entries will not only reduce the overall size of the blacklist file, but will also reduce
-	CPU usage and may even speed up your internet connection since the adblock / DNS resolver has less domain
-	names to parse.
-
-	Plus Prune also doubles as CPU benchmarking software.
 
 +=========+
 | LICENSE |

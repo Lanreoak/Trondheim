@@ -30,7 +30,100 @@
 //+=============================================================================================================+
 //| Runtime limits.                                                                                             |
 //+=============================================================================================================+
-enum { DOMAIN_MAX = (255), LABEL_MAX = (63), READ_MAX = (512 * 1024 * 1024), THREAD_MAX = (1000) };
+enum { DOMAIN_MAX = (255), LABEL_MAX = (63), READ_MAX = (128 * 1024 * 1024), THREAD_MAX = (1000) };
+
+//+=============================================================================================================+
+//| Remove or backup the OUTPUT file if it already exists.                                                      |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| * Heap:                                                                                                     |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
+//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
+//|   caller.                                                                                                   |
+//|                                                                                                             |
+//| * Path:                                                                                                     |
+//|   The file to remove. Path must be passed in as a non-NULL pointer to a non-empty, NUL terminated string.   |
+//|                                                                                                             |
+//| * Renamed:                                                                                                  |
+//|   The integer to use in tracking backup file creation. Renamed must be passed in as a non-NULL pointer.     |
+//|                                                                                                             |
+//| * UserOpt:                                                                                                  |
+//|   The structure containing the user specified options.                                                      |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
+//+=============================================================================================================+
+static int PruneClobber__(struct BifrostHeap *Heap, const char *Path, int *Renamed, struct PruneOpt UserOpt) {
+	struct stat Stat = { 0 };
+
+#if defined(_WIN32)
+	int Error = stat(Path, &Stat);
+#else
+	int Error = lstat(Path, &Stat);
+#endif
+
+	if (Error < 0) {
+		return TRONDHEIM_EXIT_SUCCESS;
+	}
+
+	if (UserOpt.Interactive != NULL) {
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Do you want to overwrite '%s'? ", PRUNE, Path), Error = BifrostRead((Heap->Len = 0, Heap), 0, STDIN_FILENO, BIFROST_IO_READLINE);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Not replacing '%s'. Failed to read from the standard input: %s.\n", PRUNE, Path, strerror(-Error));
+			return TRONDHEIM_EXIT_FAILURE;
+		}
+
+		if (Heap->Len != 1 && (Heap->Len != 2 || BifrostToLower(Heap->Ptr[0]) != 'y')) {
+			if (UserOpt.Verbose == 1) {
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Not replacing '%s'.\n", PRUNE, Path);
+			}
+
+			return TRONDHEIM_EXIT_USERERR;
+		}
+	}
+
+	if (UserOpt.Backup.Opt != NULL) {
+		Error = BifrostHeapAppend((Heap->Len = 0, Heap), "%s%s", Path, UserOpt.Backup.Arg);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to construct '%s' backup filepath: %s.\n", PRUNE, Path, strerror(-Error));
+			return TRONDHEIM_EXIT_FAILURE;
+		}
+
+		if (rename(Path, Heap->Ptr) < 0) {
+			if (errno == ENOENT) {
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to rename '%s' to '%s%s': Race condition detected.\n", PRUNE, Path, Path, UserOpt.Backup.Arg);
+				return TRONDHEIM_EXIT_RACEERR;
+			}
+			else {
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to rename '%s' to '%s%s': %s.\n", PRUNE, Path, Path, UserOpt.Backup.Arg, strerror(errno));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+		}
+
+		*Renamed = 1;
+	}
+
+	if (UserOpt.Backup.Opt == NULL && (UserOpt.Interactive != NULL || UserOpt.Clobber != NULL)) {
+		Error = ((((Stat.st_mode & S_IFMT) == S_IFDIR) ? rmdir(Path) : unlink(Path)) < 0) ? -errno : 0;
+
+		if (Error < 0) {
+			if (Error == -ENOENT || Error == -EISDIR || Error == -ENOTDIR) {
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to overwrite '%s': Race condition detected.\n", PRUNE, Path);
+				return TRONDHEIM_EXIT_RACEERR;
+			}
+			else {
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to overwrite '%s': %s.\n", PRUNE, Path, strerror(-Error));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+		}
+	}
+
+	return TRONDHEIM_EXIT_SUCCESS;
+}
 
 //+=============================================================================================================+
 //| Converts the characters in Ptr to lowercase and reverses their order.                                       |
@@ -71,7 +164,7 @@ static char *PruneProcessDomain__(char *Ptr, size_t Len) {
 //+=============================================================================================================+
 //| This function will return an int, following memcmp(3) semantics for ordering.                               |
 //+=============================================================================================================+
-static int PruneQSortHelper__(const void *S1, const void *S2) {
+static int PruneQsortHelper__(const void *S1, const void *S2) {
 	const unsigned char *S1__ = *(const unsigned char **)S1;
 	const unsigned char *S2__ = *(const unsigned char **)S2;
 
@@ -106,30 +199,37 @@ static int PruneQSortHelper__(const void *S1, const void *S2) {
 //| This function will return the number of valid wildcard domain names in Heap.                                |
 //+=============================================================================================================+
 static size_t PruneCountDomains__(struct BifrostHeap *Heap) {
-	size_t Domains = 0;
+	struct BifrostToken Line = { 0 };
+	struct BifrostToken Host = { 0 };
 
-	for (struct BifrostToken Line = { 0 }, Host = { 0 }; BifrostSplit(&Line, Heap->Ptr, Heap->Len, "\n") == 0; Host.Ind = 0) {
+	size_t Valid = 0;
+
+	for (size_t Index = 0; BifrostSplit(&Line, Heap->Ptr, Heap->Len, "\n") == 0; /* ( x _ x) */) {
+		if (Line.Len > 0 && Line.Ptr[Line.Len - 1] == '\r') {
+			Line.Len -= 1;
+		}
+
 		if (Line.Len < 3 || Line.Len > DOMAIN_MAX || Line.Ptr[0] != '*' || Line.Ptr[1] != '.') {
 			goto ResumeParsing;
 		}
 
-		while (BifrostSplit(&Host, Line.Ptr, Line.Len, ".") == 0) {
+		for (Host.Ind = 2; BifrostSplit(&Host, Line.Ptr, Line.Len, ".") == 0; /* ( x _ x) */) {
 			if (Host.Len == 0 || Host.Len > LABEL_MAX || Host.Ptr[0] == '-' || Host.Ptr[Host.Len - 1] == '-') {
 				goto ResumeParsing;
 			}
 
-			for (size_t Cursor = (Host.Ind == 2 && Host.Ptr[0] == '*') ? 1 : 0; Cursor < Host.Len; Cursor += 1) {
-				if (Host.Ptr[Cursor] != '-' && BifrostIsAlnum(Host.Ptr[Cursor]) == -1) {
+			for (Index = 0; Index < Host.Len; Index += 1) {
+				if (Host.Ptr[Index] != '-' && BifrostIsAlnum(Host.Ptr[Index]) == -1) {
 					goto ResumeParsing;
 				}
 			}
 		}
 
-		Domains += 1;
+		Valid += 1;
 	ResumeParsing:;
 	}
 
-	return Domains;
+	return Valid;
 }
 
 //+=============================================================================================================+
@@ -149,20 +249,27 @@ static size_t PruneCountDomains__(struct BifrostHeap *Heap) {
 //| This function will return the number of invalid wildcard domain names in Heap.                              |
 //+=============================================================================================================+
 static size_t PruneCollectDomains__(struct BifrostHeap *Heap, struct PruneArray *Array) {
+	struct BifrostToken Line = { 0 };
+	struct BifrostToken Host = { 0 };
+
 	size_t Invalid = 0;
 
-	for (struct BifrostToken Line = { 0 }, Host = { 0 }; BifrostSplit(&Line, Heap->Ptr, Heap->Len, "\n") == 0; Host.Ind = 0) {
+	for (size_t Index = 0; BifrostSplit(&Line, Heap->Ptr, Heap->Len, "\n") == 0; /* ( x _ x) */) {
+		if (Line.Len > 0 && Line.Ptr[Line.Len - 1] == '\r') {
+			Line.Len -= 1;
+		}
+
 		if (Line.Len < 3 || Line.Len > DOMAIN_MAX || Line.Ptr[0] != '*' || Line.Ptr[1] != '.') {
 			goto ResumeParsing;
 		}
 
-		while (BifrostSplit(&Host, Line.Ptr, Line.Len, ".") == 0) {
+		for (Host.Ind = 2; BifrostSplit(&Host, Line.Ptr, Line.Len, ".") == 0; /* ( x _ x) */) {
 			if (Host.Len == 0 || Host.Len > LABEL_MAX || Host.Ptr[0] == '-' || Host.Ptr[Host.Len - 1] == '-') {
 				goto ResumeParsing;
 			}
 
-			for (size_t Cursor = (Host.Ind == 2 && Host.Ptr[0] == '*') ? 1 : 0; Cursor < Host.Len; Cursor += 1) {
-				if (Host.Ptr[Cursor] != '-' && BifrostIsAlnum(Host.Ptr[Cursor]) == -1) {
+			for (Index = 0; Index < Host.Len; Index += 1) {
+				if (Host.Ptr[Index] != '-' && BifrostIsAlnum(Host.Ptr[Index]) == -1) {
 					goto ResumeParsing;
 				}
 			}
@@ -175,7 +282,7 @@ static size_t PruneCollectDomains__(struct BifrostHeap *Heap, struct PruneArray 
 		Invalid += 1;
 	}
 
-	return qsort(Array->Ptr, Array->Len = Array->Cap, sizeof(Array->Ptr[0]), PruneQSortHelper__), Invalid;
+	return qsort(Array->Ptr, Array->Len = Array->Cap, sizeof(Array->Ptr[0]), PruneQsortHelper__), Invalid;
 }
 
 //+=============================================================================================================+
@@ -194,7 +301,9 @@ static size_t PruneCollectDomains__(struct BifrostHeap *Heap, struct PruneArray 
 //| This function will return the number of domains names "removed" from Ptr.                                   |
 //+=============================================================================================================+
 static size_t PruneRemoveDuplicates__(char *Ptr[], size_t Len) {
-	struct BifrostSlice Outer = { 0 }, Inner = { 0 };
+	struct BifrostSlice Outer = { 0 };
+	struct BifrostSlice Inner = { 0 };
+
 	size_t Removed = 0;
 
 	for (size_t OuterIndex = 0, InnerIndex = 0, Min = 0; OuterIndex < Len; OuterIndex += 1) {
@@ -213,11 +322,10 @@ static size_t PruneRemoveDuplicates__(char *Ptr[], size_t Len) {
 				continue;
 			}
 
-			Inner.Ptr = &Ptr[InnerIndex][1];
-			Min = (Inner.Len < Outer.Len) ? Inner.Len : Outer.Len;
+			Inner.Ptr = &Ptr[InnerIndex][1], Min = (Inner.Len < Outer.Len) ? Inner.Len : Outer.Len;
 
 			if (Outer.Ptr[Min - 2] == Inner.Ptr[Min - 2] && Outer.Ptr[Min - 3] == Inner.Ptr[Min - 3] && memcmp(Outer.Ptr, Inner.Ptr, Min - 3) == 0) {
-				Ptr[InnerIndex][0] = 0; Removed += 1;
+				Ptr[InnerIndex][0] = 0, Removed += 1;
 			}
 		}
 	}
@@ -263,7 +371,7 @@ static void *PruneThreadHelper__(void *Arg) {
 //|   The array containing the domain names to process. Array must be passed in as a non-NULL pointer.          |
 //|                                                                                                             |
 //| * UserOpt:                                                                                                  |
-//|   The structure containing user specified options.                                                          |
+//|   The structure containing the user specified options.                                                      |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
@@ -271,19 +379,19 @@ static void *PruneThreadHelper__(void *Arg) {
 //+=============================================================================================================+
 static int PruneThreadDispatch__(struct BifrostHeap *Heap, struct PruneThread Thread[], struct PruneArray *Array, struct PruneOpt UserOpt) {
 	pthread_barrier_t Barrier = { 0 };
-	int Error = pthread_barrier_init(&Barrier, NULL, (unsigned int)UserOpt.Thread.Arg + 1);
+	int Error = pthread_barrier_init(&Barrier, NULL, (unsigned int)UserOpt.Thread.Val + 1);
 
 	if (Error != 0) {
 		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create thread barrier: %s.\n", PRUNE, strerror(Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	size_t Len = Array->Len / UserOpt.Thread.Arg;
-	size_t Rem = Array->Len % UserOpt.Thread.Arg;
+	size_t Len = Array->Len / UserOpt.Thread.Val;
+	size_t Rem = Array->Len % UserOpt.Thread.Val;
 
-	for (size_t Index = 0; Index < UserOpt.Thread.Arg; Index += 1) {
+	for (size_t Index = 0; Index < UserOpt.Thread.Val; Index += 1) {
 		Thread[Index].Ptr = &Array->Ptr[Len * Index];
-		Thread[Index].Len = (Index + 1 == UserOpt.Thread.Arg) ? Len + Rem : Len;
+		Thread[Index].Len = (Index + 1 == UserOpt.Thread.Val) ? Len + Rem : Len;
 		Thread[Index].Barrier = &Barrier;
 
 		Error = pthread_create(&Thread[Index].Id, NULL, PruneThreadHelper__, &Thread[Index]);
@@ -297,33 +405,32 @@ static int PruneThreadDispatch__(struct BifrostHeap *Heap, struct PruneThread Th
 	for (size_t Index = 0, Removed = 0; /* ( x _ x ) */; /* ( x _ x) */) {
 		(void)pthread_barrier_wait(&Barrier);
 
-		for (Index = 0, Removed = 0; Index < UserOpt.Thread.Arg; Index += 1) {
+		for (Index = 0, Removed = 0; Index < UserOpt.Thread.Val; Index += 1) {
 			Removed += Thread[Index].Removed;
 		}
 
 		if (Removed == 0) {
-			for (Index = 0; Index < UserOpt.Thread.Arg; Index += 1) {
+			for (Index = 0; Index < UserOpt.Thread.Val; Index += 1) {
 				Thread[Index].Ptr = NULL;
 			}
 
 			(void)pthread_barrier_wait(&Barrier);
 
-			for (Index = 0; Index < UserOpt.Thread.Arg; Index += 1) {
+			for (Index = 0; Index < UserOpt.Thread.Val; Index += 1) {
 				(void)pthread_join(Thread[Index].Id, NULL);
 			}
 
 			return pthread_barrier_destroy(&Barrier), TRONDHEIM_EXIT_SUCCESS;
 		}
 
-		qsort(Array->Ptr, Array->Len, sizeof(Array->Ptr[0]), PruneQSortHelper__);
+		qsort(Array->Ptr, Array->Len, sizeof(Array->Ptr[0]), PruneQsortHelper__), Array->Len -= Removed;
 
-		Array->Len -= Removed;
-		Len = Array->Len / UserOpt.Thread.Arg;
-		Rem = Array->Len % UserOpt.Thread.Arg;
+		Len = Array->Len / UserOpt.Thread.Val;
+		Rem = Array->Len % UserOpt.Thread.Val;
 
-		for (Index = 0; Index < UserOpt.Thread.Arg; Index += 1) {
+		for (Index = 0; Index < UserOpt.Thread.Val; Index += 1) {
 			Thread[Index].Ptr = &Array->Ptr[Len * Index];
-			Thread[Index].Len = (Index + 1 == UserOpt.Thread.Arg) ? Len + Rem : Len;
+			Thread[Index].Len = (Index + 1 == UserOpt.Thread.Val) ? Len + Rem : Len;
 		}
 
 		(void)pthread_barrier_wait(&Barrier);
@@ -331,62 +438,89 @@ static int PruneThreadDispatch__(struct BifrostHeap *Heap, struct PruneThread Th
 }
 
 //+=============================================================================================================+
-//| Decodes and writes all the domains names in Array into UserOpt.Output.                                      |
+//| Decodes and writes all the domains names in Array into the specified output file.                           |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| * Heap:                                                                                                     |
 //|   The memory containing the data read from the input file. Heap must be passed in as a non-NULL pointer.    |
 //|                                                                                                             |
+//| * Reap:                                                                                                     |
+//|   The memory to use in this function. Reap must be passed in as a non-NULL pointer and Reap->Cap must be    |
+//|   0 or < PTRDIFF_MAX. Additionally, Reap->Ptr is (re)allocated by this function and must be freed by the    |
+//|   caller.                                                                                                   |
+//|                                                                                                             |
 //| * Array:                                                                                                    |
 //|   The array containing the processed domain names. Array must be passed in as a non-NULL pointer.           |
+//|                                                                                                             |
+//| * OutPath:                                                                                                  |
+//|   The filepath of the output file. OutPath must be passed in as a non-NULL pointer to a NUL terminated      |
+//|   string.                                                                                                   |
 //|                                                                                                             |
 //| * UserOpt:                                                                                                  |
 //|   The structure containing user specified options.                                                          |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
-//| This function will return either of the TRONDHEIM_EXIT_* constants, depending on the exit state.            |
+//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int PrunePostProcess__(struct BifrostHeap *Heap, struct BifrostHeap Reap, struct PruneArray *Array, struct PruneOpt UserOpt) {
-	int File = open(UserOpt.Output.Arg, O_WRONLY | O_MSLOP | O_CREAT | O_TRUNC | ((UserOpt.NoClobber == 1) ? O_EXCL : 0), S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
+static int PrunePostProcess__(struct BifrostHeap *Heap, struct BifrostHeap *Reap, struct PruneArray *Array, const char *OutPath, struct PruneOpt UserOpt) {
+	int Renamed = 0; int Error = PruneClobber__(Reap, OutPath, &Renamed, UserOpt);
 
-	if (File < 0) {
-		if (errno == EEXIST && UserOpt.NoClobber == 1) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Not overwriting existing file '%s'.\n", PRUNE, UserOpt.Output.Arg);
-			return TRONDHEIM_EXIT_USERERR;
-		}
-		else {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open '%s' for writing: %s.\n", PRUNE, UserOpt.Output.Arg, strerror(errno));
+	if (Error != TRONDHEIM_EXIT_SUCCESS) {
+		return Error;
+	}
+
+	if (UserOpt.Parent == 1) {
+		Error = (int)BifrostCreateDirname(Reap, OutPath, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
+
+		if (Error < 0 && Error != -EEXIST) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create target directory: %s.\n", PRUNE, strerror(-Error));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 
-	{
-		for (size_t Index = 0; Index < Array->Len; Index += 1) {
-			(void)PruneProcessDomain__(&Array->Ptr[Index][1], (unsigned char)Array->Ptr[Index][0]);
-		}
+	int File = open(OutPath, O_WRONLY | O_MSLOP | O_CREAT | O_TRUNC | O_EXCL, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
 
-		qsort(Array->Ptr, Array->Len, sizeof(Array->Ptr[0]), PruneQSortHelper__);
+	if (File < 0) {
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open output file '%s': %s.\n", PRUNE, OutPath, strerror(errno));
+		return TRONDHEIM_EXIT_FAILURE;
+	}
 
-		for (size_t Index = Reap.Len = 0, Len = 0; Index < Array->Len; Index += 1) {
-			(void)memcpy(&Reap.Ptr[Reap.Len], &Array->Ptr[Index][1], Len = (unsigned char)Array->Ptr[Index][0]);
-			Reap.Ptr[Reap.Len += Len] = '\n'; Reap.Len += 1;
+	for (size_t Index = 0, Len = Reap->Len = 0; Index < Array->Len; Index += 1) {
+		(void)PruneProcessDomain__(&Array->Ptr[Index][1], Len = (unsigned char)Array->Ptr[Index][0]);
+		Reap->Len += (Len + 1);
+	}
+
+	if (Reap->Len >= Reap->Cap) {
+		Error = BifrostMemAlloc((void **)&Reap->Ptr, &Reap->Cap, 1, Reap->Len + 1, BIFROST_MEM_RALLOC);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to reallocate memory for the output buffer: %s.\n", PRUNE, strerror(-Error));
+			(void)close(File);
+			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 
-	int Error = BifrostWrite(Reap.Ptr, Reap.Len, File, 0);
+	qsort(Array->Ptr, Array->Len, sizeof(Array->Ptr[0]), PruneQsortHelper__);
+
+	for (size_t Index = 0, Len = Reap->Len = 0; Index < Array->Len; Index += 1) {
+		(void)memcpy(&Reap->Ptr[Reap->Len], &Array->Ptr[Index][1], Len = (unsigned char)Array->Ptr[Index][0]);
+		Reap->Ptr[Reap->Len += Len] = '\n', Reap->Len += 1;
+	}
+
+	Error = BifrostWrite(Reap->Ptr, Reap->Len, File, 0);
 	(void)close(File);
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to write into '%s': %s.\n", PRUNE, UserOpt.Output.Arg, strerror(-Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to write into the output file '%s': %s.\n", PRUNE, OutPath, strerror(-Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 	
 	if (UserOpt.Verbose == 1) {
 		(void)BifrostHeapWrite(Heap, STDOUT_FILENO, 0,
 			"%s: Input: '%zu', Invalid: '%zu', Duplicates: '%zu', Output: '%zu', Threads: '%zu'.\n",
-			PRUNE, Array->Cap + Array->Inv, Array->Inv, Array->Cap - Array->Len, Array->Len, UserOpt.Thread.Arg + 1
+			PRUNE, Array->Cap + Array->Inv, Array->Inv, Array->Cap - Array->Len, Array->Len, UserOpt.Thread.Val + 1
 		);
 	}
 	
@@ -398,37 +532,31 @@ static int PrunePostProcess__(struct BifrostHeap *Heap, struct BifrostHeap Reap,
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as non-NULL pointer and Heap->Cap must be      |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| * Heap, Reap:                                                                                               |
+//|   The memory to use in this function. Heap and Reap must be passed in as non-NULL pointers, the Cap field   |
+//|   in both structures must be 0 or < PTRDIFF_MAX and the memory referred to by both structures must be       |
+//|   freed by the caller.                                                                                      |
 //|                                                                                                             |
-//| * Source:                                                                                                   |
-//|   The filepath of the input file. Source must be passed in as a non-NULL pointer to a NUL terminated        |
+//| * InpPath:                                                                                                  |
+//|   The filepath of the input file. InpPath must be passed in as a non-NULL pointer to a NUL terminated       |
+//|   string.                                                                                                   |
+//|                                                                                                             |
+//| * OutPath:                                                                                                  |
+//|   The filepath of the output file. OutPath must be passed in as a non-NULL pointer to a NUL terminated      |
 //|   string.                                                                                                   |
 //|                                                                                                             |
 //| * UserOpt:                                                                                                  |
-//|   The structure containing user specified options.                                                          |
+//|   The structure containing the user specified options.                                                      |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int Prune__(struct BifrostHeap *Heap, const char *Source, struct PruneOpt UserOpt) {
-	// Create the output directory first, so the memory can be safely reused.
-	if (UserOpt.Parent == 1) {
-		long long int Error = BifrostCreateDirname(Heap, UserOpt.Output.Arg, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
-
-		if (Error < 0 && Error != -EEXIST) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create output directory: %s.\n", PRUNE, strerror((int)-Error));
-			return TRONDHEIM_EXIT_FAILURE;
-		}
-	}
-
-	int File = open(Source, O_RDONLY | O_MSLOP);
+static int Prune__(struct BifrostHeap *Heap, struct BifrostHeap *Reap, const char *InpPath, const char *OutPath, struct PruneOpt UserOpt) {
+	int File = open(InpPath, O_RDONLY | O_MSLOP);
 
 	if (File < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open '%s': %s.\n", PRUNE, Source, strerror(errno));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open input file '%s': %s.\n", PRUNE, InpPath, strerror(errno));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
@@ -436,36 +564,36 @@ static int Prune__(struct BifrostHeap *Heap, const char *Source, struct PruneOpt
 	(void)close(File);
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to read from '%s': %s.\n", PRUNE, Source, strerror(-Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to read input file '%s': %s.\n", PRUNE, InpPath, strerror(-Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
 	struct PruneArray Array = { .Len = PruneCountDomains__(Heap), .Cap = Array.Len };
 
 	if (Array.Len == 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: No valid wildcard domain names were found in '%s'.\n", PRUNE, Source);
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: The input file '%s' does not contain any valid wildcard domain name.\n", PRUNE, InpPath);
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	size_t New = ((Heap->Len + 1) * 2) + BifrostAlignLen(Array.Len, sizeof(char *), __alignof__(char *));
+	size_t New = Heap->Len + 1 + BifrostAlignLen(Array.Len, sizeof(char *), __alignof__(char *));
 
 	// Only spawn threads when the user explicitly requests it.
-	if (UserOpt.Thread.Arg != 0 && Array.Len > UserOpt.Thread.Arg) {
-		New += BifrostAlignLen(UserOpt.Thread.Arg, sizeof(struct PruneThread), __alignof__(struct PruneThread));
+	if (UserOpt.Thread.Val != 0 && Array.Len > UserOpt.Thread.Val) {
+		New += BifrostAlignLen(UserOpt.Thread.Val, sizeof(struct PruneThread), __alignof__(struct PruneThread));
 	}
 
 	if (New > Heap->Cap) {
 		Error = BifrostMemAlloc((void **)&Heap->Ptr, &Heap->Cap, 1, New, BIFROST_MEM_RALLOC);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to allocate memory for the domain name array: %s.\n", PRUNE, strerror(-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to reallocate memory for the domain name array: %s.\n", PRUNE, strerror(-Error));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 
 	Array.Inv = PruneCollectDomains__(Heap, (Array.Ptr = BifrostAlignPtr(&Heap->Ptr[Heap->Len + 1], __alignof__(char *)), &Array));
-
-	if (UserOpt.Thread.Arg != 0 && Array.Len > UserOpt.Thread.Arg) {
+	
+	if (UserOpt.Thread.Val != 0 && Array.Len > UserOpt.Thread.Val) {
 		Error = PruneThreadDispatch__(Heap, BifrostAlignPtr(&Array.Ptr[Array.Len], __alignof__(struct PruneThread)), &Array, UserOpt);
 
 		if (Error != TRONDHEIM_EXIT_SUCCESS) {
@@ -474,16 +602,16 @@ static int Prune__(struct BifrostHeap *Heap, const char *Source, struct PruneOpt
 	}
 	else {
 		size_t Removed = PruneRemoveDuplicates__(Array.Ptr, Array.Len);
-		UserOpt.Thread.Arg = 0;
-		qsort(Array.Ptr, Array.Len, sizeof(Array.Ptr[0]), PruneQSortHelper__), Array.Len -= Removed;
+		UserOpt.Thread.Val = 0;
+		qsort(Array.Ptr, Array.Len, sizeof(Array.Ptr[0]), PruneQsortHelper__), Array.Len -= Removed;
 	}
 
 	if (Array.Len == Array.Cap && Array.Inv == 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: No duplicate or invalid (sub)domains were found in '%s'.\n", PRUNE, Source);
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: The input file '%s' does not contain any invalid or duplicate wildcard domain name.\n", PRUNE, InpPath);
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	return PrunePostProcess__(Heap, (struct BifrostHeap) { .Ptr = BifrostAlignPtr(&Array.Ptr[Array.Len], 1), .Cap = Heap->Len + 1 }, &Array, UserOpt);
+	return PrunePostProcess__(Heap, Reap, &Array, OutPath, UserOpt);
 }
 
 //+=============================================================================================================+
@@ -492,13 +620,13 @@ static int Prune__(struct BifrostHeap *Heap, const char *Source, struct PruneOpt
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as non-NULL pointer and Heap->Cap must be      |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
 //|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
 //|   caller.                                                                                                   |
 //|                                                                                                             |
 //| * Argv:                                                                                                     |
-//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer.   |
-//|   Argv must contain modifiable, NUL terminated strings.                                                     |
+//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
+//|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
 //| * Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
@@ -510,28 +638,34 @@ static int Prune__(struct BifrostHeap *Heap, const char *Source, struct PruneOpt
 int PruneMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 	struct ApolloOpt OptList[] = {
 		{
+			.LngOpt = "--backup",
+			.ShtOpt = "-b",
+			.Ident  = 'b',
+			.HasArg = APOLLO_ARG_REQUIRED,
+		},
+		{
+			.LngOpt = "--clobber",
+			.ShtOpt = "-c",
+			.Ident  = 'c',
+			.HasArg = APOLLO_ARG_NOOPTARG,
+		},
+		{
 			.LngOpt = "--help",
 			.ShtOpt = "-h",
 			.Ident  = 'h',
 			.HasArg = APOLLO_ARG_NOOPTARG,
 		},
 		{
-			.LngOpt = "--no-clobber",
-			.ShtOpt = "-n",
-			.Ident  = 'n',
+			.LngOpt = "--interactive",
+			.ShtOpt = "-i",
+			.Ident  = 'i',
 			.HasArg = APOLLO_ARG_NOOPTARG,
 		},
 		{
 			.LngOpt = "--no-limit",
-			.ShtOpt = "-l",
-			.Ident  = 'l',
+			.ShtOpt = "-n",
+			.Ident  = 'n',
 			.HasArg = APOLLO_ARG_NOOPTARG,
-		},
-		{
-			.LngOpt = "--output",
-			.ShtOpt = "-o",
-			.Ident  = 'o',
-			.HasArg = APOLLO_ARG_REQUIRED,
 		},
 		{
 			.LngOpt = "--parent",
@@ -564,48 +698,62 @@ int PruneMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 	struct PruneOpt UserOpt = { 0 };
 
-	while ((Error = ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) == 0) {
+	for (uintmax_t Parsed = 0; (Error = ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) == 0; /* ( x _ x) */) {
 		switch (OptRes.Ident) {
+			case 'b':
+				if (UserOpt.Backup.Opt == NULL || strcmp(UserOpt.Backup.Arg, OptRes.OptArg) == 0) {
+					UserOpt.Backup.Opt = OptRes.Option, UserOpt.Backup.Arg = OptRes.OptArg;
+					break;
+				}
+
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", PRUNE, OptRes.Option, OptRes.OptArg, UserOpt.Backup.Opt, UserOpt.Backup.Arg);
+				return TRONDHEIM_EXIT_FAILURE;
+
+			case 'c':
+				if (UserOpt.Interactive == NULL) {
+					UserOpt.Clobber = OptRes.Option;
+					break;
+				}
+
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s' and '%s' are mutually exclusive options.\n", PRUNE, UserOpt.Interactive, OptRes.Option);
+				return TRONDHEIM_EXIT_FAILURE;
+
 			case 'h':
 				UserOpt.Help = 1;
 				break;
 
-			case 'l':
-				UserOpt.NoLimit = 1;
-				break;
-
-			case 'n':
-				UserOpt.NoClobber = 1;
-				break;
-
-			case 'o':
-				if (UserOpt.Output.Arg == NULL) {
-					UserOpt.Output = (__typeof__(UserOpt.Output)) { .Opt = OptRes.Option, .Arg = OptRes.OptArg };
+			case 'i':
+				if (UserOpt.Clobber == NULL) {
+					UserOpt.Interactive = OptRes.Option;
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%s'.\n", PRUNE, OptRes.Option, OptRes.OptArg, UserOpt.Output.Opt, UserOpt.Output.Arg);
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s' and '%s' are mutually exclusive options.\n", PRUNE, UserOpt.Clobber, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
+
+			case 'n':
+				UserOpt.NoLimit = 1;
+				break;
 
 			case 'p':
 				UserOpt.Parent = 1;
 				break;
 
 			case 't':
-				if (UserOpt.Thread.Arg != 0) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%zu'.\n", PRUNE, OptRes.Option, OptRes.OptArg, UserOpt.Thread.Opt, UserOpt.Thread.Arg);
+				if (UserOpt.Thread.Opt != NULL && strcmp(UserOpt.Thread.Arg, OptRes.OptArg) != 0) {
+					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", PRUNE, OptRes.Option, OptRes.OptArg, UserOpt.Thread.Opt, UserOpt.Thread.Arg);
 					return TRONDHEIM_EXIT_FAILURE;
 				}
 
-				uintmax_t Parsed = 0; Error = BifrostParseInt(OptRes.OptArg, &Parsed, 1, THREAD_MAX, 10);
+				Error = BifrostParseInt(OptRes.OptArg, &Parsed, 1, THREAD_MAX, 10);
 
-				if (Error < 0) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s' for '%s': %s.\n", PRUNE, OptRes.OptArg, OptRes.Option, strerror(-Error));
-					return TRONDHEIM_EXIT_FAILURE;
+				if (Error == 0) {
+					UserOpt.Thread.Opt = OptRes.Option, UserOpt.Thread.Arg = OptRes.OptArg, UserOpt.Thread.Val = (size_t)Parsed;
+					break;
 				}
 
-				UserOpt.Thread = (__typeof__(UserOpt.Thread)) { .Opt = OptRes.Option, .Arg = (size_t)Parsed };
-				break;
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", PRUNE, OptRes.Option, OptRes.OptArg, strerror(-Error));
+				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'V':
 				UserOpt.Info = 1;
@@ -616,7 +764,7 @@ int PruneMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				break;
 
 			default:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unhandled Option '%s'. This is a bug, stop trying to eat it.\n", PRUNE, OptRes.Option);
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered option '%s'.\n", PRUNE, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
@@ -642,7 +790,7 @@ int PruneMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 			return TRONDHEIM_EXIT_CLERROR;
 
 		default:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: API precondition violation. Please, ignore the unmarked van outside.\n", PRUNE);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", PRUNE);
 			return TRONDHEIM_EXIT_FAILURE;
 	}
 
@@ -658,19 +806,19 @@ int PruneMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 	switch (OptRes.PosLen) {
 		case 0:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. Missing input file argument.\n", PRUNE);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: No INPUT file argument was specified.\n", PRUNE);
 			return TRONDHEIM_EXIT_FAILURE;
 
 		case 1:
-			if (UserOpt.Output.Arg != NULL) {
-				return Prune__(Heap, OptRes.PosArg[0], UserOpt);
-			}
-
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. The '--output' option was not specified.\n", PRUNE);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: No OUTPUT file argument was specified.\n", PRUNE);
 			return TRONDHEIM_EXIT_FAILURE;
 
+		case 2:;
+			struct BifrostHeap Reap = { 0 };
+			return Error = Prune__(Heap, &Reap, OptRes.PosArg[0], OptRes.PosArg[1], UserOpt), BifrostMemFree(Reap.Ptr, Reap.Cap, 1, BIFROST_MEM_ZEROED), Error;
+
 		default:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unexpected argument '%s'.\n", PRUNE, OptRes.PosArg[1]);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unexpected argument '%s'.\n", PRUNE, OptRes.PosArg[2]);
 			return TRONDHEIM_EXIT_FAILURE;
 	}
 }

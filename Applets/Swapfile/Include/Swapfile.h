@@ -35,12 +35,17 @@ static const char SwapfileHelp[] = {
 	"Usage:\n"
 	"     " SWAPFILE " OPTION... FILE\n\n"
 	"Options:\n"
-	"    -f, --force\n"
-	"          Overwrite the specified FILE if it already exists.\n\n"
+	"    -b, --backup <SUFFIX>\n"
+	"          Create a backup of the specified file if it already exists. The existing FILE\n"
+	"          will be renamed by attaching SUFFIX to the original file name.\n\n"
+	"    -c, --clobber\n"
+	"          Overwrite the specified FILE without prompting the user.\n\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
+	"    -i, --interactive\n"
+	"          Display an interactive prompt before overwriting the specified FILE.\n\n"
 	"    -p, --parent\n"
-	"          Create all missing parent directories of FILE.\n\n"
+	"          Iteratively create the missing parent directories of the specified FILE.\n\n"
 	"    -P, --priority <PRIORITY>\n"
 	"          Specify the swapfile PRIORITY. Where PRIORITY is an integer between 0 and\n"
 	"          32767.\n\n"
@@ -49,7 +54,7 @@ static const char SwapfileHelp[] = {
 	"          zeroes. Support for this option depends on the underlying filesystem.\n\n"
 	"    -s, --size <SIZE>\n"
 	"          Specify the SIZE of the swap FILE. The SIZE must be specified with a size\n"
-	"          suffix, which is either MiB or GiB (The 'iB' is optional).\n\n"
+	"          suffix, which is either (case insensitive) MiB or GiB (The 'iB' is optional).\n\n"
 	"    -V, --version\n"
 	"          Display the version and license information of this program and exit.\n\n"
 	"    -v, --verbose\n"
@@ -75,9 +80,14 @@ static const char SwapfileInfo[] = {
 //+=============================================================================================================+
 struct SwapfileOpt {
 	//+=====================================================================================================+
+	//| '--backup' / '-b'.                                                                                  |
+	//+=====================================================================================================+
+	struct { const char *Opt; const char *Arg; } Backup;
+
+	//+=====================================================================================================+
 	//| '--priority' / '-P'.                                                                                |
 	//+=====================================================================================================+
-	struct { const char *Opt; size_t Arg; } Priority;
+	struct { const char *Opt; const char *Arg; size_t Val; } Priority;
 
 	//+=====================================================================================================+
 	//| '--size' / '-s'.                                                                                    |
@@ -85,9 +95,14 @@ struct SwapfileOpt {
 	struct { const char *Opt; const char *Arg; size_t Val; } Size;
 
 	//+=====================================================================================================+
-	//| '--force' / '-f'.                                                                                   |
+	//| '--clobber' / '-c'.                                                                                 |
 	//+=====================================================================================================+
-	unsigned short int Force;
+	const char *Clobber;
+
+	//+=====================================================================================================+
+	//| '--interactive' / '-i'.                                                                             |
+	//+=====================================================================================================+
+	const char *Interactive;
 
 	//+=====================================================================================================+
 	//| '--help' / '-h'.                                                                                    |
@@ -97,12 +112,12 @@ struct SwapfileOpt {
 	//+=====================================================================================================+
 	//| '--version' / '-V'.                                                                                 |
 	//+=====================================================================================================+
-	unsigned char Info;
+	unsigned short int Info;
 
 	//+=====================================================================================================+
 	//| '--parent' / '-p'.                                                                                  |
 	//+=====================================================================================================+
-	unsigned char Parent;
+	unsigned short int Parent;
 
 	//+=====================================================================================================+
 	//| '--sparse-file' / '-S'.                                                                             |
@@ -121,13 +136,13 @@ struct SwapfileOpt {
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as non-NULL pointer and Heap->Cap must be      |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
 //|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
 //|   caller.                                                                                                   |
 //|                                                                                                             |
 //| * Argv:                                                                                                     |
-//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer.   |
-//|   Argv must contain modifiable, NUL terminated strings.                                                     |
+//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
+//|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
 //| * Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |

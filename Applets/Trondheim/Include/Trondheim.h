@@ -26,19 +26,19 @@
 //+=============================================================================================================+
 //| Version guards.                                                                                             |
 //+=============================================================================================================+
-#if (APOLLO_VERSION != 20260710L)
-	#error "Only libApollo version 2026.07.10 is currently supported."
+#if (APOLLO_VERSION != 20260805L)
+	#error "Unsupported libApollo version detected."
 #endif
 
-#if (BIFROST_VERSION != 20260719L)
-	#error "Only libBifrost version 2026.07.19 is currently supported."
+#if (BIFROST_VERSION != 20260805L)
+	#error "Unsupported libBifrost version detected."
 #endif
 
 //+=============================================================================================================+
 //| Program information.                                                                                        |
 //+=============================================================================================================+
 #define TRONDHEIM "Trondheim"
-#define TRONDHEIM_VERSION "2026.07.19"
+#define TRONDHEIM_VERSION "2026.08.16"
 
 //+=============================================================================================================+
 //| Usage information.                                                                                          |
@@ -52,7 +52,7 @@ static const char TrondheimHelp[] = {
 	"Options:\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
-	"    -i, --install <DIRECTORY>\n"
+	"    -I, --install <DIRECTORY>\n"
 	"          Create links for all available built-in PROGRAMs in the specified DIRECTORY.\n"
 	"          DIRECTORY will be created (iteratively), if it does not already exist.\n\n"
 	"    -l, --list\n"
@@ -95,7 +95,7 @@ enum {
 	TRONDHEIM_EXIT_FAILURE = (1),
 
 	//+=====================================================================================================+
-	//| Timeout for while waiting for an event.                                                             |
+	//| Timeout while waiting for an event.                                                                 |
 	//+=====================================================================================================+
 	TRONDHEIM_EXIT_TIMEOUT = (2),
 
@@ -110,9 +110,14 @@ enum {
 	TRONDHEIM_EXIT_HOSTERR = (4),
 
 	//+=====================================================================================================+
-	//| User specified option modified default program behavior.                                            |
+	//| A user specified option modified program behavior.                                                  |
 	//+=====================================================================================================+
 	TRONDHEIM_EXIT_USERERR = (5),
+
+	//+=====================================================================================================+
+	//| A race condition was detected.                                                                      |
+	//+=====================================================================================================+
+	TRONDHEIM_EXIT_RACEERR = (6),
 };
 
 //+=============================================================================================================+
@@ -140,7 +145,7 @@ struct TrondheimApplet {
 //+=============================================================================================================+
 struct TrondheimOpt {
 	//+=====================================================================================================+
-	//| '--install' / '-i'.                                                                                 |
+	//| '--install' / '-I'.                                                                                 |
 	//+=====================================================================================================+
 	struct { const char *Opt; const char *Arg; } Install;
 
@@ -171,13 +176,13 @@ struct TrondheimOpt {
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as non-NULL pointer and Heap->Cap must be      |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
 //|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
 //|   caller.                                                                                                   |
 //|                                                                                                             |
 //| * Argv:                                                                                                     |
-//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer.   |
-//|   Argv must contain modifiable, NUL terminated strings.                                                     |
+//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
+//|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
 //| * Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |

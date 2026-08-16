@@ -23,7 +23,7 @@
 //+=============================================================================================================+
 //| Release information. YYYYMMDD.                                                                              |
 //+=============================================================================================================+
-#define APOLLO_VERSION (20260710L)
+#define APOLLO_VERSION (20260805L)
 
 //+=============================================================================================================+
 //| NULL.                                                                                                       |
@@ -61,7 +61,7 @@ enum {
 };
 
 //+=============================================================================================================+
-//| ApolloParseOpt return values.                                                                               |
+//| ApolloParse{ Arg, Opt } return values.                                                                      |
 //+=============================================================================================================+
 enum {
 	//+=====================================================================================================+
@@ -93,6 +93,11 @@ enum {
 	//| An argument was provided for an APOLLO_ARG_NOOPTARG option.                                         |
 	//+=====================================================================================================+
 	APOLLO_EXIT_INVOPTARG = (-6),
+
+	//+=====================================================================================================+
+	//| The suboption currently being parsed is invalid / unregistered.                                     |
+	//+=====================================================================================================+
+	APOLLO_EXIT_INVSUBOPT = (-7),
 };
 
 //+=============================================================================================================+
@@ -112,12 +117,12 @@ struct ApolloArg {
 	//+=====================================================================================================+
 	//| The argument to match against.                                                                      |
 	//+=====================================================================================================+
-	const char *Arg;
+	const char *SubOpt;
 
 	//+=====================================================================================================+
-	//| The value to set when Arg is detected.                                                              |
+	//| Single character identifier.                                                                        |
 	//+=====================================================================================================+
-	size_t__ Val;
+	size_t__ Ident;
 };
 
 //+=============================================================================================================+
@@ -125,19 +130,24 @@ struct ApolloArg {
 //+=============================================================================================================+
 struct ApolloArgRes {
 	//+=====================================================================================================+
-	//| The argument that failed to parse.                                                                  |
+	//| String slice containing the parsed suboption.                                                       |
 	//+=====================================================================================================+
-	char *Ptr;
+	struct { char *Ptr; size_t__ Len; } SubOpt;
 
 	//+=====================================================================================================+
-	//| The length of the argument that failed to parse.                                                    |
+	//| The index of the delimiter in the OptArg string.                                                    |
 	//+=====================================================================================================+
-	size_t__ Len;
+	size_t__ SubInd__;
 
 	//+=====================================================================================================+
-	//| Bit OR-ed values of all the arguments that were parsed.                                             |
+	//| The length of the OptArg string.                                                                    |
 	//+=====================================================================================================+
-	size_t__ Val;
+	size_t__ SubLen__;
+
+	//+=====================================================================================================+
+	//| The identifier for the suboption currently being parsed.                                            |
+	//+=====================================================================================================+
+	size_t__ Ident;
 };
 
 //+=============================================================================================================+
@@ -221,39 +231,33 @@ struct ApolloOptRes {
 };
 
 //+=============================================================================================================+
-//| Parses the provided string, splitting it by the specified delimiter.                                        |
+//| Parses the provided string for comma-seperated suboptions.                                                  |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| * ArgRes:                                                                                                   |
-//|   The structure to store the parsed arguments into. ArgRes must be passed in as a non-NULL pointer.         |
+//|   The structure to store the parsed suboption into. ArgRes must be passed in as a non-NULL pointer to a     |
+//|   zero initialized ApolloArgRes structure.                                                                  |
 //|                                                                                                             |
-//| * Ptr:                                                                                                      |
-//|   The string to parse through. Ptr must be passed in as a non-NULL pointer.                                 |
-//|                                                                                                             |
-//| * Len:                                                                                                      |
-//|   The amount of bytes to parse in Ptr.                                                                      |
+//| * OptArg:                                                                                                   |
+//|   The string to parse. Ptr must be passed in as a non-NULL pointer to a modifiable, NUL terminated string.  |
 //|                                                                                                             |
 //| * ArgList:                                                                                                  |
-//|   The array containing registered arguments and their corresponding values. ArgList must be passed in as    |
-//|   a non-NULL pointer.                                                                                       |
+//|   The array containing registered suboptions. ArgList must be passed in as a non-NULL pointer.              |
 //|                                                                                                             |
 //| * ListLen:                                                                                                  |
 //|   The total number of objects stored in ArgList.                                                            |
-//|                                                                                                             |
-//| * Delim:                                                                                                    |
-//|   The seperator character to search for in Ptr.                                                             |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
-//| This function will return 0 on success, and on errors, will either return APOLLO_EXIT_VIOLATION, if an      |
-//| invalid function parameter was detected, or APOLLO_EXIT_INVOPTARG if the argument being parsed is invalid.  |
+//| This function will return 0 on success, and on errors, or if Ptr has been parsed completely, this           |
+//| function will return the APOLLO_EXIT_* constant that corresponds to the detected state.                     |
 //+=============================================================================================================+
 //| IMPLEMENTATION                                                                                              |
 //+=============================================================================================================+
 //| Refer to ../Source/Apollo.c.                                                                                |
 //+=============================================================================================================+
-int ApolloParseArg(struct ApolloArgRes *ArgRes, char *Ptr, size_t__ Len, struct ApolloArg ArgList[], size_t__ ListLen, char Delim);
+int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg ArgList[], size_t__ ListLen);
 
 //+=============================================================================================================+
 //| Command line argument parser.                                                                               |

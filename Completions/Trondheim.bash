@@ -15,18 +15,68 @@
 #| <https://www.gnu.org/licenses/>.                                                                             |
 #+==============================================================================================================+
 
-_Applets="Artemis Athena Heimdall Hermes"
+_Applets="Create Prune Run Swapfile"
 
-_Artemis() {
+_Create() {
 	if [[ "$cur" == "--" ]]; then
 		_filedir
 	fi
 
 	local OPTS="
+		--backup
+		--clobber
+		--device-number
+		--filetype
 		--help
-		--no-clobber
+		--interactive
+		--mode
+		--parent
+		--target
+		--verbose
+		--version"
+
+	local prev="${COMP_WORDS[COMP_CWORD - 1]}"
+	local cur="${COMP_WORDS[COMP_CWORD]}"
+
+	case $prev in
+		-h | --help | -V | --version)
+			return
+		;;
+		-F | --filetype)
+			local FILETYPE="
+				block
+				char
+				directory
+				fifo
+				hardlink
+				regular
+				symlink"
+
+			COMPREPLY=($(compgen -W "${FILETYPE[*]}" -- "${cur#*=}"))
+			return
+		;;
+		*)
+			if [[ "$cur" == -* ]]; then
+				COMPREPLY=($(compgen -W "${OPTS[*]}" -- "$cur"))
+			fi
+
+			_filedir
+			return
+		;;
+	esac
+}
+
+_Prune() {
+	if [[ "$cur" == "--" ]]; then
+		_filedir
+	fi
+
+	local OPTS="
+		--backup
+		--clobber
+		--help
+		--interactive
 		--no-limit
-		--output
 		--parent
 		--threads
 		--verbose
@@ -39,10 +89,6 @@ _Artemis() {
 		-h | --help | -V | --version)
 			return
 		;;
-		-o | --output)
-			_filedir
-			return
-		;;
 		*)
 			if [[ "$cur" == -* ]]; then
 				COMPREPLY=($(compgen -W "${OPTS[*]}" -- "$cur"))
@@ -54,80 +100,11 @@ _Artemis() {
 	esac
 }
 
-_Athena() {
-	if [[ "$cur" == "--" ]]; then
-		_filedir
-	fi
-
-	local OPTS="
-		--force
-		--help
-		--parent
-		--priority
-		--size
-		--sparse-file
-		--verbose
-		--version"
-
-	local prev="${COMP_WORDS[COMP_CWORD - 1]}"
-	local cur="${COMP_WORDS[COMP_CWORD]}"
-
-	case $prev in
-		-h | --help | -V | --version)
-			return
-		;;
-		-p | --priority)
-			local PRIORITY="
-				{0..9}
-				32767"
-
-			COMPREPLY=($(compgen -W "${PRIORITY[*]}" -- "${cur#*=}"))
-		;;
-		*)
-			if [[ "$cur" == -* ]]; then
-				COMPREPLY=($(compgen -W "${OPTS[*]}" -- "$cur"))
-			fi
-
-			_filedir
-			return
-		;;
-	esac
-}
-
-_Heimdall() {
-	local OPTS="
-		--cpu-governor
-		--help
-		--verbose
-		--version
-		--wait-for-device"
-
-	local prev="${COMP_WORDS[COMP_CWORD - 1]}"
-	local cur="${COMP_WORDS[COMP_CWORD]}"
-
-	case "$prev" in
-		-c | --cpu-governor)
-			local GOVERNOR="$(cat "/sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors" 2>/dev/null)"
-
-			if [[ -n "$GOVERNOR" ]]; then
-				COMPREPLY=($(compgen -W "${GOVERNOR[*]}" -- "${cur#*=}"))
-			fi
-		;;
-		-h | --help | -V | --version)
-			return
-		;;
-		*)
-			COMPREPLY=($(compgen -W "${OPTS[*]}" -- "$cur"))
-			return
-		;;
-	esac
-}
-
-_Hermes() {
+_Run() {
 	local OPTS="
 		--help
-		--input
 		--no-output
+		--stdin
 		--verbose
 		--version"
 
@@ -174,6 +151,41 @@ _Hermes() {
 	esac
 }
 
+_Swapfile() {
+	if [[ "$cur" == "--" ]]; then
+		_filedir
+	fi
+
+	local OPTS="
+		--backup
+		--clobber
+		--help
+		--interactive
+		--parent
+		--priority
+		--size
+		--sparse-file
+		--verbose
+		--version"
+
+	local prev="${COMP_WORDS[COMP_CWORD - 1]}"
+	local cur="${COMP_WORDS[COMP_CWORD]}"
+
+	case $prev in
+		-h | --help | -V | --version)
+			return
+		;;
+		*)
+			if [[ "$cur" == -* ]]; then
+				COMPREPLY=($(compgen -W "${OPTS[*]}" -- "$cur"))
+			fi
+
+			_filedir
+			return
+		;;
+	esac
+}
+
 _Trondheim() {
 	local prev="${COMP_WORDS[COMP_CWORD - 1]}"
 	local cur="${COMP_WORDS[COMP_CWORD]}"
@@ -191,17 +203,17 @@ _Trondheim() {
 		--version"
 
 	case "$prev" in
-		Artemis)
-			_Artemis
+		Create)
+			_Create
 		;;
-		Athena)
-			_Athena
+		Prune)
+			_Prune
 		;;
-		Heimdall)
-			_Heimdall
+		Run)
+			_Run
 		;;
-		Hermes)
-			_Hermes
+		Swapfile)
+			_Swapfile
 		;;
 		-i | --install)
 			_filedir

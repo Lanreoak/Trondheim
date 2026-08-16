@@ -9,7 +9,7 @@
 | Swapfile |
 +==========+
 
-Swapfile is a system utility for creating and setting up a swapfiles.
+Swapfile is a system utility for creating and setting up swapfiles.
 
 +====================+
 | BUILD INSTRUCTIONS |
@@ -41,14 +41,21 @@ Usage:
      Swapfile OPTION... FILE
 
 Options:
-    -f, --force
-          Overwrite the specified FILE if it already exists.
+    -b, --backup <SUFFIX>
+          Create a backup of the specified file if it already exists. The existing FILE
+          will be renamed by attaching SUFFIX to the original file name.
+
+    -c, --clobber
+          Overwrite the specified FILE without prompting the user.
 
     -h, --help
           Display this help message and exit.
 
+    -i, --interactive
+          Display an interactive prompt before overwriting the specified FILE.
+
     -p, --parent
-          Create all missing parent directories of FILE.
+          Iteratively create the missing parent directories of the specified FILE.
 
     -P, --priority <PRIORITY>
           Specify the swapfile PRIORITY. Where PRIORITY is an integer between 0 and
@@ -60,7 +67,7 @@ Options:
 
     -s, --size <SIZE>
           Specify the SIZE of the swap FILE. The SIZE must be specified with a size
-          suffix, which is either MiB or GiB (The 'iB' is optional).
+          suffix, which is either (case insensitive) MiB or GiB (The 'iB' is optional).
 
     -V, --version
           Display the version and license information of this program and exit.
@@ -71,13 +78,13 @@ Options:
 
 You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
 
-+------------+--------------------------------------------------------------------------------------------------+
-| Exit code  | Description                                                                                      |
-+------------+--------------------------------------------------------------------------------------------------+
-| 0          | The program ran without detected errors.                                                         |
-| 1          | Generic errors (permission issues...).                                                           |
-| 3          | Command line errors (Invalid Input, syntax errors...).                                           |
-+------------+--------------------------------------------------------------------------------------------------+
++-----------+---------------------------------------------------------------------------------------------------+
+| Exit code | Description                                                                                       |
++-----------+---------------------------------------------------------------------------------------------------+
+| 0         | The program ran without detected errors.                                                          |
+| 1         | Generic errors (permission issues...).                                                            |
+| 3         | Command line errors (Invalid Input, syntax errors...).                                            |
++-----------+---------------------------------------------------------------------------------------------------+
 
 +=========+
 | SUPPORT |

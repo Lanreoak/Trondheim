@@ -66,8 +66,7 @@ static int TestRead__(struct BifrostHeap *Heap, int File, struct BifrostSlice Sl
 		abort();
 	}
 
-	int Error = BifrostRead(Heap, Args.Max, File, Args.Flag);
-	size_t ReadLen = Heap->Len - Old.Len;
+	int Error = BifrostRead(Heap, Args.Max, File, Args.Flag); size_t ReadLen = Heap->Len - Old.Len;
 
 	if (Error != Args.Error) {
 		(void)fprintf(stderr,
@@ -100,10 +99,7 @@ static int TestRead__(struct BifrostHeap *Heap, int File, struct BifrostSlice Sl
 	}
 
 	if (Error == 0) {
-		size_t ExpLen = (Args.Max == 0 || Args.Max > (Slice.Len - (size_t)Old.Cursor)) ? Slice.Len - (size_t)Old.Cursor : Args.Max;
-		size_t ActLen = Heap->Len - Old.Len;
-
-		if (Args.Len != Heap->Len || Args.Cap != Heap->Cap || ExpLen != ActLen || memcmp(&Slice.Ptr[(size_t)Old.Cursor], &Heap->Ptr[Old.Len], ExpLen) != 0) {
+		if (Args.Len != Heap->Len || Args.Cap != Heap->Cap || memcmp(&Slice.Ptr[(size_t)Old.Cursor], &Heap->Ptr[Old.Len], ReadLen) != 0) {
 			(void)fprintf(stderr,
 				"[-] TEST FAILED: '%s', ReadLen: '%zu'\n"
 				"\t+=======================================================================================================+\n"
@@ -114,7 +110,7 @@ static int TestRead__(struct BifrostHeap *Heap, int File, struct BifrostSlice Sl
 				"\t| Actual Result.                                                                                        |\n"
 				"\t+=======================================================================================================+\n"
 				"\tLen: '%zu', Cap: '%zu', Ptr: '%.*s'\n",
-				TEST_FILE__, ReadLen, Args.Len, Args.Cap, (int)ExpLen, &Slice.Ptr[(size_t)Old.Cursor], Heap->Len, Heap->Cap, (int)ActLen, &Heap->Ptr[Old.Len]
+				TEST_FILE__, ReadLen, Args.Len, Args.Cap, (int)ReadLen, &Slice.Ptr[(size_t)Old.Cursor], Heap->Len, Heap->Cap, (int)ReadLen, &Heap->Ptr[Old.Len]
 			);
 			return -1;
 		}

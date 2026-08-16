@@ -32,22 +32,24 @@
 //| Usage information.                                                                                          |
 //+=============================================================================================================+
 static const char PruneHelp[] = {
-	PRUNE " - Remove redundant wildcard (sub)domain names from FILE.\n\n"
+	PRUNE " - Remove redundant wildcard domain names from INPUT.\n\n"
 	"Usage:\n"
-	"    " PRUNE " OPTION... FILE\n\n"
+	"    " PRUNE " OPTION... INPUT OUTPUT\n\n"
 	"Options:\n"
+	"    -b, --backup <SUFFIX>\n"
+	"          Create a backup of the specified OUTPUT file if it already exists. The existing\n"
+	"          file will be renamed by attaching SUFFIX to the original file name.\n\n"
+	"    -c, --clobber\n"
+	"          Overwrite the specified OUTPUT file without prompting the user.\n\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
-	"    -l, --no-limit\n"
-	"          By default, the maximum number of bytes read from FILE is capped at 512 MiB.\n"
-	"          This option removes that limit.\n\n"
-	"    -n, --no-clobber\n"
-	"          Do not overwrite the specified OUTPUT file if it already exists. OUTPUT will\n"
-	"          be overwritten without prompting the user if this option is not specified.\n\n"
-	"    -o, --output <OUTPUT>\n"
-	"          Write the processed domain names into the specified OUTPUT file.\n\n"
+	"    -i, --interactive\n"
+	"          Display an interactive prompt before overwriting the specified OUTPUT file.\n\n"
+	"    -n, --no-limit\n"
+	"          By default, the maximum number of bytes read from the INPUT file is capped at\n"
+	"          128 MiB. This option removes that limit.\n\n"
 	"    -p, --parent\n"
-	"          Create all missing parent directories of FILE.\n\n"
+	"          Iteratively create the missing parent directories of the specified OUTPUT file.\n\n"
 	"    -t, --threads <COUNT>\n"
 	"          Spawn COUNT worker threads for processing the domain names.\n\n"
 	"    -V, --version\n"
@@ -85,14 +87,14 @@ struct PruneArray {
 	size_t Len;
 
 	//+=====================================================================================================+
-	//| The amount of invalid domain names in the input file.                                               |
-	//+=====================================================================================================+
-	size_t Inv;
-
-	//+=====================================================================================================+
 	//| The amount of memory allocated to Ptr.                                                              |
 	//+=====================================================================================================+
 	size_t Cap;
+
+	//+=====================================================================================================+
+	//| The amount of invalid domain names in the input file.                                               |
+	//+=====================================================================================================+
+	size_t Inv;
 };
 
 //+=============================================================================================================+
@@ -100,14 +102,24 @@ struct PruneArray {
 //+=============================================================================================================+
 struct PruneOpt {
 	//+=====================================================================================================+
-	//| '--output' / '-o'.                                                                                  |
+	//| '--backup' / '-b'.                                                                                  |
 	//+=====================================================================================================+
-	struct { const char *Opt; const char *Arg; } Output;
+	struct { const char *Opt; const char *Arg; } Backup;
 
 	//+=====================================================================================================+
 	//| '--threads' / '-t'.                                                                                 |
 	//+=====================================================================================================+
-	struct { const char *Opt; size_t Arg; } Thread;
+	struct { const char *Opt; const char *Arg; size_t Val; } Thread;
+
+	//+=====================================================================================================+
+	//| '--clobber' / '-c'.                                                                                 |
+	//+=====================================================================================================+
+	const char *Clobber;
+
+	//+=====================================================================================================+
+	//| '--interactive' / '-i'.                                                                             |
+	//+=====================================================================================================+
+	const char *Interactive;
 
 	//+=====================================================================================================+
 	//| '--help' / '-h'.                                                                                    |
@@ -120,14 +132,9 @@ struct PruneOpt {
 	unsigned short int Info;
 
 	//+=====================================================================================================+
-	//| '--no-limit' / '-l'                                                                                 |
+	//| '--no-limit' / '-n'                                                                                 |
 	//+=====================================================================================================+
-	unsigned char NoLimit;
-
-	//+=====================================================================================================+
-	//| '--no-clobber' / '-n'.                                                                              |
-	//+=====================================================================================================+
-	unsigned char NoClobber;
+	unsigned short int NoLimit;
 
 	//+=====================================================================================================+
 	//| '--parent' / '-p'.                                                                                  |
@@ -145,7 +152,7 @@ struct PruneOpt {
 //+=============================================================================================================+
 struct PruneThread {
 	//+=====================================================================================================+
-	//| Thread barrier.                                                                                     |
+	//| Thread synchronization barrier.                                                                     |
 	//+=====================================================================================================+
 	void *Barrier;
 
@@ -176,13 +183,13 @@ struct PruneThread {
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as non-NULL pointer and Heap->Cap must be      |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
 //|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
 //|   caller.                                                                                                   |
 //|                                                                                                             |
 //| * Argv:                                                                                                     |
-//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer.   |
-//|   Argv must contain modifiable, NUL terminated strings.                                                     |
+//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
+//|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
 //| * Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |

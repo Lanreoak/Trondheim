@@ -18,8 +18,8 @@
 _Run() {
 	local OPTS="
 		--help
-		--input
 		--no-output
+		--stdin
 		--verbose
 		--version"
 

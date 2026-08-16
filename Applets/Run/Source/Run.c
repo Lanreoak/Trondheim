@@ -37,7 +37,7 @@ enum { NO_STDERR = (1 << 0), NO_STDOUT = (1 << 1) };
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as non-NULL pointer and Heap->Cap must be      |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
 //|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
 //|   caller.                                                                                                   |
 //|                                                                                                             |
@@ -45,7 +45,7 @@ enum { NO_STDERR = (1 << 0), NO_STDOUT = (1 << 1) };
 //|   The structure containing the results of the command line argument parser.                                 |
 //|                                                                                                             |
 //| * UserOpt:                                                                                                  |
-//|   The structure containing user specified options.                                                          |
+//|   The structure containing the user specified options.                                                      |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
@@ -56,12 +56,13 @@ static int Run__(struct BifrostHeap *Heap, struct ApolloOptRes OptRes, struct Ru
 	(void)sigaction(SIGPIPE, &(struct sigaction) { .sa_handler = SIG_IGN }, NULL);
 #endif
 
+	long long int Pid = 0;
+
 	int StdInp = -1;
 	int StdErr = -1;
 	int StdOut = -1;
 
-	long long int Pid = 0;
-	int Error = BifrostProcInit(OptRes.PosArg, (UserOpt.Input.Arg != NULL) ? &StdInp : NULL, ((UserOpt.NoOutput & NO_STDERR) == NO_STDERR) ? &StdErr : NULL, ((UserOpt.NoOutput & NO_STDOUT) == NO_STDOUT) ? &StdOut : NULL, &Pid);
+	int Error = BifrostProcInit(OptRes.PosArg, (UserOpt.Stdin.Opt != NULL) ? &StdInp : NULL, ((UserOpt.NoOutput & NO_STDERR) == NO_STDERR) ? &StdErr : NULL, ((UserOpt.NoOutput & NO_STDOUT) == NO_STDOUT) ? &StdOut : NULL, &Pid);
 
 	if (Error < 0) {
 		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to spawn child process '%s': %s.\n", RUN, OptRes.PosArg[0], strerror(-Error));
@@ -69,17 +70,33 @@ static int Run__(struct BifrostHeap *Heap, struct ApolloOptRes OptRes, struct Ru
 	}
 
 	if (StdInp != -1) {
-		for (size_t ArgLen = strlen(UserOpt.Input.Arg); (Error = BifrostWrite(UserOpt.Input.Arg, ArgLen, StdInp, 0)) < 0; /* ( x _ x) */) {
-			if (Error != -EAGAIN && Error != -EWOULDBLOCK) {
+		struct BifrostSlice Input = { .Ptr = (char *)UserOpt.Stdin.Arg, .Len = strlen(Input.Ptr) };
+
+		if (Input.Ptr[Input.Len - 1] != '\n') {
+			Error = BifrostHeapAppend((Heap->Len = 0, Heap), "%s%s", Input.Ptr, (BIFROST_OS_WINDOWS == 1) ? "\r\n" : "\n");
+
+			if (Error < 0) {
 				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to write into child process standard input: %s.\n", RUN, strerror(-Error));
-				break;
+				goto WaitForProcess;
 			}
+
+			Input.Ptr = Heap->Ptr, Input.Len = Heap->Len;
 		}
 
-		(void)close(StdInp);
+		while ((Error = BifrostWrite(Input.Ptr, Input.Len, StdInp, 0)) < 0) {
+			if (Error != EAGAIN && Error != -EWOULDBLOCK) {
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to write into child process standard input: %s.\n", RUN, strerror(-Error));
+				goto WaitForProcess;
+			}
+		}
 	}
 
+WaitForProcess:
 	Error = BifrostProcWait(Pid);
+
+	if (StdInp != -1) {
+		(void)close(StdInp);
+	}
 
 	if (StdErr != -1) {
 		(void)close(StdErr);
@@ -107,13 +124,13 @@ static int Run__(struct BifrostHeap *Heap, struct ApolloOptRes OptRes, struct Ru
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as non-NULL pointer and Heap->Cap must be      |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
 //|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
 //|   caller.                                                                                                   |
 //|                                                                                                             |
 //| * Argv:                                                                                                     |
-//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer.   |
-//|   Argv must contain modifiable, NUL terminated strings.                                                     |
+//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
+//|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
 //| * Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
@@ -131,15 +148,15 @@ int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 			.HasArg = APOLLO_ARG_NOOPTARG,
 		},
 		{
-			.LngOpt = "--input",
-			.ShtOpt = "-i",
-			.Ident  = 'i',
-			.HasArg = APOLLO_ARG_REQUIRED,
-		},
-		{
 			.LngOpt = "--no-output",
 			.ShtOpt = "-n",
 			.Ident  = 'n',
+			.HasArg = APOLLO_ARG_REQUIRED,
+		},
+		{
+			.LngOpt = "--stdin",
+			.ShtOpt = "-s",
+			.Ident  = 's',
 			.HasArg = APOLLO_ARG_REQUIRED,
 		},
 		{
@@ -158,21 +175,20 @@ int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 	struct ApolloArg ArgList[] = {
 		{
-			.Arg = "all",
-			.Val = NO_STDERR | NO_STDOUT,
+			.SubOpt = "all",
+			.Ident  = 'a',
 		},
 		{
-			.Arg = "stderr",
-			.Val = NO_STDERR,
+			.SubOpt = "stderr",
+			.Ident  = 'e',
 		},
 		{
-			.Arg = "stdout",
-			.Val = NO_STDOUT,
+			.SubOpt = "stdout",
+			.Ident  = 'o',
 		},
 	};
 
 	struct ApolloOptRes OptRes = { 0 };
-	struct ApolloArgRes ArgRes = { 0 };
 	int Error = 0;
 
 	struct RunOpt UserOpt = { 0 };
@@ -183,22 +199,51 @@ int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				UserOpt.Help = 1;
 				break;
 
-			case 'i':
-				if (UserOpt.Input.Arg == NULL) {
-					UserOpt.Input = (__typeof__(UserOpt.Input)) { .Opt = OptRes.Option, .Arg = OptRes.OptArg };
+			case 'n':;
+				struct ApolloArgRes ArgRes = { 0 };
+
+				while ((Error = ApolloParseArg(&ArgRes, OptRes.OptArg, ArgList, sizeof(ArgList) / sizeof(ArgList[0]))) == 0) {
+					switch (ArgRes.Ident) {
+						case 'a':
+							UserOpt.NoOutput = NO_STDERR | NO_STDOUT;
+							break;
+
+						case 'e':
+							UserOpt.NoOutput |= NO_STDERR;
+							break;
+
+						case 'o':
+							UserOpt.NoOutput |= NO_STDOUT;
+							break;
+
+						default:
+							(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered suboption '%.*s' in directive '%s:%s'.\n", RUN, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr, OptRes.Option, OptRes.OptArg);
+							return TRONDHEIM_EXIT_FAILURE;
+					}
+				}
+
+				switch (Error) {
+					case APOLLO_EXIT_NOFAILURE:
+						break;
+
+					case APOLLO_EXIT_INVSUBOPT:
+						(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: Invalid suboption '%.*s' in directive '%s:%s'.\n", RUN, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr, OptRes.Option, OptRes.OptArg);
+						return TRONDHEIM_EXIT_CLERROR;
+
+					default:
+						(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", RUN);
+						return TRONDHEIM_EXIT_CLERROR;
+				}
+
+				break;
+
+			case 's':
+				if (UserOpt.Stdin.Arg == NULL || strcmp(UserOpt.Stdin.Arg, OptRes.OptArg) == 0) {
+					UserOpt.Stdin.Opt = OptRes.Option, UserOpt.Stdin.Arg = OptRes.OptArg;
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. '%s:%s' conflicts with previous directive '%s:%s'.\n", RUN, OptRes.Option, OptRes.OptArg, UserOpt.Input.Opt, UserOpt.Input.Arg);
-				return TRONDHEIM_EXIT_FAILURE;
-
-			case 'n':
-				if (ApolloParseArg(&ArgRes, OptRes.OptArg, strlen(OptRes.OptArg), ArgList, sizeof(ArgList) / sizeof(ArgList[0]), ',') == 0) {
-					UserOpt.NoOutput |= (unsigned short int)ArgRes.Val;
-					break;
-				}
-
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%.*s' for '%s': %s.\n", RUN, (int)ArgRes.Len, ArgRes.Ptr, OptRes.Option, strerror(EINVAL));
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", RUN, OptRes.Option, OptRes.OptArg, UserOpt.Stdin.Opt, UserOpt.Stdin.Arg);
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'V':
@@ -210,7 +255,7 @@ int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				break;
 
 			default:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unhandled Option '%s'. This is a bug, stop trying to eat it.\n", RUN, OptRes.Option);
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered option '%s'.\n", RUN, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
@@ -236,7 +281,7 @@ int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 			return TRONDHEIM_EXIT_CLERROR;
 
 		default:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: API precondition violation. Please, ignore the unmarked van outside.\n", RUN);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", RUN);
 			return TRONDHEIM_EXIT_FAILURE;
 	}
 
@@ -251,7 +296,7 @@ int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 	}
 
 	if (OptRes.PosLen == 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed. Missing executable program argument.\n", RUN);
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: Missing executable program argument.\n", RUN);
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 

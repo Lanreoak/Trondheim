@@ -21,10 +21,11 @@ _Prune() {
 	fi
 
 	local OPTS="
+		--backup
+		--clobber
 		--help
-		--no-clobber
+		--interactive
 		--no-limit
-		--output
 		--parent
 		--threads
 		--verbose
@@ -35,10 +36,6 @@ _Prune() {
 
 	case $prev in
 		-h | --help | -V | --version)
-			return
-		;;
-		-o | --output)
-			_filedir
 			return
 		;;
 		*)

@@ -21,8 +21,10 @@ _Swapfile() {
 	fi
 
 	local OPTS="
-		--force
+		--backup
+		--clobber
 		--help
+		--interactive
 		--parent
 		--priority
 		--size
@@ -36,13 +38,6 @@ _Swapfile() {
 	case $prev in
 		-h | --help | -V | --version)
 			return
-		;;
-		-p | --priority)
-			local PRIORITY="
-				{0..9}
-				32767"
-
-			COMPREPLY=($(compgen -W "${PRIORITY[*]}" -- "${cur#*=}"))
 		;;
 		*)
 			if [[ "$cur" == -* ]]; then

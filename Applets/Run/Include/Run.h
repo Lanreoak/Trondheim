@@ -37,16 +37,16 @@ static const char RunHelp[] = {
 	"Options:\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
-	"    -i, --input <ARG>\n"
-	"          The ARGuments to pass to the standard input stream of the executed PROGRAM.\n"
-	"          If this option is not specified, PROGRAM will inherit the standard input of\n"
-	"          this program instead.\n\n"
 	"    -n, --no-output <STREAM>\n"
 	"          Discard any data collected from the specified STREAM of the executed PROGRAM.\n"
 	"          Where STREAM is a comma seperated list of standard streams;\n"
 	"          all    -- Discard the data collected from the error and output streams.\n"
 	"          stderr -- Discard the data collected from the error stream.\n"
 	"          stdout -- Discard the data collected from the output stream.\n\n"
+	"    -s, --stdin <ARG>\n"
+	"          The ARGuments to pass to the standard input stream of the executed PROGRAM.\n"
+	"          If this option is not specified, PROGRAM will inherit the standard input of\n"
+	"          this program instead.\n\n"
 	"    -V, --version\n"
 	"          Display the version and license information of this program and exit.\n\n"
 	"    -v, --verbose\n"
@@ -72,9 +72,9 @@ static const char RunInfo[] = {
 //+=============================================================================================================+
 struct RunOpt {
 	//+=====================================================================================================+
-	//| '--input' / '-i'.                                                                                   |
+	//| '--stdin' / '-s'.                                                                                   |
 	//+=====================================================================================================+
-	struct { const char *Opt; const char *Arg; } Input;
+	struct { const char *Opt; const char *Arg; } Stdin;
 
 	//+=====================================================================================================+
 	//| '--help' / '-h'.                                                                                    |
@@ -103,13 +103,13 @@ struct RunOpt {
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as non-NULL pointer and Heap->Cap must be      |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
 //|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
 //|   caller.                                                                                                   |
 //|                                                                                                             |
 //| * Argv:                                                                                                     |
-//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer.   |
-//|   Argv must contain modifiable, NUL terminated strings.                                                     |
+//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
+//|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
 //| * Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |

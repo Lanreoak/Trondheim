@@ -9,7 +9,7 @@
 | RUN |
 +=====+
 
-Run is a system utility for controlling / managing the execution of other programs / utiliites.
+Run is a system utility for managing the execution of other programs / utiliites.
 
 +====================+
 | BUILD INSTRUCTIONS |
@@ -44,17 +44,17 @@ Options:
     -h, --help
           Display this help message and exit.
 
-    -i, --input <ARG>
-          The ARGuments to pass to the standard input stream of the executed PROGRAM.
-          If this option is not specified, PROGRAM will inherit the standard input of
-          this program instead.
-
     -n, --no-output <STREAM>
           Discard any data collected from the specified STREAM of the executed PROGRAM.
           Where STREAM is a comma seperated list of standard streams;
           all    -- Discard the data collected from the error and output streams.
           stderr -- Discard the data collected from the error stream.
           stdout -- Discard the data collected from the output stream.
+
+    -s, --stdin <ARG>
+          The ARGuments to pass to the standard input stream of the executed PROGRAM.
+          If this option is not specified, PROGRAM will inherit the standard input of
+          this program instead.
 
     -V, --version
           Display the version and license information of this program and exit.
@@ -65,13 +65,13 @@ Options:
 
 You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
 
-+------------+--------------------------------------------------------------------------------------------------+
-| Exit code  | Description                                                                                      |
-+------------+--------------------------------------------------------------------------------------------------+
-| 0          | The program ran without detected errors.                                                         |
-| 1          | Generic errors (permission issues...).                                                           |
-| 3          | Command line errors (Invalid Input, syntax errors...).                                           |
-+------------+--------------------------------------------------------------------------------------------------+
++-----------+---------------------------------------------------------------------------------------------------+
+| Exit code | Description                                                                                       |
++-----------+---------------------------------------------------------------------------------------------------+
+| 0         | The program ran without detected errors.                                                          |
+| 1         | Generic errors (permission issues...).                                                            |
+| 3         | Command line errors (Invalid Input, syntax errors...).                                            |
++-----------+---------------------------------------------------------------------------------------------------+
 
 +=========+
 | SUPPORT |
@@ -102,20 +102,6 @@ Run has been tested on the following operating systems and corresponding archite
 
 Note that Run may work on other platforms, but this has not been tested and may require patches for full
 support.
-
-+============================+
-| FREQUENTLY ASKED QUESTIONS |
-+============================+
-
-Question:
-
-	Why does this program exist? What problem does it solve?
-
-Answer:
-	It exists as a matter of convenience. It allows running programs (especially GUI programs) in the
-	background without them spamming log messages to the shell instance.
-
-	It also provides a single entry point, allowing the child process to be easily killed or restarted.
 
 +=========+
 | LICENSE |

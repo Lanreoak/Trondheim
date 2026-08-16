@@ -30,8 +30,8 @@
 	#include <windows.h>
 #endif
 
-#include "Artemis.h"
-#include "Heimdall.h"
+#include "Prune.h"
+#include "Swapfile.h"
 #include "Trondheim.h"
 
 #if defined(_WIN32)
@@ -50,37 +50,37 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim -- Artemis.                                                                               |
+	//| Trondheim -- Prune.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--", ARTEMIS ".exe", NULL },
+		(char *[]) { BIN, "--", PRUNE ".exe", NULL },
 		"",
-		"Trondheim: 'Artemis.exe' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Prune.exe' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim -- Artemis -- --help.                                                                     |
+	//| Trondheim -- Prune -- --help.                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--", ARTEMIS, "--", "--help", NULL },
+		(char *[]) { BIN, "--", PRUNE, "--", "--help", NULL },
 		"",
-		"Artemis: Cannot proceed. The '--output' option was not specified." TAIL,
+		"Prune: Cannot proceed: No OUTPUT file argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim Artemis --does-not-exist.                                                                 |
+	//| Trondheim Prune --does-not-exist.                                                                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, ARTEMIS, "--does-not-exist", NULL },
+		(char *[]) { BIN, PRUNE, "--does-not-exist", NULL },
 		"",
-		"Artemis: Unrecognized option '--does-not-exist'." TAIL,
+		"Prune: Unrecognized option '--does-not-exist'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -92,7 +92,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", "--help", NULL },
 		"",
-		"Trondheim: '--help' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '--help' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -104,7 +104,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", "--help", "--", "dsd", NULL },
 		"",
-		"Trondheim: '--help' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '--help' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -116,7 +116,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, NULL },
 		"",
-		"Trondheim: Cannot proceed. No built-in program was specified." TAIL,
+		"Trondheim: Cannot proceed: No built-in program was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -128,7 +128,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--verbose", NULL },
 		"",
-		"Trondheim: Cannot proceed. No built-in program was specified." TAIL,
+		"Trondheim: Cannot proceed: No built-in program was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -140,7 +140,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-v", NULL },
 		"",
-		"Trondheim: Cannot proceed. No built-in program was specified." TAIL,
+		"Trondheim: Cannot proceed: No built-in program was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -152,7 +152,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--/help", NULL },
 		"",
-		"Trondheim: Cannot proceed. No built-in program was specified." TAIL,
+		"Trondheim: Cannot proceed: No built-in program was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -212,7 +212,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "\xFF", NULL },
 		"",
-		"Trondheim: '\xFF' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '\xFF' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -224,7 +224,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", NULL },
 		"",
-		"Trondheim: Cannot proceed. No built-in program was specified." TAIL,
+		"Trondheim: Cannot proceed: No built-in program was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -236,7 +236,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", "--", NULL },
 		"",
-		"Trondheim: '--' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '--' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -248,7 +248,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", "-", NULL },
 		"",
-		"Trondheim: '-' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '-' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -284,7 +284,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", "-esd", NULL },
 		"",
-		"Trondheim: '-esd' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '-esd' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -296,7 +296,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", "--esd", "--", "--help", NULL },
 		"",
-		"Trondheim: '--esd' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '--esd' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -308,7 +308,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", "--esd", "--help", NULL },
 		"",
-		"Trondheim: '--esd' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '--esd' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -320,7 +320,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "Test", NULL },
 		"",
-		"Trondheim: 'Test' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Test' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -332,7 +332,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "Test", "--help", NULL },
 		"",
-		"Trondheim: 'Test' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Test' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -344,7 +344,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "Test", "--", "--help", NULL },
 		"",
-		"Trondheim: 'Test' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Test' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -356,7 +356,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "Test", "--", "--esd", NULL },
 		"",
-		"Trondheim: 'Test' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Test' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -368,7 +368,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", "Test", "--help", NULL },
 		"",
-		"Trondheim: 'Test' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Test' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -380,7 +380,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "Trondheim", NULL },
 		"",
-		"Trondheim: 'Trondheim' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Trondheim' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -392,7 +392,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "Trondheim.exe", NULL },
 		"",
-		"Trondheim: 'Trondheim.exe' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Trondheim.exe' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -404,7 +404,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", "Trondheim", NULL },
 		"",
-		"Trondheim: 'Trondheim' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Trondheim' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -416,7 +416,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--verbose", NULL },
 		"",
-		"Trondheim: Cannot proceed. No built-in program was specified." TAIL,
+		"Trondheim: Cannot proceed: No built-in program was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -428,19 +428,19 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-v", NULL },
 		"",
-		"Trondheim: Cannot proceed. No built-in program was specified." TAIL,
+		"Trondheim: Cannot proceed: No built-in program was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim -iv Newfolder.                                                                            |
+	//| Trondheim -Iv Newfolder.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "-iv", "Newfolder", NULL },
+		(char *[]) { BIN, "-Iv", "Newfolder", NULL },
 		"",
-		"Trondheim: Unexpected argument 'Newfolder'. Built-in programs cannot be invoked when '-i' is specified." TAIL,
+		"Trondheim: Unexpected argument 'Newfolder'. Built-in programs cannot be invoked when '-I' is specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -463,8 +463,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			(char *[]) { BIN, "--verbose", "--install", InstallDir, NULL },
 			"",
 			"",
-			"Trondheim: Created link 'Artemis.exe' to 'Trondheim.exe' in 'TestFolder'." TAIL
-			"Trondheim: Created link 'Hermes.exe' to 'Trondheim.exe' in 'TestFolder'." TAIL,
+			"Trondheim: Created link 'Create.exe' to 'Trondheim.exe' in 'TestFolder'." TAIL
+			"Trondheim: Created link 'Prune.exe' to 'Trondheim.exe' in 'TestFolder'." TAIL
+			"Trondheim: Created link 'Run.exe' to 'Trondheim.exe' in 'TestFolder'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 	#else
@@ -473,10 +474,10 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			(char *[]) { BIN, "--verbose", "--install", InstallDir, NULL },
 			"",
 			"",
-			"Trondheim: Created link 'Artemis' to 'Trondheim' in 'TestFolder'." TAIL
-			"Trondheim: Created link 'Athena' to 'Trondheim' in 'TestFolder'." TAIL
-			"Trondheim: Created link 'Heimdall' to 'Trondheim' in 'TestFolder'." TAIL
-			"Trondheim: Created link 'Hermes' to 'Trondheim' in 'TestFolder'." TAIL,
+			"Trondheim: Created link 'Create' to 'Trondheim' in 'TestFolder'." TAIL
+			"Trondheim: Created link 'Prune' to 'Trondheim' in 'TestFolder'." TAIL
+			"Trondheim: Created link 'Run' to 'Trondheim' in 'TestFolder'." TAIL
+			"Trondheim: Created link 'Swapfile' to 'Trondheim' in 'TestFolder'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 	#endif
@@ -492,9 +493,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 
 		BifrostTestBin(
 			Heap,
-			(char *[]) { "TestFolder/Artemis", NULL },
+			(char *[]) { "TestFolder/Prune", NULL },
 			"",
-			"Artemis: Cannot proceed. Missing input file argument." TAIL,
+			"Prune: Cannot proceed: No INPUT file argument was specified." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -516,7 +517,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "", NULL },
 		"",
-		"Trondheim: '\\0' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -528,28 +529,28 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "", "--help", NULL },
 		"",
-		"Trondheim: '\\0' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim Heimdall --help.                                                                          |
+	//| Trondheim Swapfile --help.                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, HEIMDALL, "--help", NULL },
+		(char *[]) { BIN, SWAPFILE, "--help", NULL },
 		"",
-		"Trondheim: 'Heimdall' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Swapfile' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Heimdall --help.                                                                                    |
+	//| Swapfile --help.                                                                                    |
 	//+=====================================================================================================+
 	{
-		char Applet[] = { HEIMDALL };
+		char Applet[] = { SWAPFILE };
 
 		if (unlink(Applet) < 0 && errno != ENOENT) {
 			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
@@ -565,7 +566,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { Applet, "--help", NULL },
 			"",
-			"Trondheim: 'Heimdall' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+			"Trondheim: 'Swapfile' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -596,7 +597,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { Applet, "--help", NULL },
 			"",
-			"Trondheim: 'FakeApplet' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+			"Trondheim: 'FakeApplet' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -627,7 +628,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { Applet, "--help", NULL },
 			"",
-			"Trondheim: 'FakeApplet.exe' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+			"Trondheim: 'FakeApplet.exe' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -658,7 +659,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { Applet, NULL },
 			"",
-			"Trondheim: Cannot proceed. No built-in program was specified." TAIL,
+			"Trondheim: Cannot proceed: No built-in program was specified." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -689,7 +690,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { Applet, NULL },
 			"",
-			"Trondheim: Cannot proceed. No built-in program was specified." TAIL,
+			"Trondheim: Cannot proceed: No built-in program was specified." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -712,7 +713,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "", NULL },
 		"",
-		"Trondheim: '' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -724,20 +725,20 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "", "--help", NULL },
 		"",
-		"Trondheim: '' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: '' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim Heimdall --help.                                                                          |
+	//| Trondheim Swapfile --help.                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, HEIMDALL, "--help", NULL },
+		(char *[]) { BIN, SWAPFILE, "--help", NULL },
 		"",
 		"",
-		HeimdallHelp,
+		SwapfileHelp,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
@@ -790,26 +791,26 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim Artemis --help.                                                                           |
+	//| Trondheim Prune --help.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, ARTEMIS, "--help", NULL },
+		(char *[]) { BIN, PRUNE, "--help", NULL },
 		"",
 		"",
-		ArtemisHelp,
+		PruneHelp,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim -- Artemis --help.                                                                        |
+	//| Trondheim -- Prune --help.                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--", ARTEMIS, "--help", NULL },
+		(char *[]) { BIN, "--", PRUNE, "--help", NULL },
 		"",
 		"",
-		ArtemisHelp,
+		PruneHelp,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
@@ -828,7 +829,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { Applet, "--help", NULL },
 			"",
-			"Trondheim: 'FakeApplet' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+			"Trondheim: 'FakeApplet' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -854,7 +855,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { Applet, "--help", NULL },
 			"",
-			"Trondheim: 'FakeApplet.exe' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+			"Trondheim: 'FakeApplet.exe' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -906,7 +907,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { Applet, "--help", NULL },
 			"",
-			"Trondheim: 'Trondheim.exe' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+			"Trondheim: 'Trondheim.exe' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -928,10 +929,10 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			(char *[]) { BIN, "--verbose", "--install", InstallDir, NULL },
 			"",
 			"",
-			"Trondheim: Created link 'Artemis' to 'Trondheim' in 'Build'." TAIL
-			"Trondheim: Created link 'Athena' to 'Trondheim' in 'Build'." TAIL
-			"Trondheim: Created link 'Heimdall' to 'Trondheim' in 'Build'." TAIL
-			"Trondheim: Created link 'Hermes' to 'Trondheim' in 'Build'." TAIL,
+			"Trondheim: Created link 'Create' to 'Trondheim' in 'Build'." TAIL
+			"Trondheim: Created link 'Prune' to 'Trondheim' in 'Build'." TAIL
+			"Trondheim: Created link 'Run' to 'Trondheim' in 'Build'." TAIL
+			"Trondheim: Created link 'Swapfile' to 'Trondheim' in 'Build'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
@@ -946,9 +947,9 @@ static void RunTest__(struct BifrostHeap *Heap) {
 
 		BifrostTestBin(
 			Heap,
-			(char *[]) { "Build/Artemis", NULL },
+			(char *[]) { "Build/Prune", NULL },
 			"",
-			"Artemis: Cannot proceed. Missing input file argument." TAIL,
+			"Prune: Cannot proceed: No INPUT file argument was specified." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);

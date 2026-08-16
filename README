@@ -4,7 +4,7 @@
   ██║  ██╔═██╗██║ ██║██║ ██║██║ ██║██╔═██║██╔═══╝  ██║  ██║╚═╝██║
   ██║  ██║ ██║██████║██║ ██║█████╔╝██║ ██║██████╗██████╗██║   ██║
   ╚═╝  ╚═╝ ╚═╝╚═════╝╚═╝ ╚═╝╚════╝ ╚═╝ ╚═╝╚═════╝╚═════╝╚═╝   ╚═╝
-                                                      v2026.07.19
+                                                      v2026.08.16
 +===========+
 | TRONDHEIM |
 +===========+
@@ -46,7 +46,7 @@ Options:
     -h, --help
           Display this help message and exit.
 
-    -i, --install <DIRECTORY>
+    -I, --install <DIRECTORY>
           Create links for all available built-in PROGRAMs in the specified DIRECTORY.
           DIRECTORY will be created (iteratively), if it does not already exist.
 
@@ -66,13 +66,13 @@ about any built-in PROGRAM.
 
 You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
 
-+------------+--------------------------------------------------------------------------------------------------+
-| Exit code  | Description                                                                                      |
-+------------+--------------------------------------------------------------------------------------------------+
-| 0          | The program ran without detected errors.                                                         |
-| 1          | Generic errors (Permission issues, Memory allocation failures...).                               |
-| 3          | Command line errors (Invalid Input, syntax errors...).                                           |
-+------------+--------------------------------------------------------------------------------------------------+
++-----------+---------------------------------------------------------------------------------------------------+
+| Exit code | Description                                                                                       |
++-----------+---------------------------------------------------------------------------------------------------+
+| 0         | The program ran without detected errors.                                                          |
+| 1         | Generic errors (Permission issues, Memory allocation failures...).                                |
+| 3         | Command line errors (Invalid Input, syntax errors...).                                            |
++-----------+---------------------------------------------------------------------------------------------------+
 
 +=========+
 | SUPPORT |
@@ -103,34 +103,6 @@ Trondheim has been tested on the following operating systems and corresponding a
 
 Note that Trondheim and its built-in programs will work on any POSIX compliant system even if it is not included
 in this list.
-
-+============================+
-| FREQUENTLY ASKED QUESTIONS |
-+============================+
-
-Question:
-
-	How do I list all available built-in programs?
-
-Answer:
-
-	Trondheim --list
-
-Question:
-
-	How do I add Trondheim and its built-in programs to $PATH after building it?
-
-Answer:
-
-	./Build/Trondheim --install "${PATH/:*}" --verbose
-
-Question:
-
-	Why can't I run built-in programs after installing Trondheim?
-
-Answer:
-
-	Ensure the filepath you specified with the 'Trondheim --install' is in the PATH environment variable.
 
 +=========+
 | LICENSE |

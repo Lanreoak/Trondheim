@@ -113,6 +113,12 @@ int main(int Argc, char *Argv[]) {
 			.Ident  = 'v',
 			.HasArg = APOLLO_ARG_NOOPTARG,
 		},
+		{
+			.LngOpt = "--parse-arg",
+			.ShtOpt = "",
+			.Ident  = 2,
+			.HasArg = APOLLO_ARG_REQUIRED,
+		},
 		//+=============================================================================================+
 		//| Invalid option. Used for tests only.                                                        |
 		//+=============================================================================================+
@@ -125,6 +131,26 @@ int main(int Argc, char *Argv[]) {
 	};
 
 	//+=====================================================================================================+
+	//| Register supported suboptions for '--parse-arg' -- SubOpt, Ident.                                   |
+	//+=====================================================================================================+
+	//| * SubOpt cannot be empty or NULL.                                                                   |
+	//+=====================================================================================================+
+	struct ApolloArg ArgList[] = {
+		{
+			.SubOpt = "all",
+			.Ident  = 'a',
+		},
+		{
+			.SubOpt = "stderr",
+			.Ident  = 'e',
+		},
+		{
+			.SubOpt = "stdout",
+			.Ident  = 'o',
+		},
+	};
+
+	//+=====================================================================================================+
 	//| OptRes must be zero initialized before calling ApolloParseOpt().                                    |
 	//+=====================================================================================================+
 	struct ApolloOptRes OptRes = { 0 };
@@ -132,7 +158,7 @@ int main(int Argc, char *Argv[]) {
 
 	//+=====================================================================================================+
 	//| To ensure efficiency, OptRes.{ Option, OptArg, PosArg } contain pointers into Argv[], so Argv[]     |
-	//| must not be modified after passing it to this function().                                           |
+	//| must not be modified after passing it to this function.                                             |
 	//+=====================================================================================================+
 	//| * ApolloParseOpt guarantees that neither Option nor OptArg will be NULL pointers, and that Option   |
 	//|   will always be at least 3 characters, i.e., '-', 'a', '\0'.                                       |
@@ -145,6 +171,44 @@ int main(int Argc, char *Argv[]) {
 		switch (OptRes.Ident) {
 			case 0:
 				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
+				break;
+
+			case 2:;
+				struct ApolloArgRes ArgRes = { 0 };
+
+				while ((Error = ApolloParseArg(&ArgRes, OptRes.OptArg, ArgList, sizeof(ArgList) / sizeof(ArgList[0]))) == 0) {
+					switch (ArgRes.Ident) {
+						case 'a':
+							(void)fprintf(stdout, "%s: Option: '%s', SubOpt: '%.*s'\n", Program, OptRes.Option, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr);
+							break;
+
+						case 'e':
+							(void)fprintf(stdout, "%s: Option: '%s', SubOpt: '%.*s'\n", Program, OptRes.Option, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr);
+							break;
+
+						case 'o':
+							(void)fprintf(stdout, "%s: Option: '%s', SubOpt: '%.*s'\n", Program, OptRes.Option, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr);
+							break;
+
+						default:
+							(void)fprintf(stderr, "%s: Fatal error: Unhandled Suboption '%.*s'\n", Program, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr);
+							return EXIT_FAILURE;
+					}
+				}
+
+				switch (Error) {
+					case APOLLO_EXIT_NOFAILURE:
+						break;
+
+					case APOLLO_EXIT_INVSUBOPT:
+						(void)fprintf(stderr, "%s: Invalid suboption '%.*s' in directive '%s:%s'\n", Program, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr, OptRes.Option, OptRes.OptArg);
+						return 2;
+
+					default:
+						(void)fprintf(stderr, "%s: Fatal error: Suboption API precondition violation\n", Program);
+						return 2;
+				}
+
 				break;
 
 			case 'k':

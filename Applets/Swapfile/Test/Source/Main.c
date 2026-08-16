@@ -45,7 +45,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--help", NULL },
 		"",
-		"Trondheim: 'Swapfile' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Swapfile' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -57,7 +57,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN ".exe", "--help", NULL },
 		"",
-		"Trondheim: 'Swapfile.exe' is not a built-in program. Use 'Trondheim --list' to list available built-in programs." TAIL,
+		"Trondheim: 'Swapfile.exe' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -74,7 +74,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--/help", NULL },
 		"",
-		"Swapfile: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -122,7 +122,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--", NULL },
 		"",
-		"Swapfile: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -182,7 +182,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--verbose", NULL },
 		"",
-		"Swapfile: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -194,7 +194,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "-v", NULL },
 		"",
-		"Swapfile: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -254,7 +254,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--priority", "32768", NULL },
 		"",
-		"Swapfile: Failed to parse directive '32768' for '--priority': Numerical result out of range." TAIL,
+		"Swapfile: Failed to parse directive '--priority:32768': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -266,7 +266,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--priority=-1", NULL },
 		"",
-		"Swapfile: Failed to parse directive '-1' for '--priority': Numerical result out of range." TAIL,
+		"Swapfile: Failed to parse directive '--priority:-1': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -278,7 +278,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--priority", "0", NULL },
 		"",
-		"Swapfile: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -290,7 +290,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--priority", "32767", NULL },
 		"",
-		"Swapfile: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -302,7 +302,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--size", "20000000000000000000000000g", NULL },
 		"",
-		"Swapfile: Failed to parse directive '20000000000000000000000000g' for '--size': Numerical result out of range." TAIL,
+		"Swapfile: Failed to parse directive '--size:20000000000000000000000000g': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -314,7 +314,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--size", "20000g", NULL },
 		"",
-		"Swapfile: Cannot proceed. Missing file argument." TAIL,
+		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -326,7 +326,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--size", "20000k", NULL },
 		"",
-		"Swapfile: Failed to parse directive '20000k' for '--size': Invalid argument." TAIL,
+		"Swapfile: Failed to parse directive '--size:20000k': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -338,7 +338,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--size", "20000t", NULL },
 		"",
-		"Swapfile: Failed to parse directive '20000t' for '--size': Invalid argument." TAIL,
+		"Swapfile: Failed to parse directive '--size:20000t': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -350,7 +350,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--size", "20000", NULL },
 		"",
-		"Swapfile: Failed to parse directive '20000' for '--size': Invalid argument." TAIL,
+		"Swapfile: Failed to parse directive '--size:20000': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -362,7 +362,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--size", " ", NULL },
 		"",
-		"Swapfile: Failed to parse directive ' ' for '--size': Invalid argument." TAIL,
+		"Swapfile: Failed to parse directive '--size: ': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -386,7 +386,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		Heap,
 		(char *[]) { BIN, "--size", "m", NULL },
 		"",
-		"Swapfile: Failed to parse directive 'm' for '--size': Invalid argument." TAIL,
+		"Swapfile: Failed to parse directive '--size:m': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -426,7 +426,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 
 		BifrostTestBin(
 			Heap,
-			(char *[]) { BIN, "--size", "2g", "--force", Output, NULL },
+			(char *[]) { BIN, "--size", "2g", "--clobber", Output, NULL },
 			"",
 			"Swapfile: Failed to create swapfile 'TestSwapfile': Operation not permitted." TAIL,
 			"",
@@ -436,7 +436,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		long long int Error = BifrostRemove(Heap, Output, 0);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", SWAPFILE, Output, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.\n", SWAPFILE, Output, strerror((int)-Error));
 			abort();
 		}
 	}
@@ -451,7 +451,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			Heap,
 			(char *[]) { BIN, "--size", "99m", "--parent", Output, NULL },
 			"",
-			"Swapfile: Cannot proceed. The file size '99m' specified with the '--size' option is too small." TAIL,
+			"Swapfile: Failed to parse directive '--size:99m': Numerical result out of range." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
@@ -474,10 +474,28 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			TRONDHEIM_EXIT_FAILURE
 		);
 
+		BifrostTestBin(
+			Heap,
+			(char *[]) { BIN, "--size", "100mIB", "--parent", "--interactive", "--priority=23232", Output, NULL },
+			"y" TAIL,
+			"Swapfile: Do you want to overwrite 'TestDirectory/TestSwapfile'? Swapfile: Failed to create swapfile 'TestDirectory/TestSwapfile': Operation not permitted." TAIL,
+			"",
+			TRONDHEIM_EXIT_FAILURE
+		);
+
+		BifrostTestBin(
+			Heap,
+			(char *[]) { BIN, "--size", "100mIB", "--parent", "-v", "--interactive", "--priority=23232", Output, NULL },
+			"n" TAIL,
+			"Swapfile: Do you want to overwrite 'TestDirectory/TestSwapfile'? Swapfile: Not replacing 'TestDirectory/TestSwapfile'." TAIL,
+			"",
+			TRONDHEIM_EXIT_USERERR
+		);
+
 		long long int Error = BifrostRemove(Heap, "TestDirectory", BIFROST_PATH_REMOVEALL);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", SWAPFILE, Output, strerror((int)-Error));
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.\n", SWAPFILE, Output, strerror((int)-Error));
 			abort();
 		}
 	}
