@@ -938,11 +938,32 @@ static void RunTest__(struct BifrostHeap *Heap) {
 
 		BifrostTestBin(
 			Heap,
+			(char *[]) { BIN, "--verbose", "--install", InstallDir, NULL },
+			"",
+			"",
+			"Trondheim: Created link 'Create' to 'Trondheim' in 'Build'." TAIL
+			"Trondheim: Created link 'Prune' to 'Trondheim' in 'Build'." TAIL
+			"Trondheim: Created link 'Run' to 'Trondheim' in 'Build'." TAIL
+			"Trondheim: Created link 'Swapfile' to 'Trondheim' in 'Build'." TAIL,
+			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		BifrostTestBin(
+			Heap,
 			(char *[]) { BIN, "--install", InstallDir, NULL },
 			"",
 			"",
 			"",
 			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		BifrostTestBin(
+			Heap,
+			(char *[]) { BIN, "--install", "Build/Trondheim", NULL },
+			"",
+			"Trondheim: Failed to clone the current executable: Not a directory." TAIL,
+			"",
+			TRONDHEIM_EXIT_FAILURE
 		);
 
 		BifrostTestBin(
