@@ -9,7 +9,7 @@
 | RUN |
 +=====+
 
-Run is a system utility for managing the execution of other programs / utiliites.
+Run is a system utility for managing the execution of other programs / utilities.
 
 +====================+
 | BUILD INSTRUCTIONS |
@@ -78,6 +78,7 @@ You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondh
 +=========+
 
 Run has been tested on the following operating systems and corresponding architectures:
+
 {
 	{
 		.OS = "Android",

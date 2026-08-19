@@ -87,6 +87,7 @@ You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondh
 +=========+
 
 Prune has been tested on the following operating systems and corresponding architectures:
+
 {
 	{
 		.OS = "Android",
