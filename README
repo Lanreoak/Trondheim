@@ -9,7 +9,7 @@
 | TRONDHEIM |
 +===========+
 
-Trondheim is a zero dependency multi-call binary.
+Trondheim is a zero dependency, cross-platform multi-call binary.
 
 +====================+
 | BUILD INSTRUCTIONS |
@@ -74,35 +74,63 @@ You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondh
 | 3         | Command line errors (Invalid Input, syntax errors...).                                            |
 +-----------+---------------------------------------------------------------------------------------------------+
 
-+=========+
-| SUPPORT |
-+=========+
++===================+
+| BUILT-IN PROGRAMS |
++===================+
 
-Trondheim has been tested on the following operating systems and corresponding architectures:
+Trondheim currently contains the following built-in programs:
+
 {
 	{
-		.OS = "Android",
-		.Architecture = {
-			"aarch64",
+		.ProgramName = "Create",
+		.Description = "System utility for creating new files",
+		.Repository  = "https://codeberg.org/Lanre/Trondheim/src/branch/master/Applets/Create",
+		.BuildTarget = {
+			"aarch64-android",
+			"aarch64-linux",
+			"x86_64-linux",
+			"x86_64-windows",
 		},
 	},
 	{
-		.OS = "Linux",
-		.Architecture = {
-			"aarch64",
-			"x86_64",
+		.ProgramName = "Prune",
+		.Description = "System utility for validating and de-duplicating wildcard domain blacklists / whitelists",
+		.Repository  = "https://codeberg.org/Lanre/Trondheim/src/branch/master/Applets/Prune",
+		.BuildTarget = {
+			"aarch64-android",
+			"aarch64-linux",
+			"x86_64-linux",
+			"x86_64-windows",
 		},
 	},
 	{
-		.OS = "Windows",
-		.Architecture = {
-			"x86_64",
+		.ProgramName = "Run",
+		.Description = "System utility for managing the execution of other programs / utilities",
+		.Repository  = "https://codeberg.org/Lanre/Trondheim/src/branch/master/Applets/Run",
+		.BuildTarget = {
+			"aarch64-android",
+			"aarch64-linux",
+			"x86_64-linux",
+			"x86_64-windows",
+		},
+	},
+	{
+		.ProgramName = "Swapfile",
+		.Description = "Swapfile is a system utility for creating and setting up swapfiles",
+		.Repository  = "https://codeberg.org/Lanre/Trondheim/src/branch/master/Applets/Swapfile",
+		.BuildTarget = {
+			"aarch64-android",
+			"aarch64-linux",
+			"x86_64-linux",
 		},
 	},
 }
 
-Note that Trondheim and its built-in programs will work on any POSIX compliant system even if it is not included
-in this list.
+Note that not all built-in programs or built-in program features will be available depending on the specified
+build target.
+
+Also note that Trondheim and its built-in programs will work on any POSIX compliant system, even if there isn't
+an explicit build target in Cake.
 
 +=========+
 | LICENSE |
