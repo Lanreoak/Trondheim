@@ -84,7 +84,7 @@ static int Run__(struct BifrostHeap *Heap, struct ApolloOptRes OptRes, struct Ru
 		}
 
 		while ((Error = BifrostWrite(Input.Ptr, Input.Len, StdInp, 0)) < 0) {
-			if (Error != EAGAIN && Error != -EWOULDBLOCK) {
+			if (Error != -EAGAIN && Error != -EWOULDBLOCK) {
 				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to write into child process standard input: %s.\n", RUN, strerror(-Error));
 				goto WaitForProcess;
 			}
