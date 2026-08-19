@@ -42,7 +42,7 @@ _Create() {
 		-h | --help | -V | --version)
 			return
 		;;
-		-F | --filetype)
+		-f | --filetype)
 			local FILETYPE="
 				block
 				char
