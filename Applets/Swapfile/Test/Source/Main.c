@@ -44,6 +44,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", NULL },
+		NULL,
+		NULL,
 		"",
 		"Trondheim: 'Swapfile' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
@@ -56,6 +58,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN ".exe", "--help", NULL },
+		NULL,
+		NULL,
 		"",
 		"Trondheim: 'Swapfile.exe' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
@@ -73,6 +77,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
@@ -85,6 +91,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help=sdsd", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
@@ -97,6 +105,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help=sdsd", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
@@ -109,6 +119,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--does-not-exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Unrecognized option '--does-not-exist'." TAIL,
 		"",
@@ -121,6 +133,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
@@ -133,6 +147,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Unrecognized option '--/'." TAIL,
 		"",
@@ -145,6 +161,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/does-not-exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Unrecognized option '--/does-not-exist'." TAIL,
 		"",
@@ -157,6 +175,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-/", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Invalid option -- '/'." TAIL,
 		"",
@@ -169,6 +189,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-esd", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Invalid option -- 'e'." TAIL,
 		"",
@@ -181,6 +203,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--verbose", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
@@ -193,6 +217,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-v", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
@@ -205,6 +231,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		SwapfileHelp,
@@ -217,6 +245,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-h", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		SwapfileHelp,
@@ -229,6 +259,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--version", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		SwapfileInfo,
@@ -241,6 +273,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-V", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		SwapfileInfo,
@@ -253,6 +287,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--priority", "32768", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Failed to parse directive '--priority:32768': Numerical result out of range." TAIL,
 		"",
@@ -265,6 +301,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--priority=-1", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Failed to parse directive '--priority:-1': Numerical result out of range." TAIL,
 		"",
@@ -277,6 +315,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--priority", "0", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
@@ -289,6 +329,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--priority", "32767", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
@@ -301,6 +343,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "20000000000000000000000000g", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Failed to parse directive '--size:20000000000000000000000000g': Numerical result out of range." TAIL,
 		"",
@@ -313,6 +357,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "20000g", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
 		"",
@@ -325,6 +371,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "20000k", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Failed to parse directive '--size:20000k': Invalid argument." TAIL,
 		"",
@@ -337,6 +385,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "20000t", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Failed to parse directive '--size:20000t': Invalid argument." TAIL,
 		"",
@@ -349,6 +399,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "20000", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Failed to parse directive '--size:20000': Invalid argument." TAIL,
 		"",
@@ -361,6 +413,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", " ", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Failed to parse directive '--size: ': Invalid argument." TAIL,
 		"",
@@ -373,6 +427,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: An argument is required for '--size' but none was supplied." TAIL,
 		"",
@@ -385,6 +441,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--size", "m", NULL },
+		NULL,
+		NULL,
 		"",
 		"Swapfile: Failed to parse directive '--size:m': Invalid argument." TAIL,
 		"",
@@ -400,6 +458,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--size", "2303m", Output, Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Swapfile: Unexpected argument 'TestSwapfile'." TAIL,
 			"",
@@ -409,6 +469,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--size", "2303mib", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Swapfile: Failed to create swapfile 'TestSwapfile': Operation not permitted." TAIL,
 			"",
@@ -418,6 +480,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--size", "2303mb", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Swapfile: Failed to create empty file 'TestSwapfile': File exists." TAIL,
 			"",
@@ -427,6 +491,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--size", "2g", "--clobber", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Swapfile: Failed to create swapfile 'TestSwapfile': Operation not permitted." TAIL,
 			"",
@@ -450,6 +516,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--size", "99m", "--parent", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Swapfile: Failed to parse directive '--size:99m': Numerical result out of range." TAIL,
 			"",
@@ -459,6 +527,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--size", "100M", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Swapfile: Failed to create empty file 'TestDirectory/TestSwapfile': No such file or directory." TAIL,
 			"",
@@ -468,6 +538,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--size", "100mIB", "--parent", "--priority=23232", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Swapfile: Failed to create swapfile 'TestDirectory/TestSwapfile': Operation not permitted." TAIL,
 			"",
@@ -477,6 +549,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--size", "100mIB", "--parent", "--interactive", "--priority=23232", Output, NULL },
+			NULL,
+			NULL,
 			"y" TAIL,
 			"Swapfile: Do you want to overwrite 'TestDirectory/TestSwapfile'? Swapfile: Failed to create swapfile 'TestDirectory/TestSwapfile': Operation not permitted." TAIL,
 			"",
@@ -486,6 +560,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--size", "100mIB", "--parent", "-v", "--interactive", "--priority=23232", Output, NULL },
+			NULL,
+			NULL,
 			"n" TAIL,
 			"Swapfile: Do you want to overwrite 'TestDirectory/TestSwapfile'? Swapfile: Not replacing 'TestDirectory/TestSwapfile'." TAIL,
 			"",

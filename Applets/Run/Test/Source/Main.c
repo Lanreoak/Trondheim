@@ -41,6 +41,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
@@ -53,6 +55,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help=sdsd", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
@@ -65,6 +69,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help=sdsd", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
@@ -77,6 +83,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--does-not-exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Unrecognized option '--does-not-exist'." TAIL,
 		"",
@@ -89,6 +97,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
@@ -101,6 +111,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Unrecognized option '--/'." TAIL,
 		"",
@@ -113,6 +125,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/does-not-exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Unrecognized option '--/does-not-exist'." TAIL,
 		"",
@@ -125,6 +139,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-/", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Invalid option -- '/'." TAIL,
 		"",
@@ -137,6 +153,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-esd", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Invalid option -- 'e'." TAIL,
 		"",
@@ -149,6 +167,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-nall,stderr,test", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Invalid suboption 'test' in directive '-n:all,stderr,test'." TAIL,
 		"",
@@ -161,6 +181,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "all, stderr,test", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Invalid suboption ' stderr' in directive '-n:all, stderr,test'." TAIL,
 		"",
@@ -173,6 +195,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", ",all, stderr,test", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Invalid suboption '' in directive '-n:,all, stderr,test'." TAIL,
 		"",
@@ -185,6 +209,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n ", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Invalid suboption ' ' in directive '-n: '." TAIL,
 		"",
@@ -197,6 +223,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "a", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Invalid suboption 'a' in directive '-n:a'." TAIL,
 		"",
@@ -209,6 +237,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "al", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Invalid suboption 'al' in directive '-n:al'." TAIL,
 		"",
@@ -221,6 +251,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "all", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
@@ -233,6 +265,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-nall,stderr ,stdout", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Invalid suboption 'stderr ' in directive '-n:all,stderr ,stdout'." TAIL,
 		"",
@@ -245,6 +279,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-nall,stderr.stdout", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Invalid suboption 'stderr.stdout' in directive '-n:all,stderr.stdout'." TAIL,
 		"",
@@ -257,6 +293,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--no-output", "all,stderr.stdout", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Invalid suboption 'stderr.stdout' in directive '--no-output:all,stderr.stdout'." TAIL,
 		"",
@@ -269,6 +307,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "all,stderr,stdout", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
@@ -281,6 +321,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--no-output", "all,stderr,stdout", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
@@ -293,6 +335,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--verbose", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
@@ -305,6 +349,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-v", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
@@ -317,6 +363,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--stdin", "something", "--stdin", "something", "-ssomething", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Missing executable program argument." TAIL,
 		"",
@@ -329,6 +377,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--stdin", "something", "--stdin", "anotherthing", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: '--stdin:anotherthing' conflicts with previous directive '--stdin:something'." TAIL,
 		"",
@@ -341,6 +391,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--stdin", "something", "-sanotherthing", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: '-s:anotherthing' conflicts with previous directive '--stdin:something'." TAIL,
 		"",
@@ -355,6 +407,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Failed to spawn child process '': Invalid argument." TAIL,
 		"",
@@ -367,6 +421,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "", "--help", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Failed to spawn child process '': Invalid argument." TAIL,
 		"",
@@ -374,11 +430,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Run where cmd.exe.                                                                                  |
+	//| Run where.exe cmd.exe.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "where", "cmd.exe", NULL },
+		(char *[]) { BIN, "C:\\windows\\system32\\where.exe", "cmd.exe", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"C:\\windows\\system32\\cmd.exe" TAIL,
@@ -386,24 +444,28 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Run --verbose where does\not\exist.                                                                 |
+	//| Run --verbose where.exe does\not\exist.                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "-v", "where", "cmd.exe", NULL },
+		(char *[]) { BIN, "-v", "C:\\windows\\system32\\where.exe", "cmd.exe", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"C:\\windows\\system32\\cmd.exe" TAIL
-		"Run: Child process 'where' exited (error code 0)." TAIL,
+		"Run: Child process 'C:\\windows\\system32\\where.exe' exited (error code 0)." TAIL,
 		0
 	);
 
 	//+=====================================================================================================+
-	//| Run where does\not\exist.                                                                           |
+	//| Run where.exe does\not\exist.                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "where", "does\\not\\exist", NULL },
+		(char *[]) { BIN, "C:\\windows\\system32\\where.exe", "does\\not\\exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"File not found" TAIL,
 		"",
@@ -411,23 +473,27 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Run --verbose where does\not\exist.                                                                 |
+	//| Run --verbose where.exe does\not\exist.                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--verbose", "where", "does\\not\\exist", NULL },
+		(char *[]) { BIN, "--verbose", "C:\\windows\\system32\\where.exe", "does\\not\\exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"File not found" TAIL,
-		"Run: Child process 'where' exited (error code 1)." TAIL,
+		"Run: Child process 'C:\\windows\\system32\\where.exe' exited (error code 1)." TAIL,
 		1
 	);
 
 	//+=====================================================================================================+
-	//| Run --no-output stderr -- where does\not\exist.                                                     |
+	//| Run --no-output stderr -- where.exe does\not\exist.                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--no-output", "stderr", "--", "where", "does\\not\\exist", NULL },
+		(char *[]) { BIN, "--no-output", "stderr", "--", "C:\\windows\\system32\\where.exe", "does\\not\\exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"",
@@ -435,11 +501,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Run --no-output stdout -- where does\not\exist.                                                     |
+	//| Run --no-output stdout -- where.exe does\not\exist.                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "--no-output", "stdout", "--", "where", "does\\not\\exist", NULL },
+		(char *[]) { BIN, "--no-output", "stdout", "--", "C:\\windows\\system32\\where.exe", "does\\not\\exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"File not found" TAIL,
 		"",
@@ -457,6 +525,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Failed to spawn child process '': Invalid argument." TAIL,
 		"",
@@ -469,6 +539,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "", "--help", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Failed to spawn child process '': Invalid argument." TAIL,
 		"",
@@ -481,6 +553,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		RunHelp,
@@ -493,6 +567,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-h", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		RunHelp,
@@ -505,6 +581,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--version", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		RunInfo,
@@ -517,6 +595,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-V", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		RunInfo,
@@ -529,6 +609,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "ls", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Failed to wait for child process 'ls': No such file or directory." TAIL,
 		"",
@@ -541,6 +623,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "/bin/ls", "𘚟", NULL },
+		NULL,
+		NULL,
 		"",
 		"/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
 		"",
@@ -553,6 +637,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--verbose", "/bin/ls", "𘚟", NULL },
+		NULL,
+		NULL,
 		"",
 		"/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
 		"Run: Child process '/bin/ls' exited (error code 2)." TAIL,
@@ -565,6 +651,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-v", "/bin/ls", "𘚟", NULL },
+		NULL,
+		NULL,
 		"",
 		"/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
 		"Run: Child process '/bin/ls' exited (error code 2)." TAIL,
@@ -577,6 +665,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "/bin/ls", "𘚟 s'ss", NULL },
+		NULL,
+		NULL,
 		"",
 		"/bin/ls: cannot access \"𘚟 s'ss\": No such file or directory" TAIL,
 		"",
@@ -589,6 +679,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "/bin/ls", "𘚟 ", NULL },
+		NULL,
+		NULL,
 		"",
 		"/bin/ls: cannot access '𘚟 ': No such file or directory" TAIL,
 		"",
@@ -601,6 +693,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "/bin/ls", " 𘚟", NULL },
+		NULL,
+		NULL,
 		"",
 		"/bin/ls: cannot access ' 𘚟': No such file or directory" TAIL,
 		"",
@@ -613,6 +707,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "/bin/ls", " ", NULL },
+		NULL,
+		NULL,
 		"",
 		"/bin/ls: cannot access ' ': No such file or directory" TAIL,
 		"",
@@ -625,6 +721,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "/bin/ls", "/bin/cat", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"/bin/cat" TAIL,
@@ -637,6 +735,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--no-output", "stdout", "--", "/bin/ls", "/bin/cat", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"",
@@ -649,6 +749,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--no-output", "stderr", "/bin/ls", "/bin/cat", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"/bin/cat" TAIL,
@@ -661,6 +763,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "all", "--", "/bin/ls", "/bin/cat", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"",
@@ -673,6 +777,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "--", "/bin/ls", "/bin/cat", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: An argument is required for '-n' but none was supplied." TAIL,
 		"",
@@ -685,6 +791,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", "testing", "--", "/bin/ls", "/bin/cat", NULL },
+		NULL,
+		NULL,
 		"",
 		"Run: Cannot proceed: Invalid suboption 'testing' in directive '-n:testing'." TAIL,
 		"",
@@ -697,6 +805,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--no-output", "stderr", "/bin/cp", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"",
@@ -709,6 +819,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--stdin", "no", "--/no-output", "stderr", "--", "/bin/rm", "-i", "/bin/rm", NULL },
+		NULL,
+		NULL,
 		"",
 		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
 		"",
@@ -721,6 +833,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--stdin", "no", "--no-output", "stderr", "/bin/rm", "-i", "/bin/rm", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"",
@@ -733,6 +847,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--no-output", "stderr", "--", "/bin/rm", "-i", "/bin/rm", NULL },
+		NULL,
+		NULL,
 		"n" TAIL,
 		"",
 		"",
@@ -745,6 +861,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/no-output", "stderr", "/bin/rm", "-i", "/bin/rm", NULL },
+		NULL,
+		NULL,
 		"n" TAIL,
 		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
 		"",
@@ -757,6 +875,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/no-output", "invalid", "--", "/bin/rm", "-i", "/bin/rm", NULL },
+		NULL,
+		NULL,
 		"n" TAIL,
 		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
 		"",

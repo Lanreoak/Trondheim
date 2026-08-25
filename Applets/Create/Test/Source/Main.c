@@ -48,6 +48,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
@@ -60,6 +62,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help=sdsd", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
@@ -72,6 +76,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help=sdsd", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: '--help' does not accept any arguments but 'sdsd' was supplied." TAIL,
 		"",
@@ -84,6 +90,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--does-not-exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Unrecognized option '--does-not-exist'." TAIL,
 		"",
@@ -96,6 +104,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
@@ -108,6 +118,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Unrecognized option '--/'." TAIL,
 		"",
@@ -120,6 +132,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/does-not-exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Unrecognized option '--/does-not-exist'." TAIL,
 		"",
@@ -132,6 +146,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-/", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Invalid option -- '/'." TAIL,
 		"",
@@ -144,6 +160,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-esd", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Invalid option -- 'e'." TAIL,
 		"",
@@ -156,6 +174,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--verbose", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
@@ -168,6 +188,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-v", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
@@ -180,6 +202,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--backup", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: An argument is required for '--backup' but none was supplied." TAIL,
 		"",
@@ -192,6 +216,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--backup", "~", "-b", "~", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
@@ -204,6 +230,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--backup", "~", "-b", ".bak", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Cannot proceed: '-b:.bak' conflicts with previous directive '--backup:~'." TAIL,
 		"",
@@ -216,6 +244,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-t", "/bin/bash", "--target", "/bin/cat", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Cannot proceed: '--target:/bin/cat' conflicts with previous directive '-t:/bin/bash'." TAIL,
 		"",
@@ -228,6 +258,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--device-number", "0,1", "-d23,1", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Cannot proceed: '-d:23,1' conflicts with previous directive '--device-number:0,1'." TAIL,
 		"",
@@ -240,6 +272,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--device-number=-1,11", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Failed to parse directive '--device-number:-1,11': Numerical result out of range." TAIL,
 		"",
@@ -252,6 +286,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-d0,11,", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Failed to parse directive '-d:0,11,': Invalid argument." TAIL,
 		"",
@@ -264,6 +300,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-fblock", "-fchar", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Cannot proceed: '-f:char' conflicts with previous directive '-f:block'." TAIL,
 		"",
@@ -276,6 +314,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--filetype=bloc", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Failed to parse directive '--filetype:bloc': Invalid argument." TAIL,
 		"",
@@ -288,6 +328,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--mode", "077771", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Failed to parse directive '--mode:077771': Numerical result out of range." TAIL,
 		"",
@@ -300,6 +342,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-m-1", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Failed to parse directive '-m:-1': Numerical result out of range." TAIL,
 		"",
@@ -312,6 +356,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--mode", "07778", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Failed to parse directive '--mode:07778': Invalid argument." TAIL,
 		"",
@@ -324,6 +370,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-fregular", "", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Failed to create regular file '': No such file or directory." TAIL,
 		"",
@@ -336,6 +384,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-fregular", "Build.c", "--interactive", "--verbose", NULL },
+		NULL,
+		NULL,
 		"n" TAIL,
 		"Create: Do you want to overwrite 'Build.c'? Create: Not replacing 'Build.c'." TAIL,
 		"",
@@ -356,6 +406,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--mode", "232", "--filetype", "symlink", "--target", "Build.c", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Create: Cannot proceed: The '--filetype:symlink' directive is not supported on Windows." TAIL,
 			"",
@@ -363,6 +415,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		if (stat(Output, &(struct stat) { 0 }) == 0) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Fatal error: %s Should not exist.\n", Output);
 			abort();
 		}
 
@@ -372,6 +425,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "-f", "block", "--device-number", "10,22", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Create: Cannot proceed: The '-f:block' directive is not supported on Windows." TAIL,
 			"",
@@ -390,6 +445,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-b", ".backup", "-fregular", "/bin/cat", "/bin/ls", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Failed to rename '/bin/cat' to '/bin/cat.backup': Permission denied." TAIL
 		"Create: Failed to rename '/bin/ls' to '/bin/ls.backup': Permission denied." TAIL,
@@ -403,6 +460,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--clobber", "-fregular", "/bin/cat", "/bin/ls", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Failed to overwrite '/bin/cat': Permission denied." TAIL
 		"Create: Failed to overwrite '/bin/ls': Permission denied." TAIL,
@@ -416,6 +475,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--filetype", "hardlink", "Bashrc1", "Bashrc2",  "--target", "/root/.bashrc", NULL },
+		NULL,
+		NULL,
 		"",
 		"Create: Failed to create hard link 'Bashrc1': Permission denied." TAIL
 		"Create: Failed to create hard link 'Bashrc2': Permission denied." TAIL,
@@ -429,6 +490,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		CreateHelp,
@@ -441,6 +504,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-h", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		CreateHelp,
@@ -453,6 +518,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--version", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		CreateInfo,
@@ -465,6 +532,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-V", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		CreateInfo,
@@ -483,6 +552,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--mode", "232", "--filetype", "symlink", "--target", "Build.c", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Create: Failed to set mode '232' for symbolic link 'CreateOutputFile': Operation not supported." TAIL,
 			"",
@@ -499,6 +570,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "-m", "232", "-fsymlink", "-tBuild.c", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Create: Failed to create symbolic link 'CreateOutputFile': File exists." TAIL,
 			"",
@@ -515,6 +588,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "-m232", "-f", "symlink", "-tBuild.c", "--clobber", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Create: Failed to set mode '232' for symbolic link 'CreateOutputFile': Operation not supported." TAIL,
 			"",
@@ -531,6 +606,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "-m232", "-f", "directory", "-tBuild.c", "-cv", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Create: Cannot proceed: The '-t' option cannot be specified with the '-f:directory' directive." TAIL,
 			"",
@@ -543,6 +620,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "-m232", "-f", "directory", "-cv", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"",
 			"Create: Created directory 'CreateOutputFile'." TAIL,
@@ -559,6 +638,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "-m7771", "-f", "fifo", "-tBuild.c", "-c", "--verbose", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"Create: Cannot proceed: The '-t' option cannot be specified with the '-f:fifo' directive." TAIL,
 			"",
@@ -571,6 +652,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "-m7771", "-f", "fifo", "-c", "--verbose", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"",
 			"Create: Created named pipe 'CreateOutputFile'." TAIL,
@@ -587,6 +670,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "-m0700", "-f", "fifo", "-b", ".bak", "--verbose", Output, NULL },
+			NULL,
+			NULL,
 			"",
 			"",
 			"Create: Created named pipe 'CreateOutputFile' (Backup: 'CreateOutputFile.bak')." TAIL,
@@ -620,6 +705,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--mode", "0701", "--filetype", "regular", "--verbose", Output[0], Output[1], Output[2], NULL },
+			NULL,
+			NULL,
 			"",
 			"",
 			"Create: Created regular file 'CreateOutputFile1'." TAIL
@@ -640,6 +727,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		BifrostTestBin(
 			Heap,
 			(char *[]) { BIN, "--filetype", "hardlink", "--verbose", "--target", "Build.c", "-c",  Output[0], Output[1], Output[2], NULL },
+			NULL,
+			NULL,
 			"",
 			"",
 			"Create: Created hard link 'CreateOutputFile1'." TAIL
