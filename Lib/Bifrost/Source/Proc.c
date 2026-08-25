@@ -22,6 +22,7 @@
 #include <Bifrost.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <string.h>
 
 #if defined(_WIN32)
 	#if !defined(WIN32_LEAN_AND_MEAN)
@@ -174,6 +175,41 @@ static int BifrostArgvToString__(struct BifrostHeap *Heap, char *Argv[]) {
 }
 
 //+=============================================================================================================+
+//| Flattens an Envp style array into a single string, applying termination rules as needed.                    |
+//+=============================================================================================================+
+//| * Reap:                                                                                                     |
+//|   The memory to store the flattened string into. Reap must be passed in as non-NULL pointer, Reap->Cap      |
+//|   must be 0 or < PTRDIFF_MAX. Additionally, Reap->Ptr is (re)allocated by this function and must be         |
+//|   freed by the caller. Reap is NUL terminated on success.                                                   |
+//|                                                                                                             |
+//| * Envp:                                                                                                     |
+//|   The environment of the program to execute. Envp must be passed in as a non-NULL pointer to a NULL         |
+//|   terminated array of NUL terminated strings.                                                               |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return 0 on success, and on errors, this function will return a negative number that     |
+//| corresponds to the detected error, i.e., -errno.                                                            |
+//+=============================================================================================================+
+static int BifrostEnvpToString__(struct BifrostHeap *Reap, char *Envp[]) {
+	int Error = 0;
+
+	for (size_t Index = Reap->Len = 0; Envp[Index] != NULL; Index += 1) {
+		Error = BifrostHeapAppend(Reap, "%s%c", Envp[Index], '\0');
+
+		if (Error < 0) {
+			return Error;
+		}
+	}
+
+	if (Reap->Len > 0) {
+		Reap->Len -= 1;
+	}
+
+	return BifrostHeapAppend(Reap, "%c%c", '\0', '\0');
+}
+
+//+=============================================================================================================+
 //| Closes all unused pipe ends and converts the handles of the used ones to file descriptors.                  |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
@@ -289,6 +325,16 @@ static int BifrostClosePipes__(struct BifrostPipe__ InpPipe, struct BifrostPipe_
 //|   The command line of the program to execute. Argv must be passed in as a non-NULL pointer to a NULL        |
 //|   terminated array of NUL terminated strings.                                                               |
 //|                                                                                                             |
+//| * Envp:                                                                                                     |
+//|   The environment of the program to execute. If Envp is passed in as NULL, the environment of the parent    |
+//|   process will be inherited by the child process. If Envp is non-NULL, it must refer to a NULL terminated   |
+//|   array of NUL terminated strings in the form 'NAME=CONTENT'.                                               |
+//|                                                                                                             |
+//| * Cwd:                                                                                                      |
+//|   The current working directory of the program to execute. If Cwd is passed in as NULL, the current         |
+//|   working directory of the parent process will be inherited by the child process. If Cwd is non-NULL,       |
+//|   it must refer to a non-empty, NUL terminated string.                                                      |
+//|                                                                                                             |
 //| * StdInp:                                                                                                   |
 //|   The standard input file descriptor of the child process. If StdInp is passed in as NULL, the standard     |
 //|   input stream of the parent process will be inherited by the child process.                                |
@@ -310,22 +356,38 @@ static int BifrostClosePipes__(struct BifrostPipe__ InpPipe, struct BifrostPipe_
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-int BifrostProcInit(char *Argv[], int *StdInp, int *StdErr, int *StdOut, long long int *Pid) {
-	if (Argv == NULL || Argv[0] == NULL || Argv[0][0] == '\0' || Pid == NULL) {
+int BifrostProcInit(char *Argv[], char *Envp[], const char *Cwd, int *StdInp, int *StdErr, int *StdOut, long long int *Pid) {
+	if (Argv == NULL || Argv[0] == NULL || Argv[0][0] == '\0' || Pid == NULL || (Cwd != NULL && Cwd[0] == '\0')) {
 		return -EINVAL;
 	}
 
-	struct BifrostPipe__ InpPipe = { NULL, NULL, StdInp };
-	struct BifrostPipe__ ErrPipe = { NULL, NULL, StdErr };
-	struct BifrostPipe__ OutPipe = { NULL, NULL, StdOut };
+	// Match the behavior of the UNIX version.
+	int Error = open(Argv[0], O_RDONLY | O_MSLOP);
 
-	int Error = BifrostCreatePipes__(&InpPipe, &ErrPipe, &OutPipe);
+	if (Error < 0) {
+		return -errno;
+	}
+
+	(void)close(Error);
+
+	struct BifrostPipe__ InpPipe = { .RdEnd = NULL, .WrEnd = NULL, .File = StdInp };
+	struct BifrostPipe__ ErrPipe = { .RdEnd = NULL, .WrEnd = NULL, .File = StdErr };
+	struct BifrostPipe__ OutPipe = { .RdEnd = NULL, .WrEnd = NULL, .File = StdOut };
+
+	Error = BifrostCreatePipes__(&InpPipe, &ErrPipe, &OutPipe);
 
 	if (Error < 0) {
 		return BifrostClosePipes__(InpPipe, ErrPipe, OutPipe, Error);
 	}
 
-	PROCESS_INFORMATION ProcessInfo = { 0 }; struct BifrostHeap Heap = { 0 }; Error = BifrostArgvToString__(&Heap, Argv);
+	struct BifrostHeap Heap = { 0 };
+	struct BifrostHeap Reap = { 0 };
+
+	PROCESS_INFORMATION ProcessInfo = { 0 }; Error = BifrostArgvToString__(&Heap, Argv);
+
+	if (Error == 0 && Envp != NULL) {
+		Error = BifrostEnvpToString__(&Reap, Envp);
+	}
 
 	if (Error == 0) {
 		Error = CreateProcessA(
@@ -335,8 +397,8 @@ int BifrostProcInit(char *Argv[], int *StdInp, int *StdErr, int *StdOut, long lo
 			NULL,
 			TRUE,
 			0,
-			NULL,
-			NULL,
+			(Envp == NULL) ? NULL : (LPVOID)Reap.Ptr,
+			Cwd,
 			&(STARTUPINFO) { .cb = sizeof(STARTUPINFO), .dwFlags = STARTF_USESTDHANDLES, .hStdInput = InpPipe.RdEnd, .hStdError = ErrPipe.WrEnd, .hStdOutput = OutPipe.WrEnd },
 			&ProcessInfo
 		);
@@ -345,6 +407,7 @@ int BifrostProcInit(char *Argv[], int *StdInp, int *StdErr, int *StdOut, long lo
 	}
 
 	BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED);
+	BifrostMemFree(Reap.Ptr, Reap.Cap, 1, BIFROST_MEM_ZEROED);
 
 	if (Error < 0) {
 		return BifrostClosePipes__(InpPipe, ErrPipe, OutPipe, Error);
@@ -595,6 +658,16 @@ static int BifrostClosePipes__(struct BifrostPipe__ InpPipe, struct BifrostPipe_
 //|   The command line of the program to execute. Argv must be passed in as a non-NULL pointer to a NULL        |
 //|   terminated array of NUL terminated strings.                                                               |
 //|                                                                                                             |
+//| * Envp:                                                                                                     |
+//|   The environment of the program to execute. If Envp is passed in as NULL, the environment of the parent    |
+//|   process will be inherited by the child process. If Envp is non-NULL, it must refer to a NULL terminated   |
+//|   array of NUL terminated strings in the form 'NAME=CONTENT'.                                               |
+//|                                                                                                             |
+//| * Cwd:                                                                                                      |
+//|   The current working directory of the program to execute. If Cwd is passed in as NULL, the current         |
+//|   working directory of the parent process will be inherited by the child process. If Cwd is non-NULL,       |
+//|   it must refer to a non-empty, NUL terminated string.                                                      |
+//|                                                                                                             |
 //| * StdInp:                                                                                                   |
 //|   The standard input file descriptor of the child process. If StdInp is passed in as NULL, the standard     |
 //|   input stream of the parent process will be inherited by the child process.                                |
@@ -616,14 +689,14 @@ static int BifrostClosePipes__(struct BifrostPipe__ InpPipe, struct BifrostPipe_
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-int BifrostProcInit(char *Argv[], int *StdInp, int *StdErr, int *StdOut, long long int *Pid) {
-	if (Argv == NULL || Argv[0] == NULL || Argv[0][0] == '\0' || Pid == NULL) {
+int BifrostProcInit(char *Argv[], char *Envp[], const char *Cwd, int *StdInp, int *StdErr, int *StdOut, long long int *Pid) {
+	if (Argv == NULL || Argv[0] == NULL || Argv[0][0] == '\0' || Pid == NULL || (Cwd != NULL && Cwd[0] == '\0')) {
 		return -EINVAL;
 	}
 
-	struct BifrostPipe__ InpPipe = { -1, -1, StdInp };
-	struct BifrostPipe__ ErrPipe = { -1, -1, StdErr };
-	struct BifrostPipe__ OutPipe = { -1, -1, StdOut };
+	struct BifrostPipe__ InpPipe = { .RdEnd = -1, .WrEnd = -1, .File = StdInp };
+	struct BifrostPipe__ ErrPipe = { .RdEnd = -1, .WrEnd = -1, .File = StdErr };
+	struct BifrostPipe__ OutPipe = { .RdEnd = -1, .WrEnd = -1, .File = StdOut };
 
 	int Error = BifrostCreatePipes__(&InpPipe, &ErrPipe, &OutPipe);
 
@@ -638,24 +711,28 @@ int BifrostProcInit(char *Argv[], int *StdInp, int *StdErr, int *StdOut, long lo
 		case 0:
 			Error = BifrostDuplicatePipes__(&InpPipe, &ErrPipe, &OutPipe);
 
+			if (Cwd != NULL) {
+				Error = (chdir(Cwd) < 0) ? -errno : 0;
+			}
+
 			if (Error == 0) {
 				extern char **environ;
-				Error = (execve(Argv[0], Argv, environ) < 0) ? -errno : 0;
+				Error = (execve(Argv[0], Argv, (Envp == NULL) ? environ : Envp) < 0) ? -errno : 0;
 			}
 
 			_exit(Error);
 
 		default:
 			if (StdInp != NULL) {
-				(void)close(InpPipe.RdEnd), *StdInp = InpPipe.WrEnd;
+				(void)close(InpPipe.RdEnd), InpPipe.RdEnd = -1, *StdInp = InpPipe.WrEnd;
 			}
 
 			if (StdErr != NULL) {
-				(void)close(ErrPipe.WrEnd), *StdErr = ErrPipe.RdEnd;
+				(void)close(ErrPipe.WrEnd), ErrPipe.WrEnd = -1, *StdErr = ErrPipe.RdEnd;
 			}
 
 			if (StdOut != NULL) {
-				(void)close(OutPipe.WrEnd), *StdOut = OutPipe.RdEnd;
+				(void)close(OutPipe.WrEnd), OutPipe.WrEnd = -1, *StdOut = OutPipe.RdEnd;
 			}
 
 			return 0;

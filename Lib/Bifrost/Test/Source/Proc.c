@@ -33,12 +33,38 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 #if defined(_WIN32)
-
 	//+=====================================================================================================+
-	//| where Does\Not\Exist.                                                                               |
+	//| where.exe Does\Not\Exist.                                                                           |
 	//+=====================================================================================================+
 	{
-		char *Argv[] = { "where", "Does\\Not\\Exist", NULL };
+		char *Argv[] = { "where.exe", "Does\\Not\\Exist", NULL };
+
+		long long int Pid = 0;
+		int Error = BifrostProcInit(Argv, NULL, NULL, NULL, NULL, NULL, &Pid);
+
+		if (Error != -ENOENT) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
+				"[-] TEST FAILED: '%s'\n"
+				"\t+=======================================================================================================+\n"
+				"\t| Expected Result.                                                                                      |\n"
+				"\t+=======================================================================================================+\n"
+				"\tErrNum: '%03d', Description: '%s'\n"
+				"\t+=======================================================================================================+\n"
+				"\t| Actual Result.                                                                                        |\n"
+				"\t+=======================================================================================================+\n"
+				"\tErrNum: '%03d', Description: '%s'\n", Argv[0], ENOENT, strerror(ENOENT), -Error, strerror(-Error)
+			);
+			abort();
+		}
+
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "[+] TEST PASSED: '%s'\n", Argv[0]);
+	}
+
+	//+=====================================================================================================+
+	//| where.exe Does\Not\Exist.                                                                           |
+	//+=====================================================================================================+
+	{
+		char *Argv[] = { "C:\\windows\\system32\\where.exe", "Does\\Not\\Exist", NULL };
 
 		long long int Pid = 0;
 
@@ -46,7 +72,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		int StdErr = -1;
 		int StdOut = -1;
 
-		int Error = BifrostProcInit(Argv, &StdInp, &StdErr, &StdOut, &Pid);
+		int Error = BifrostProcInit(Argv, NULL, NULL, &StdInp, &StdErr, &StdOut, &Pid);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
@@ -95,11 +121,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	}
 
 	//+=====================================================================================================+
-	//| where cmd.exe.                                                                                      |
+	//| where.exe cmd.exe.                                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { "where", "cmd.exe", NULL },
+		(char *[]) { "C:\\windows\\system32\\where.exe", "cmd.exe", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"C:\\windows\\system32\\cmd.exe" TAIL,
@@ -107,11 +135,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| where Does\Not\Exist.                                                                               |
+	//| where.exe Does\Not\Exist.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { "where", "Does\\Not\\Exist", NULL },
+		(char *[]) { "C:\\windows\\system32\\where.exe", "Does\\Not\\Exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"File not found" TAIL,
 		"",
@@ -119,15 +149,59 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| where .                                                                                             |
+	//| where.exe .                                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { "where", "", NULL },
+		(char *[]) { "C:\\windows\\system32\\where.exe", "", NULL },
+		NULL,
+		NULL,
 		"",
 		"File not found" TAIL,
 		"",
 		1
+	);
+
+	//+=====================================================================================================+
+	//| where.exe cmd.exe.                                                                                  |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { "C:\\windows\\system32\\where.exe", "cmd.exe", NULL },
+		(char *[]) { "PATH=C:\\windows\\system32", "HOME=C:\\user", NULL },
+		NULL,
+		"",
+		"",
+		"C:\\windows\\system32\\cmd.exe" TAIL,
+		0
+	);
+
+	//+=====================================================================================================+
+	//| where.exe cmd.exe.                                                                                  |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { "C:\\windows\\system32\\where.exe", "cmd.exe", NULL },
+		(char *[]) { "PATH=", NULL },
+		NULL,
+		"",
+		"File not found" TAIL,
+		"",
+		1
+	);
+
+	//+=====================================================================================================+
+	//| where.exe cmd.exe.                                                                                  |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { "C:\\windows\\system32\\where.exe", "cmd.exe", NULL },
+		(char *[]) { "PATH=", NULL },
+		"C:\\windows\\system32",
+		"",
+		"",
+		"C:\\windows\\system32\\cmd.exe" TAIL,
+		0
 	);
 
 //+=============================================================================================================+
@@ -147,7 +221,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		int StdErr = -1;
 		int StdOut = -1;
 
-		int Error = BifrostProcInit(Argv, &StdInp, &StdErr, &StdOut, &Pid);
+		int Error = BifrostProcInit(Argv, NULL, NULL, &StdInp, &StdErr, &StdOut, &Pid);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
@@ -201,6 +275,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { "/bin/ls", "/bin/cat", NULL },
+		(char *[]) { NULL },
+		NULL,
 		"",
 		"",
 		"/bin/cat\n",
@@ -213,6 +289,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { "/bin/rm", "-i", "/bin/rm", NULL },
+		NULL,
+		NULL,
 		"n" TAIL,
 		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
 		"",
@@ -225,6 +303,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { "/bin/rm", "-i", "/bin/rm", NULL },
+		NULL,
+		NULL,
 		"" TAIL,
 		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
 		"",
@@ -237,6 +317,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { "/bin/rm", "-i", "/bin/rm", NULL },
+		NULL,
+		NULL,
 		"y" TAIL,
 		"/bin/rm: remove write-protected regular file '/bin/rm'? /bin/rm: cannot remove '/bin/rm': Permission denied\n",
 		"",
@@ -249,6 +331,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { "/bin/rm", "/does/not/exist", NULL },
+		NULL,
+		NULL,
 		"",
 		"/bin/rm: cannot remove '/does/not/exist': No such file or directory\n",
 		"",
@@ -261,6 +345,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { "/bin/rm", "-i\xFF", NULL },
+		(char *[]) { NULL },
+		NULL,
 		"n" TAIL,
 		"/bin/rm: invalid option -- '\xFF'\n" "Try '/bin/rm --help' for more information.\n",
 		"",
@@ -273,10 +359,69 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { "/bin/cat", "/root/.bashrc", NULL },
+		NULL,
+		NULL,
 		"",
 		"/bin/cat: /root/.bashrc: Permission denied\n",
 		"",
 		1
+	);
+
+	//+=====================================================================================================+
+	//| env.                                                                                                |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { "/bin/env", NULL },
+		(char *[]) { NULL },
+		NULL,
+		"",
+		"",
+		"",
+		0
+	);
+
+	//+=====================================================================================================+
+	//| env.                                                                                                |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { "/bin/env", NULL },
+		(char *[]) { "HOME=/home/user", "PATH=/bin:/usr/bin:/sbin", NULL },
+		NULL,
+		"",
+		"",
+		"HOME=/home/user" TAIL
+		"PATH=/bin:/usr/bin:/sbin" TAIL,
+		0
+	);
+
+	//+=====================================================================================================+
+	//| ls Proc.c.                                                                                          |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { "/bin/ls", "Proc.c", NULL },
+		(char *[]) { NULL },
+		"Source",
+		"",
+		"",
+		"Proc.c" TAIL,
+		0
+	);
+
+	//+=====================================================================================================+
+	//| ls Proc.c.                                                                                          |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { "/bin/ls", "rm", NULL },
+		(char *[]) { NULL },
+		"/bin",
+		"",
+		"",
+		"rm" TAIL,
+		0
 	);
 
 //+=============================================================================================================+
