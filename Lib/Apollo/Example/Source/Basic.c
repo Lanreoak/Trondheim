@@ -32,7 +32,7 @@ int main(int Argc, char *Argv[]) {
 	//+=====================================================================================================+
 	//| * Either LngOpt or ShtOpt can be empty for options that do not have corresponding long option or    |
 	//|   short option respectively, but both cannot be empty and neither can be NULL.                      |
-	//| * HasArg can only be either of APOLLO_ARG_NOOPTARG, APOLLO_ARG_REQUIRED or APOLLO_ARG_OPTIONAL.     |
+	//| * HasArg can only be either of the APOLLO_ARG_* constants.                                          |
 	//+=====================================================================================================+
 	struct ApolloOpt OptList[] = {
 		{
@@ -283,8 +283,8 @@ int main(int Argc, char *Argv[]) {
 			return 2;
 
 		//+=============================================================================================+
-		//| An unregistered short option was detected. This will print the UTF-8 replacement char, if   |
-		//| the short option is not valid UTF-8.                                                        |
+		//| An unregistered short option was detected. This will print the UTF-8 replacement char,      |
+		//| if the short option is not valid UTF-8.                                                     |
 		//+=============================================================================================+
 		case APOLLO_EXIT_INVSHTOPT:
 			(void)fprintf(stderr, "%s: Invalid option -- '%s'\n", Program, &OptRes.Option[1]);
@@ -298,7 +298,7 @@ int main(int Argc, char *Argv[]) {
 			return 2;
 
 		//+=============================================================================================+
-		//| A APOLLO_ARG_NOOPTARG option was provided an argument.                                      |
+		//| An APOLLO_ARG_NOOPTARG option was provided an argument.                                     |
 		//+=============================================================================================+
 		case APOLLO_EXIT_INVOPTARG:
 			(void)fprintf(stderr, "%s: '%s' does not accept any arguments but '%s' was supplied\n", Program, OptRes.Option, OptRes.OptArg);

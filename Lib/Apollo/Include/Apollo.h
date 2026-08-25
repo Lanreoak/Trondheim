@@ -23,7 +23,7 @@
 //+=============================================================================================================+
 //| Release information. YYYYMMDD.                                                                              |
 //+=============================================================================================================+
-#define APOLLO_VERSION (20260805L)
+#define APOLLO_VERSION (20260825L)
 
 //+=============================================================================================================+
 //| NULL.                                                                                                       |
@@ -240,7 +240,8 @@ struct ApolloOptRes {
 //|   zero initialized ApolloArgRes structure.                                                                  |
 //|                                                                                                             |
 //| * OptArg:                                                                                                   |
-//|   The string to parse. Ptr must be passed in as a non-NULL pointer to a modifiable, NUL terminated string.  |
+//|   The string containing the suboptions to parse. Ptr must be passed in as a non-NULL pointer to a           |
+//|   modifiable, NUL terminated string.                                                                        |
 //|                                                                                                             |
 //| * ArgList:                                                                                                  |
 //|   The array containing registered suboptions. ArgList must be passed in as a non-NULL pointer.              |
@@ -269,8 +270,8 @@ int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg A
 //|   pointer to a zero initialized ApolloOptRes structure.                                                     |
 //|                                                                                                             |
 //| * Argv:                                                                                                     |
-//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer.   |
-//|   Argv must contain modifiable, NUL terminated strings.                                                     |
+//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
+//|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
 //| * Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |

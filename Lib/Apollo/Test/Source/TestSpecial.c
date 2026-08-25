@@ -41,6 +41,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "Commit", "--help", NULL },
+		NULL,
+		NULL,
 		"",
 		"Commit: Missing arguments" TAIL,
 		"Commit: Option: '--help' Argument: ''" TAIL,
@@ -53,6 +55,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "Commit", "--/help", NULL },
+		NULL,
+		NULL,
 		"",
 		"Commit: Missing options" TAIL,
 		"",
@@ -65,6 +69,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Unrecognized option '--/'" TAIL,
 		"",
@@ -77,6 +83,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-/", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Invalid option -- '/'" TAIL,
 		"",
@@ -89,6 +97,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Missing arguments" TAIL,
 		"",
@@ -101,6 +111,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "Commit", "--", NULL },
+		NULL,
+		NULL,
 		"",
 		"Commit: Missing options" TAIL,
 		"",
@@ -113,6 +125,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--never-matched", "ersta", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Unrecognized option '--never-matched'" TAIL,
 		"",
@@ -125,6 +139,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n=ersta", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Invalid option -- 'n'" TAIL,
 		"",
@@ -137,6 +153,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--never-matched", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Unrecognized option '--never-matched'" TAIL,
 		"",
@@ -149,6 +167,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-n", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Invalid option -- 'n'" TAIL,
 		"",
@@ -161,6 +181,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/never-matched", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Unrecognized option '--/never-matched'" TAIL,
 		"",
@@ -173,6 +195,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-/n", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Invalid option -- 'n'" TAIL,
 		"",
@@ -185,6 +209,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--tower=sd", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Unrecognized option '--tower'" TAIL,
 		"",
@@ -197,6 +223,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--heling=s", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Unrecognized option '--heling'" TAIL,
 		"",
@@ -263,7 +291,16 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		};
 
 		for (size_t Index = 0; Index < sizeof(Args) / sizeof(Args[0]); Index += 1) {
-			BifrostTestBin(Heap, Args[Index].Inp, "", Args[Index].Out, "", 2);
+			BifrostTestBin(
+				Heap,
+				Args[Index].Inp,
+				NULL,
+				NULL,
+				"",
+				Args[Index].Out,
+				"",
+				2
+			);
 		}
 	}
 
@@ -274,6 +311,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-y=-23", "--help", "--testing=1212", "-kdp23", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Missing arguments" TAIL,
 		"Special: Option: '--help' Argument: ''" TAIL
@@ -297,6 +336,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--/help", "-/kppow", "-/p12", "-p", "1445", "-/p=56675", "-y=-23", "--/help", "--testing=1212", "-/kdp23", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Missing arguments" TAIL,
 		"Special: Option: '-p' Argument: '1445'" TAIL
@@ -311,6 +352,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", "--■", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: '--■' is not a built in program" TAIL,
 		"",
@@ -323,6 +366,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", "--", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: '--' is not a built in program" TAIL,
 		"",
@@ -335,6 +380,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", "-", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: '-' is not a built in program" TAIL,
 		"",
@@ -347,6 +394,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "-", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: '-' is not a built in program" TAIL,
 		"",
@@ -359,6 +408,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "Commit", "--help", NULL },
+		NULL,
+		NULL,
 		"",
 		"Commit: Missing arguments" TAIL,
 		"Commit: Option: '--help' Argument: ''" TAIL,
@@ -371,6 +422,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", "Commit", "--help", NULL },
+		NULL,
+		NULL,
 		"",
 		"Commit: Missing arguments" TAIL,
 		"Commit: Option: '--help' Argument: ''" TAIL,
@@ -383,6 +436,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", "Commit", NULL },
+		NULL,
+		NULL,
 		"",
 		"Commit: Missing options" TAIL,
 		"Special: Option: '--help' Argument: ''" TAIL,
@@ -395,6 +450,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", "--", "Commit", NULL },
+		NULL,
+		NULL,
 		"",
 		"Commit: Missing options" TAIL,
 		"Special: Option: '--help' Argument: ''" TAIL,
@@ -407,6 +464,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", "Commit", "--something", NULL },
+		NULL,
+		NULL,
 		"",
 		"Commit: Missing arguments" TAIL,
 		"Special: Option: '--help' Argument: ''" TAIL
@@ -420,6 +479,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--help", "--", "Commit", "--something", NULL },
+		NULL,
+		NULL,
 		"",
 		"Commit: Missing arguments" TAIL,
 		"Special: Option: '--help' Argument: ''" TAIL
@@ -433,6 +494,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", "--help", "--", "Commit", "--something", NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: '--help' is not a built in program" TAIL,
 		"",
@@ -445,6 +508,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", "Commit", "--", "--help", "--something", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"Commit: Argument [0]: '--help'" TAIL
@@ -458,6 +523,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", "Commit", "-sh", "--", "--help", "--something", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"Commit: Option: '-s' Argument: ''" TAIL
@@ -473,6 +540,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, NULL },
+		NULL,
+		NULL,
 		"",
 		"Special: Missing arguments" TAIL,
 		"",
@@ -485,6 +554,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "Commit", "sd", "-", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"Commit: Argument [0]: 'sd'" TAIL
@@ -498,6 +569,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	BifrostTestBin(
 		Heap,
 		(char *[]) { BIN, "--", "Commit", "sd", "-", NULL },
+		NULL,
+		NULL,
 		"",
 		"",
 		"Commit: Argument [0]: 'sd'" TAIL

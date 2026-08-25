@@ -229,17 +229,14 @@ SetReplacementChar:
 //|                                                                                                             |
 //| * Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
-//|                                                                                                             |
-//| * OptInd:                                                                                                   |
-//|   The index of Argv currently being parsed.                                                                 |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return 0 on success, and on errors, this function will return -1.                        |
 //+=============================================================================================================+
-static int ValidateArgv__(char *Argv[], int Argc, int OptInd) {
-	for (/* (x _ x ) */; OptInd < Argc; OptInd += 1) {
-		if (Argv[OptInd] == NULL__) {
+static inline int ApolloValidateArgv__(char *Argv[], size_t__ Argc) {
+	for (/* (x _ x ) */; Argc > 0; Argc -= 1) {
+		if (Argv[Argc - 1] == NULL__) {
 			return -1;
 		}
 	}
@@ -470,7 +467,8 @@ static int ApolloShortOption__(struct ApolloOptRes *OptRes, struct ApolloOpt Opt
 //|   zero initialized ApolloArgRes structure.                                                                  |
 //|                                                                                                             |
 //| * OptArg:                                                                                                   |
-//|   The string to parse. Ptr must be passed in as a non-NULL pointer to a modifiable, NUL terminated string.  |
+//|   The string containing the suboptions to parse. Ptr must be passed in as a non-NULL pointer to a           |
+//|   modifiable, NUL terminated string.                                                                        |
 //|                                                                                                             |
 //| * ArgList:                                                                                                  |
 //|   The array containing registered suboptions. ArgList must be passed in as a non-NULL pointer.              |
@@ -484,7 +482,7 @@ static int ApolloShortOption__(struct ApolloOptRes *OptRes, struct ApolloOpt Opt
 //| function will return the APOLLO_EXIT_* constant that corresponds to the detected state.                     |
 //+=============================================================================================================+
 int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg ArgList[], size_t__ ListLen) {
-	// NOTE: This is intentional. Your program should SEGFAULT if ArgRes is NULL.
+	// NOTE: This is intentional. Your program SHOULD segfault if ArgRes is NULL.
 	if (ArgRes->SubInd__ == 0 && ArgRes->SubLen__ == 0) {
 		if (OptArg == NULL__ || (ArgRes->SubLen__ = ApolloStrLen__(OptArg)) == 0 || ListLen == 0 || ArgList == NULL__) {
 			return APOLLO_EXIT_VIOLATION;
@@ -524,8 +522,8 @@ int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg A
 //|   pointer to a zero initialized ApolloOptRes structure.                                                     |
 //|                                                                                                             |
 //| * Argv:                                                                                                     |
-//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer.   |
-//|   Argv must contain modifiable, NUL terminated strings.                                                     |
+//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
+//|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
 //| * Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
@@ -546,122 +544,105 @@ int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg A
 //| function will return the APOLLO_EXIT_* constant that corresponds to the detected state.                     |
 //+=============================================================================================================+
 int ApolloParseOpt(struct ApolloOptRes *OptRes, char *Argv[], int Argc, struct ApolloOpt OptList[], size_t__ ListLen, int Flag) {
-	// NOTE: This is intentional. Your program should SEGFAULT if OptRes is NULL.
+	// NOTE: This is intentional. Your program SHOULD segfault if OptRes is NULL.
 	if (OptRes->OptInd__ == 0) {
-		if (Argc <= 0 || Argv == NULL__ || ListLen == 0 || OptList == NULL__) {
+		if (Argc <= 0 || Argv == NULL__ || ListLen == 0 || OptList == NULL__ || ApolloValidateArgv__(Argv, (size_t__)Argc) == -1) {
 			return APOLLO_EXIT_VIOLATION;
 		}
 
 		OptRes->OptInd__ = 1;
 	}
 
-	for (char *CurOpt = NULL__; /* ( x _ x ) */; /* ( x _ x) */) {
-		if (OptRes->OptInd__ == Argc) {
-			return OptRes->PosArg = Argv, APOLLO_EXIT_NOFAILURE;
-		}
+	char *CurOpt = NULL__; ptrdiff_t__ Error = 0;
 
-		OptRes->Option = CurOpt = Argv[OptRes->OptInd__];
+RestartParser:
+	if (OptRes->OptInd__ == Argc) {
+		return OptRes->PosArg = Argv, APOLLO_EXIT_NOFAILURE;
+	}
 
-		if (OptRes->Option == NULL__) {
-			return APOLLO_EXIT_VIOLATION;
-		}
+	OptRes->Option = CurOpt = Argv[OptRes->OptInd__];
 
-		// A previously detected short option is still being parsed. Avoid unnecessary checks.
-		if (OptRes->ShtLen__ != 0) {
-			goto ResumeParsing;
-		}
+	// A previously detected short option is still being parsed.
+	if (OptRes->ShtLen__ != 0) {
+		goto ResumeParsing;
+	}
 
+	if ((Flag & APOLLO_PARSE_SUBCOMMAND) == APOLLO_PARSE_SUBCOMMAND) {
 		if (CurOpt[0] != '-' || CurOpt[1] == '\0') {
-			if ((Flag & APOLLO_PARSE_SUBCOMMAND) == APOLLO_PARSE_SUBCOMMAND) {
-				if (ValidateArgv__(Argv, Argc, OptRes->OptInd__) == -1) {
-					return APOLLO_EXIT_VIOLATION;
-				}
-
-				OptRes->PosArg = &Argv[OptRes->OptInd__], OptRes->PosLen = (unsigned int)(Argc - OptRes->OptInd__);
-				return APOLLO_EXIT_NOFAILURE;
-			}
-
-			Argv[OptRes->OptInd__] = Argv[OptRes->PosLen], Argv[OptRes->PosLen] = CurOpt, OptRes->OptInd__ += 1, OptRes->PosLen += 1;
-			continue;
+			OptRes->PosArg = &Argv[OptRes->OptInd__], OptRes->PosLen = (unsigned int)(Argc - OptRes->OptInd__);
+			return APOLLO_EXIT_NOFAILURE;
 		}
 
 		if (CurOpt[1] == '-' && CurOpt[2] == '\0') {
 			OptRes->OptInd__ += 1;
-
-			if ((Flag & APOLLO_PARSE_SUBCOMMAND) == APOLLO_PARSE_SUBCOMMAND) {
-				if (ValidateArgv__(Argv, Argc, OptRes->OptInd__) == -1) {
-					return APOLLO_EXIT_VIOLATION;
-				}
-
-				OptRes->PosArg = &Argv[OptRes->OptInd__], OptRes->PosLen = (unsigned int)(Argc - OptRes->OptInd__);
-				return APOLLO_EXIT_NOFAILURE;
-			}
-
-			for (CurOpt = Argv[OptRes->OptInd__]; OptRes->OptInd__ < Argc; CurOpt = Argv[OptRes->OptInd__]) {
-				if (CurOpt == NULL__) {
-					return APOLLO_EXIT_VIOLATION;
-				}
-
-				Argv[OptRes->OptInd__] = Argv[OptRes->PosLen], Argv[OptRes->PosLen] = CurOpt, OptRes->OptInd__ += 1, OptRes->PosLen += 1;
-			}
-
-			return OptRes->PosArg = Argv, APOLLO_EXIT_NOFAILURE;
+			OptRes->PosArg = &Argv[OptRes->OptInd__], OptRes->PosLen = (unsigned int)(Argc - OptRes->OptInd__);
+			return APOLLO_EXIT_NOFAILURE;
 		}
-
-		if (ApolloTrimStart__(CurOpt, '-')[0] == '\0') {
-			return APOLLO_EXIT_INVLNGOPT;
-		}
-
-		if (CurOpt[1] == '-') {
-			ptrdiff_t__ EqlInd = ApolloGetPosition__(CurOpt, '=');
-
-			if (EqlInd != -1) {
-				CurOpt[(size_t__)EqlInd] = '\0', OptRes->OptArg = &CurOpt[(size_t__)EqlInd + 1];
-				EqlInd = ApolloLongOptArg__(OptRes, OptList, ListLen);
-			}
-			else {
-				OptRes->OptArg = (OptRes->OptInd__ + 1 < Argc) ? Argv[OptRes->OptInd__ + 1] : OptRes->Buffer__;
-
-				if (OptRes->OptArg == NULL__) {
-					return APOLLO_EXIT_VIOLATION;
-				}
-
-				EqlInd = ApolloLongOption__(OptRes, OptList, ListLen);
-			}
-
-			OptRes->OptInd__ += 1;
-
-			if (EqlInd == 0 && CurOpt[2] == '/') {
-				OptRes->OptLen -= 1;
-				continue;
-			}
-
-			return (int)EqlInd;
-		}
-
-		if (OptRes->ShtLen__ == 0) {
-			OptRes->ShtLen__ = ApolloStrLen__(CurOpt);
-			OptRes->ShtInd__ = (CurOpt[1] == '/' && OptRes->ShtLen__ != 2) ? 2 : 1;
-		}
-
-	ResumeParsing:
-		if (OptRes->ShtInd__ == OptRes->ShtLen__) {
-			OptRes->ShtLen__ = 0, OptRes->OptInd__ += 1;
-			continue;
-		}
-
-		OptRes->OptArg = (OptRes->OptInd__ + 1 < Argc) ? Argv[OptRes->OptInd__ + 1] : OptRes->Buffer__;
-
-		if (OptRes->OptArg == NULL__) {
-			return APOLLO_EXIT_VIOLATION;
-		}
-
-		int Error = ApolloShortOption__(OptRes, OptList, ListLen);
-
-		if (Error != 0 || CurOpt[1] != '/') {
-			return Error;
-		}
-
-		OptRes->OptLen -= 1;
 	}
+
+	if (CurOpt[0] != '-' || CurOpt[1] == '\0') {
+		Argv[OptRes->OptInd__] = Argv[OptRes->PosLen], Argv[OptRes->PosLen] = CurOpt, OptRes->OptInd__ += 1, OptRes->PosLen += 1;
+		goto RestartParser;
+	}
+
+	if (CurOpt[1] == '-' && CurOpt[2] == '\0') {
+		OptRes->OptInd__ += 1;
+
+		for (CurOpt = Argv[OptRes->OptInd__]; OptRes->OptInd__ < Argc; CurOpt = Argv[OptRes->OptInd__]) {
+			if (CurOpt == NULL__) {
+				return APOLLO_EXIT_VIOLATION;
+			}
+
+			Argv[OptRes->OptInd__] = Argv[OptRes->PosLen], Argv[OptRes->PosLen] = CurOpt, OptRes->OptInd__ += 1, OptRes->PosLen += 1;
+		}
+
+		return OptRes->PosArg = Argv, APOLLO_EXIT_NOFAILURE;
+	}
+
+	if (ApolloTrimStart__(CurOpt, '-')[0] == '\0') {
+		return APOLLO_EXIT_INVLNGOPT;
+	}
+
+	if (CurOpt[1] == '-') {
+		Error = ApolloGetPosition__(CurOpt, '=');
+
+		if (Error != -1) {
+			OptRes->OptArg = &CurOpt[(size_t__)Error + 1], CurOpt[(size_t__)Error] = '\0';
+			Error = ApolloLongOptArg__(OptRes, OptList, ListLen);
+		}
+		else {
+			OptRes->OptArg = (OptRes->OptInd__ + 1 < Argc) ? Argv[OptRes->OptInd__ + 1] : OptRes->Buffer__;
+			Error = ApolloLongOption__(OptRes, OptList, ListLen);
+		}
+
+		OptRes->OptInd__ += 1;
+
+		if (Error == 0 && CurOpt[2] == '/') {
+			OptRes->OptLen -= 1;
+			goto RestartParser;
+		}
+
+		return (int)Error;
+	}
+
+	if (OptRes->ShtLen__ == 0) {
+		OptRes->ShtLen__ = ApolloStrLen__(CurOpt);
+		OptRes->ShtInd__ = (CurOpt[1] == '/' && OptRes->ShtLen__ != 2) ? 2 : 1;
+	}
+
+ResumeParsing:
+	if (OptRes->ShtInd__ == OptRes->ShtLen__) {
+		OptRes->ShtLen__ = 0, OptRes->OptInd__ += 1;
+		goto RestartParser;
+	}
+
+	OptRes->OptArg = (OptRes->OptInd__ + 1 < Argc) ? Argv[OptRes->OptInd__ + 1] : OptRes->Buffer__;
+	Error = ApolloShortOption__(OptRes, OptList, ListLen);
+
+	if (Error == 0 && CurOpt[1] == '/') {
+		OptRes->OptLen -= 1;
+		goto RestartParser;
+	}
+
+	return (int)Error;
 }
