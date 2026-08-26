@@ -31,22 +31,33 @@
 //| Usage information.                                                                                          |
 //+=============================================================================================================+
 static const char RunHelp[] = {
-	RUN " - Run the provided program as a child process.\n\n"
+	RUN " - Run the specified PROGRAM as a child process.\n\n"
 	"Usage:\n"
 	"     " RUN " [OPTION...] PROGRAM [ARGUMENT...]\n\n"
 	"Options:\n"
+	"    -d, --cwd <DIRECTORY>\n"
+	"          The current working DIRECTORY of the PROGRAM to execute. If this option is not\n"
+	"          specified, the current working directory of this program will be inherited.\n\n"
+	"    -e, --env <VARIABLE>\n"
+	"          The environment VARIABLEs of the PROGRAM to execute. Only one environment VARIABLE\n"
+	"          can be specified per option, i.e., --env HOME=/home/user --env PATH=/usr/bin...\n"
+	"          If this option is not specified, the environment variables of this program will\n"
+	"          be inherited.\n\n"
+	"    -f, --from-path\n"
+	"          Search for the specified PROGRAM using the PATH environment variable. If this\n"
+	"          option is not specified, the absolute filepath of the PROGRAM to execute must\n"
+	"          be specified.\n\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
 	"    -n, --no-output <STREAM>\n"
 	"          Discard any data collected from the specified STREAM of the executed PROGRAM.\n"
-	"          Where STREAM is a comma seperated list of standard streams;\n"
+	"          Where STREAM is a comma separated list of standard streams;\n"
 	"          all    -- Discard the data collected from the error and output streams.\n"
 	"          stderr -- Discard the data collected from the error stream.\n"
 	"          stdout -- Discard the data collected from the output stream.\n\n"
-	"    -s, --stdin <ARG>\n"
-	"          The ARGuments to pass to the standard input stream of the executed PROGRAM.\n"
-	"          If this option is not specified, PROGRAM will inherit the standard input of\n"
-	"          this program instead.\n\n"
+	"    -s, --stdin <ARGUMENT>\n"
+	"          The ARGUMENTs to pass to the standard input of the PROGRAM to execute. If this\n"
+	"          option is not specified, the standard input of this program will be inherited.\n\n"
 	"    -V, --version\n"
 	"          Display the version and license information of this program and exit.\n\n"
 	"    -v, --verbose\n"
@@ -68,13 +79,43 @@ static const char RunInfo[] = {
 };
 
 //+=============================================================================================================+
+//| Dynamic array of environment variables.                                                                     |
+//+=============================================================================================================+
+struct RunEnv {
+	//+=====================================================================================================+
+	//| The array.                                                                                          |
+	//+=====================================================================================================+
+	char **Ptr;
+
+	//+=====================================================================================================+
+	//| The amount of environment variables in Ptr.                                                         |
+	//+=====================================================================================================+
+	size_t Len;
+
+	//+=====================================================================================================+
+	//| The amount of memory allocated to Ptr.                                                              |
+	//+=====================================================================================================+
+	size_t Cap;
+};
+
+//+=============================================================================================================+
 //| User options.                                                                                               |
 //+=============================================================================================================+
 struct RunOpt {
 	//+=====================================================================================================+
+	//| '--cwd' / '-d'.                                                                                     |
+	//+=====================================================================================================+
+	struct { const char *Opt; const char *Arg; } Cwd;
+
+	//+=====================================================================================================+
 	//| '--stdin' / '-s'.                                                                                   |
 	//+=====================================================================================================+
 	struct { const char *Opt; const char *Arg; } Stdin;
+
+	//+=====================================================================================================+
+	//| '--from-path' / '-f'.                                                                               |
+	//+=====================================================================================================+
+	unsigned short int FromPath;
 
 	//+=====================================================================================================+
 	//| '--help' / '-h'.                                                                                    |
@@ -89,12 +130,12 @@ struct RunOpt {
 	//+=====================================================================================================+
 	//| '--no-output' / '-n'.                                                                               |
 	//+=====================================================================================================+
-	unsigned short int NoOutput;
+	unsigned char NoOutput;
 
 	//+=====================================================================================================+
 	//| '--verbose' / '-v'.                                                                                 |
 	//+=====================================================================================================+
-	unsigned short int Verbose;
+	unsigned char Verbose;
 };
 
 //+=============================================================================================================+

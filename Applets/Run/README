@@ -35,26 +35,40 @@ Then build Trondheim.
 | USAGE GUIDE |
 +=============+
 
-Run - Run the provided program as a child process.
+Run - Run the specified PROGRAM as a child process.
 
 Usage:
      Run [OPTION...] PROGRAM [ARGUMENT...]
 
 Options:
+    -d, --cwd <DIRECTORY>
+          The current working DIRECTORY of the PROGRAM to execute. If this option is not
+          specified, the current working directory of this program will be inherited.
+
+    -e, --env <VARIABLE>
+          The environment VARIABLEs of the PROGRAM to execute. Only one environment VARIABLE
+          can be specified per option, i.e., --env HOME=/home/user --env PATH=/usr/bin...
+          If this option is not specified, the environment variables of this program will
+          be inherited.
+
+    -f, --from-path
+          Search for the specified PROGRAM using the PATH environment variable. If this
+          option is not specified, the absolute filepath of the PROGRAM to execute must
+          be specified.
+
     -h, --help
           Display this help message and exit.
 
     -n, --no-output <STREAM>
           Discard any data collected from the specified STREAM of the executed PROGRAM.
-          Where STREAM is a comma seperated list of standard streams;
+          Where STREAM is a comma separated list of standard streams;
           all    -- Discard the data collected from the error and output streams.
           stderr -- Discard the data collected from the error stream.
           stdout -- Discard the data collected from the output stream.
 
-    -s, --stdin <ARG>
-          The ARGuments to pass to the standard input stream of the executed PROGRAM.
-          If this option is not specified, PROGRAM will inherit the standard input of
-          this program instead.
+    -s, --stdin <ARGUMENT>
+          The ARGUMENTs to pass to the standard input of the PROGRAM to execute. If this
+          option is not specified, the standard input of this program will be inherited.
 
     -V, --version
           Display the version and license information of this program and exit.

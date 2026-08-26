@@ -17,6 +17,9 @@
 
 _Run() {
 	local OPTS="
+		--cwd
+		--env
+		--from-path
 		--help
 		--no-output
 		--stdin

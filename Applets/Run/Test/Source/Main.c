@@ -148,15 +148,15 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Run -esd.                                                                                           |
+	//| Run -2sd.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		Heap,
-		(char *[]) { BIN, "-esd", NULL },
+		(char *[]) { BIN, "-2sd", NULL },
 		NULL,
 		NULL,
 		"",
-		"Run: Invalid option -- 'e'." TAIL,
+		"Run: Invalid option -- '2'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -430,6 +430,34 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
+	//| Run --from-path where.exe cmd.exe.                                                                  |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--from-path", "where.exe", "cmd.exe", NULL },
+		NULL,
+		NULL,
+		"",
+		"",
+		"C:\\windows\\system32\\cmd.exe" TAIL,
+		0
+	);
+
+	//+=====================================================================================================+
+	//| Run where.exe cmd.exe.                                                                              |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "where.exe", "cmd.exe", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Failed to spawn child process 'where.exe': No such file or directory." TAIL,
+		"",
+		1
+	);
+
+	//+=====================================================================================================+
 	//| Run where.exe cmd.exe.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
@@ -512,6 +540,48 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		"File not found" TAIL,
 		"",
 		1
+	);
+
+	//+=====================================================================================================+
+	//| Run --cwd C:\windows\system32 where.exe cmd.exe.                                                    |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--cwd", "C:\\windows\\system32", "where.exe", "cmd.exe", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Failed to spawn child process 'where.exe': No such file or directory." TAIL,
+		"",
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Run --env PATH= --from-path where.exe cmd.exe.                                                      |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--env", "PATH=", "--from-path", "where.exe", "cmd.exe", NULL },
+		NULL,
+		NULL,
+		"",
+		"File not found" TAIL,
+		"",
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Run --env PATH=C:\\windows\\system32 --from-path where.exe cmd.exe.                                                      |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--env", "PATH=C:\\windows\\system32", "--from-path", "where.exe", "cmd.exe", NULL },
+		NULL,
+		NULL,
+		"",
+		"",
+		"C:\\windows\\system32\\cmd.exe" TAIL,
+		0
 	);
 
 //+=============================================================================================================+
@@ -601,6 +671,34 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		"",
 		RunInfo,
 		TRONDHEIM_EXIT_SUCCESS
+	);
+
+	//+=====================================================================================================+
+	//| Run --from-path ls.                                                                                 |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--from-path", "ls", "𘚟", NULL },
+		(char *[]) { "PATH=/usr/bin", "LANG=en_US.UTF-8", NULL },
+		NULL,
+		"",
+		"/usr/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
+		"",
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Run --from-path ls.                                                                                 |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "-f", "ls", "𘚟", NULL },
+		(char *[]) { "PATH=/usr/bin", "LANG=en_US.UTF-8", NULL },
+		NULL,
+		"",
+		"/usr/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
+		"",
+		1
 	);
 
 	//+=====================================================================================================+
@@ -881,6 +979,92 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
 		"",
 		TRONDHEIM_EXIT_SUCCESS
+	);
+
+	//+=====================================================================================================+
+	//| Run --cwd /usr/bin --cwd /usr/bin ls s.                                                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--cwd", "/usr/bin", "-d/usr/bin", "ls", "s", NULL },
+		NULL,
+		NULL,
+		"",
+		"ls: cannot access 's': No such file or directory" TAIL,
+		"",
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Run --cwd /usr/bin --cwd /usr/bin ls s.                                                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--cwd", "/usr/bin", "-d/usr/bin/", "ls", "s", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Cannot proceed: '-d:/usr/bin/' conflicts with previous directive '--cwd:/usr/bin'." TAIL,
+		"",
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Run --cwd /usr/bin ls cat.                                                                          |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--cwd", "/usr/bin", "ls", "cat", NULL },
+		NULL,
+		NULL,
+		"",
+		"",
+		"cat" TAIL,
+		0
+	);
+
+	//+=====================================================================================================+
+	//| Run --from-path --env PATH=/usr/bin:/bin --env HOME=/home/user env.                                 |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--from-path", "--env", "PATH=/usr/bin:/bin", "--env", "HOME=/home/user", "env", NULL },
+		NULL,
+		NULL,
+		"",
+		"",
+		"PATH=/usr/bin:/bin" TAIL
+		"HOME=/home/user" TAIL,
+		0
+	);
+
+	//+=====================================================================================================+
+	//| Run --from-path --env PATH=/usr/bin:/bin --env HOME=/home/user --env HOME=/home/user env.           |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--from-path", "--env", "PATH=/usr/bin:/bin", "--env", "HOME=/home/user", "-e", "HOME=/home/user", "env", NULL },
+		NULL,
+		NULL,
+		"",
+		"",
+		"PATH=/usr/bin:/bin" TAIL
+		"HOME=/home/user" TAIL,
+		0
+	);
+
+	//+=====================================================================================================+
+	//| Run --from-path --env PATH=/usr/bin:/bin --env HOME=/home/user --env HOME=/home/user env.           |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--from-path", "--env", "PATH=/usr/bin:/bin", "--env", "HOME=/home/user", "-e", "HOME=/home/users", "env", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Cannot proceed: '-e:HOME=/home/users' conflicts with previous directive 'HOME=/home/user'." TAIL,
+		"",
+		1
 	);
 
 //+=============================================================================================================+

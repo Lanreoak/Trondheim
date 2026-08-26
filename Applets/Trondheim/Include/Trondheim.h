@@ -26,11 +26,11 @@
 //+=============================================================================================================+
 //| Version guards.                                                                                             |
 //+=============================================================================================================+
-#if (APOLLO_VERSION != 20260805L)
+#if (APOLLO_VERSION != 20260825L)
 	#error "Unsupported libApollo version detected."
 #endif
 
-#if (BIFROST_VERSION != 20260805L)
+#if (BIFROST_VERSION != 20260825L)
 	#error "Unsupported libBifrost version detected."
 #endif
 

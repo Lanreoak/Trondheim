@@ -20,6 +20,7 @@
 #endif
 
 #include <errno.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
@@ -32,6 +33,228 @@
 enum { NO_STDERR = (1 << 0), NO_STDOUT = (1 << 1) };
 
 //+=============================================================================================================+
+//| Parse --no-output arguments.                                                                                |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| * Heap:                                                                                                     |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
+//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
+//|   caller.                                                                                                   |
+//|                                                                                                             |
+//| * UserOpt:                                                                                                  |
+//|   The structure containing the user specified options. UserOpt must be passed in as a non-NULL pointer.     |
+//|                                                                                                             |
+//| * OptRes:                                                                                                   |
+//|   The structure containing the results of the command line argument parser. OptRes must be passed in as     |
+//|   a non-NULL pointer.                                                                                       |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
+//+=============================================================================================================+
+static int RunParseNoOutput__(struct BifrostHeap *Heap, struct RunOpt *UserOpt, struct ApolloOptRes *OptRes) {
+	struct ApolloArg ArgList[] = {
+		{
+			.SubOpt = "all",
+			.Ident  = 'a',
+		},
+		{
+			.SubOpt = "stderr",
+			.Ident  = 'e',
+		},
+		{
+			.SubOpt = "stdout",
+			.Ident  = 'o',
+		},
+	};
+
+	struct ApolloArgRes ArgRes = { 0 };
+	int Error = 0;
+
+	while ((Error = ApolloParseArg(&ArgRes, OptRes->OptArg, ArgList, sizeof(ArgList) / sizeof(ArgList[0]))) == 0) {
+		switch (ArgRes.Ident) {
+			case 'a':
+				UserOpt->NoOutput = NO_STDERR | NO_STDOUT;
+				break;
+
+			case 'e':
+				UserOpt->NoOutput |= NO_STDERR;
+				break;
+
+			case 'o':
+				UserOpt->NoOutput |= NO_STDOUT;
+				break;
+
+			default:
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered suboption '%.*s' in directive '%s:%s'.\n", RUN, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr, OptRes->Option, OptRes->OptArg);
+				return TRONDHEIM_EXIT_FAILURE;
+		}
+	}
+
+	switch (Error) {
+		case APOLLO_EXIT_NOFAILURE:
+			return TRONDHEIM_EXIT_SUCCESS;
+
+		case APOLLO_EXIT_INVSUBOPT:
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: Invalid suboption '%.*s' in directive '%s:%s'.\n", RUN, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr, OptRes->Option, OptRes->OptArg);
+			return TRONDHEIM_EXIT_CLERROR;
+
+		default:
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", RUN);
+			return TRONDHEIM_EXIT_CLERROR;
+	}
+}
+
+//+=============================================================================================================+
+//| Parse --env arguments.                                                                                      |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| * Heap:                                                                                                     |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
+//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
+//|   caller.                                                                                                   |
+//|                                                                                                             |
+//| * Environ:                                                                                                  |
+//|   Dynamic array of environment variables. Environ must be passed in as a non-NULL pointer and must refer    |
+//|   to a zero initialized RunEnv structure. Additionally, Environ->Ptr is (re)allocated by this function      |
+//|   and must be freed by the caller.                                                                          |
+//|                                                                                                             |
+//| * OptRes:                                                                                                   |
+//|   The structure containing the results of the command line argument parser. OptRes must be passed in as     |
+//|   a non-NULL pointer.                                                                                       |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
+//+=============================================================================================================+
+static int RunParseEnv__(struct BifrostHeap *Heap, struct RunEnv *Environ, struct ApolloOptRes *OptRes) {
+	struct BifrostToken Token = { 0 };
+
+	if (BifrostSplit(&Token, OptRes->OptArg, strlen(OptRes->OptArg), "=") < 0) {
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", RUN, OptRes->Option, OptRes->OptArg, strerror(EINVAL));
+		return TRONDHEIM_EXIT_FAILURE;
+	}
+
+	for (size_t Index = 0; Index < Environ->Len; Index += 1) {
+		if (strncmp(Token.Ptr, Environ->Ptr[Index], Token.Len) == 0) {
+			if (strcmp(OptRes->OptArg, Environ->Ptr[Index]) == 0) {
+				return TRONDHEIM_EXIT_SUCCESS;
+			}
+
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s'.\n", RUN, OptRes->Option, OptRes->OptArg, Environ->Ptr[Index]);
+			return TRONDHEIM_EXIT_FAILURE;
+		}
+	}
+
+	if (Environ->Len + 1 >= Environ->Cap) {
+		int Error = BifrostMemAlloc((void **)&Environ->Ptr, &Environ->Cap, sizeof(Environ->Ptr[0]), (BIFROST_BUFSIZE > Environ->Len + 1) ? BIFROST_BUFSIZE : (Environ->Len + 1) * 2, BIFROST_MEM_RALLOC);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to allocate memory for directive '%s:%s': %s.\n", RUN, OptRes->Option, OptRes->OptArg, strerror(-Error));
+			return TRONDHEIM_EXIT_FAILURE;
+		}
+	}
+
+	return Environ->Ptr[Environ->Len] = OptRes->OptArg, Environ->Ptr[Environ->Len += 1] = NULL, TRONDHEIM_EXIT_SUCCESS;
+}
+
+//+=============================================================================================================+
+//| Searches for the specified program using the PATH environment variable.                                     |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| * Heap:                                                                                                     |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
+//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
+//|   caller.                                                                                                   |
+//|                                                                                                             |
+//| * Program:                                                                                                  |
+//|   The name of the program to search for. Program must be passed in as a non-NULL pointer to a non-empty,    |
+//|   NUL terminated string.                                                                                    |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return 0 on success, and on errors, this function will return a negative number that     |
+//| corresponds to the detected error, i.e., -errno.                                                            |
+//+=============================================================================================================+
+static int RunSearchPath__(struct BifrostHeap *Heap, const char *Program) {
+	struct BifrostSlice Path = { 0 }; extern char **environ; int Error = -ENOENT;
+
+	for (size_t Index = 0; environ[Index] != NULL; Index += 1) {
+		if (strncmp(environ[Index], "PATH=", 5) == 0) {
+			Path.Ptr = &environ[Index][5], Path.Len = strlen(Path.Ptr);
+			break;
+		}
+	}
+
+	if (Path.Ptr == NULL || Path.Len == 0) {
+		Path.Ptr = (BIFROST_OS_WINDOWS == 1) ? "C:\\windows\\system32;C:\\windows;C:\\windows\\system32\\wbem;C:\\windows\\system32\\WindowsPowershell\\v1.0" : "/bin:/usr/bin";
+		Path.Len = strlen(Path.Ptr);
+	}
+
+	for (struct BifrostToken Token = { 0 }; BifrostSplit(&Token, Path.Ptr, Path.Len, (BIFROST_OS_WINDOWS == 1) ? ";" : ":") == 0; /* ( x _ x) */) {
+		Error = BifrostHeapAppend((Heap->Len = 0, Heap), "%.*s%s%s", (int)Token.Len, Token.Ptr, BIFROST_PATHSEP, Program);
+
+		if (Error < 0) {
+			return Error;
+		}
+
+		Error = open(Heap->Ptr, O_RDONLY | O_MSLOP);
+
+		if (Error >= 0) {
+			return (void)close(Error), 0;
+		}
+	}
+
+	return Error;
+}
+
+//+=============================================================================================================+
+//| Writes into the standard input file descriptor of the executed program.                                     |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| * Heap:                                                                                                     |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
+//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
+//|   caller.                                                                                                   |
+//|                                                                                                             |
+//| * Input:                                                                                                    |
+//|   The data to write into the standard input stream of the child process.                                    |
+//|                                                                                                             |
+//| * File:                                                                                                     |
+//|   The file descriptor of the standard input stream of the child process.                                    |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return 0 on success, and on errors, this function will return a negative number that     |
+//| corresponds to the detected error, i.e., -errno.                                                            |
+//+=============================================================================================================+
+static int RunStdinWrite__(struct BifrostHeap *Heap, struct BifrostSlice Input, int File) {
+	int Error = 0;
+
+	if (Input.Ptr[Input.Len - 1] != '\n') {
+		Error = BifrostHeapAppend((Heap->Len = 0, Heap), "%s%s", Input.Ptr, (BIFROST_OS_WINDOWS == 1) ? "\r\n" : "\n");
+
+		if (Error < 0) {
+			return Error;
+		}
+
+		Input.Ptr = Heap->Ptr, Input.Len = Heap->Len;
+	}
+
+	while ((Error = BifrostWrite(Input.Ptr, Input.Len, File, 0)) < 0) {
+		if (Error != -EAGAIN && Error != -EWOULDBLOCK) {
+			break;
+		}
+	}
+
+	return Error;
+}
+
+//+=============================================================================================================+
 //| Runs the provided command as a child process.                                                               |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
@@ -41,8 +264,14 @@ enum { NO_STDERR = (1 << 0), NO_STDOUT = (1 << 1) };
 //|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
 //|   caller.                                                                                                   |
 //|                                                                                                             |
-//| * OptRes:                                                                                                   |
-//|   The structure containing the results of the command line argument parser.                                 |
+//| * Argv:                                                                                                     |
+//|   The command line of the program to execute. Argv must be passed in as a non-NULL pointer to a NULL        |
+//|   terminated array of NUL terminated strings.                                                               |
+//|                                                                                                             |
+//| * Envp:                                                                                                     |
+//|   The environment of the program to execute. If Envp is passed in as NULL, the environment of the parent    |
+//|   process will be inherited by the child process. If Envp is non-NULL, it must refer to a NULL terminated   |
+//|   array of NUL terminated strings in the form 'NAME=CONTENT'.                                               |
 //|                                                                                                             |
 //| * UserOpt:                                                                                                  |
 //|   The structure containing the user specified options.                                                      |
@@ -51,10 +280,23 @@ enum { NO_STDERR = (1 << 0), NO_STDOUT = (1 << 1) };
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int Run__(struct BifrostHeap *Heap, struct ApolloOptRes OptRes, struct RunOpt UserOpt) {
+static int Run__(struct BifrostHeap *Heap, char *Argv[], char *Envp[], struct RunOpt UserOpt) {
 #if !defined(_WIN32)
 	(void)sigaction(SIGPIPE, &(struct sigaction) { .sa_handler = SIG_IGN }, NULL);
 #endif
+
+	int Error = 0; char *Program = Argv[0];
+
+	if (UserOpt.FromPath == 1) {
+		Error = RunSearchPath__(Heap, Program);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to find binary '%s' in PATH: %s.\n", RUN, Program, strerror(-Error));
+			return TRONDHEIM_EXIT_FAILURE;
+		}
+
+		Argv[0] = Heap->Ptr;
+	}
 
 	long long int Pid = 0;
 
@@ -62,36 +304,22 @@ static int Run__(struct BifrostHeap *Heap, struct ApolloOptRes OptRes, struct Ru
 	int StdErr = -1;
 	int StdOut = -1;
 
-	int Error = BifrostProcInit(OptRes.PosArg, (UserOpt.Stdin.Opt != NULL) ? &StdInp : NULL, ((UserOpt.NoOutput & NO_STDERR) == NO_STDERR) ? &StdErr : NULL, ((UserOpt.NoOutput & NO_STDOUT) == NO_STDOUT) ? &StdOut : NULL, &Pid);
+	Error = BifrostProcInit(Argv, Envp, UserOpt.Cwd.Arg, (UserOpt.Stdin.Opt != NULL) ? &StdInp : NULL, ((UserOpt.NoOutput & NO_STDERR) == NO_STDERR) ? &StdErr : NULL, ((UserOpt.NoOutput & NO_STDOUT) == NO_STDOUT) ? &StdOut : NULL, &Pid);
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to spawn child process '%s': %s.\n", RUN, OptRes.PosArg[0], strerror(-Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to spawn child process '%s': %s.\n", RUN, Program, strerror(-Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
 	if (StdInp != -1) {
-		struct BifrostSlice Input = { .Ptr = (char *)UserOpt.Stdin.Arg, .Len = strlen(Input.Ptr) };
+		Error = RunStdinWrite__(Heap, (struct BifrostSlice) { .Ptr = (char *)UserOpt.Stdin.Arg, .Len = strlen(UserOpt.Stdin.Arg) }, StdInp);
 
-		if (Input.Ptr[Input.Len - 1] != '\n') {
-			Error = BifrostHeapAppend((Heap->Len = 0, Heap), "%s%s", Input.Ptr, (BIFROST_OS_WINDOWS == 1) ? "\r\n" : "\n");
-
-			if (Error < 0) {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to write into child process standard input: %s.\n", RUN, strerror(-Error));
-				goto WaitForProcess;
-			}
-
-			Input.Ptr = Heap->Ptr, Input.Len = Heap->Len;
-		}
-
-		while ((Error = BifrostWrite(Input.Ptr, Input.Len, StdInp, 0)) < 0) {
-			if (Error != -EAGAIN && Error != -EWOULDBLOCK) {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to write into child process standard input: %s.\n", RUN, strerror(-Error));
-				goto WaitForProcess;
-			}
+		if (Error < 0) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to write into child process standard input: %s.\n", RUN, strerror(-Error));
+			// Fallthrough.
 		}
 	}
 
-WaitForProcess:
 	Error = BifrostProcWait(Pid);
 
 	if (StdInp != -1) {
@@ -107,19 +335,19 @@ WaitForProcess:
 	}
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to wait for child process '%s': %s.\n", RUN, OptRes.PosArg[0], strerror(-Error));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to wait for child process '%s': %s.\n", RUN, Program, strerror(-Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
 	if (UserOpt.Verbose == 1) {
-		(void)BifrostHeapWrite(Heap, STDOUT_FILENO, 0, "%s: Child process '%s' exited (error code %d).\n", RUN, OptRes.PosArg[0], Error);
+		(void)BifrostHeapWrite(Heap, STDOUT_FILENO, 0, "%s: Child process '%s' exited (error code %d).\n", RUN, Program, Error);
 	}
 
 	return (Error == 0) ? TRONDHEIM_EXIT_SUCCESS : TRONDHEIM_EXIT_FAILURE;
 }
 
 //+=============================================================================================================+
-//| Main function / entry point for Run.                                                                        |
+//| Actual main function / entry point for Run.                                                                 |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -134,13 +362,36 @@ WaitForProcess:
 //|                                                                                                             |
 //| * Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
+//|                                                                                                             |
+//| * Environ:                                                                                                  |
+//|   Dynamic array of environment variables. Environ must be passed in as a non-NULL pointer and must refer    |
+//|   to a zero initialized RunEnv structure. Additionally, Environ->Ptr is (re)allocated by this function      |
+//|   and must be freed by the caller.                                                                          |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
+static int RunMain__(struct BifrostHeap *Heap, int Argc, char *Argv[], struct RunEnv *Environ) {
 	struct ApolloOpt OptList[] = {
+		{
+			.LngOpt = "--cwd",
+			.ShtOpt = "-d",
+			.Ident  = 'd',
+			.HasArg = APOLLO_ARG_REQUIRED,
+		},
+		{
+			.LngOpt = "--env",
+			.ShtOpt = "-e",
+			.Ident  = 'e',
+			.HasArg = APOLLO_ARG_REQUIRED,
+		},
+		{
+			.LngOpt = "--from-path",
+			.ShtOpt = "-f",
+			.Ident  = 'f',
+			.HasArg = APOLLO_ARG_NOOPTARG,
+		},
 		{
 			.LngOpt = "--help",
 			.ShtOpt = "-h",
@@ -173,21 +424,6 @@ int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 		},
 	};
 
-	struct ApolloArg ArgList[] = {
-		{
-			.SubOpt = "all",
-			.Ident  = 'a',
-		},
-		{
-			.SubOpt = "stderr",
-			.Ident  = 'e',
-		},
-		{
-			.SubOpt = "stdout",
-			.Ident  = 'o',
-		},
-	};
-
 	struct ApolloOptRes OptRes = { 0 };
 	int Error = 0;
 
@@ -195,47 +431,40 @@ int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 	while ((Error = ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), APOLLO_PARSE_SUBCOMMAND)) == 0) {
 		switch (OptRes.Ident) {
+			case 'd':
+				if (UserOpt.Cwd.Arg == NULL || strcmp(UserOpt.Cwd.Arg, OptRes.OptArg) == 0) {
+					UserOpt.Cwd.Opt = OptRes.Option, UserOpt.Cwd.Arg = OptRes.OptArg;
+					break;
+				}
+
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", RUN, OptRes.Option, OptRes.OptArg, UserOpt.Cwd.Opt, UserOpt.Cwd.Arg);
+				return TRONDHEIM_EXIT_FAILURE;
+
+			case 'e':
+				Error = RunParseEnv__(Heap, Environ, &OptRes);
+
+				if (Error == TRONDHEIM_EXIT_SUCCESS) {
+					break;
+				}
+
+				return Error;
+
+			case 'f':
+				UserOpt.FromPath = 1;
+				break;
+
 			case 'h':
 				UserOpt.Help = 1;
 				break;
 
-			case 'n':;
-				struct ApolloArgRes ArgRes = { 0 };
+			case 'n':
+				Error = RunParseNoOutput__(Heap, &UserOpt, &OptRes);
 
-				while ((Error = ApolloParseArg(&ArgRes, OptRes.OptArg, ArgList, sizeof(ArgList) / sizeof(ArgList[0]))) == 0) {
-					switch (ArgRes.Ident) {
-						case 'a':
-							UserOpt.NoOutput = NO_STDERR | NO_STDOUT;
-							break;
-
-						case 'e':
-							UserOpt.NoOutput |= NO_STDERR;
-							break;
-
-						case 'o':
-							UserOpt.NoOutput |= NO_STDOUT;
-							break;
-
-						default:
-							(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered suboption '%.*s' in directive '%s:%s'.\n", RUN, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr, OptRes.Option, OptRes.OptArg);
-							return TRONDHEIM_EXIT_FAILURE;
-					}
+				if (Error == TRONDHEIM_EXIT_SUCCESS) {
+					break;
 				}
 
-				switch (Error) {
-					case APOLLO_EXIT_NOFAILURE:
-						break;
-
-					case APOLLO_EXIT_INVSUBOPT:
-						(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: Invalid suboption '%.*s' in directive '%s:%s'.\n", RUN, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr, OptRes.Option, OptRes.OptArg);
-						return TRONDHEIM_EXIT_CLERROR;
-
-					default:
-						(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", RUN);
-						return TRONDHEIM_EXIT_CLERROR;
-				}
-
-				break;
+				return Error;
 
 			case 's':
 				if (UserOpt.Stdin.Arg == NULL || strcmp(UserOpt.Stdin.Arg, OptRes.OptArg) == 0) {
@@ -300,5 +529,31 @@ int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	return Run__(Heap, OptRes, UserOpt);
+	return Run__(Heap, OptRes.PosArg, Environ->Ptr, UserOpt);
+}
+
+//+=============================================================================================================+
+//| Main function / entry point for Run.                                                                        |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| * Heap:                                                                                                     |
+//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
+//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
+//|   caller.                                                                                                   |
+//|                                                                                                             |
+//| * Argv:                                                                                                     |
+//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
+//|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
+//|                                                                                                             |
+//| * Argc:                                                                                                     |
+//|   The total number of objects stored in Argv.                                                               |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
+//+=============================================================================================================+
+int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
+	struct RunEnv Environ = { 0 };
+	return Argc = RunMain__(Heap, Argc, Argv, &Environ), BifrostMemFree(Environ.Ptr, Environ.Cap, sizeof(Environ.Ptr[0]), 0), Argc;
 }
