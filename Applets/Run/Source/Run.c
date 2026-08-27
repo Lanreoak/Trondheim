@@ -116,10 +116,10 @@ static int RunParseNoOutput__(struct BifrostHeap *Heap, struct RunOpt *UserOpt, 
 //|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
 //|   caller.                                                                                                   |
 //|                                                                                                             |
-//| * Environ:                                                                                                  |
-//|   Dynamic array of environment variables. Environ must be passed in as a non-NULL pointer and must refer    |
-//|   to a zero initialized RunEnv structure. Additionally, Environ->Ptr is (re)allocated by this function      |
-//|   and must be freed by the caller.                                                                          |
+//| * Env:                                                                                                      |
+//|   Dynamic array of environment variables. Env must be passed in as a non-NULL pointer and must refer to     |
+//|   a zero initialized RunEnv structure. Additionally, Env->{ Arg, Opt }.Ptr is (re)allocated by this         |
+//|   function and must be freed by the caller.                                                                 |
 //|                                                                                                             |
 //| * OptRes:                                                                                                   |
 //|   The structure containing the results of the command line argument parser. OptRes must be passed in as     |
@@ -129,7 +129,7 @@ static int RunParseNoOutput__(struct BifrostHeap *Heap, struct RunOpt *UserOpt, 
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int RunParseEnv__(struct BifrostHeap *Heap, struct RunEnv *Environ, struct ApolloOptRes *OptRes) {
+static int RunParseEnv__(struct BifrostHeap *Heap, struct RunEnv *Env, struct ApolloOptRes *OptRes) {
 	struct BifrostToken Token = { 0 };
 
 	if (BifrostSplit(&Token, OptRes->OptArg, strlen(OptRes->OptArg), "=") < 0) {
@@ -137,19 +137,19 @@ static int RunParseEnv__(struct BifrostHeap *Heap, struct RunEnv *Environ, struc
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	for (size_t Index = 0; Index < Environ->Len; Index += 1) {
-		if (strncmp(Token.Ptr, Environ->Ptr[Index], Token.Len) == 0) {
-			if (strcmp(OptRes->OptArg, Environ->Ptr[Index]) == 0) {
+	for (size_t Index = 0; Index < Env->Arg.Len; Index += 1) {
+		if (strncmp(Token.Ptr, Env->Arg.Ptr[Index], Token.Len) == 0) {
+			if (strcmp(OptRes->OptArg, Env->Arg.Ptr[Index]) == 0) {
 				return TRONDHEIM_EXIT_SUCCESS;
 			}
 
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s'.\n", RUN, OptRes->Option, OptRes->OptArg, Environ->Ptr[Index]);
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", RUN, OptRes->Option, OptRes->OptArg, Env->Opt.Ptr[Index], Env->Arg.Ptr[Index]);
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 
-	if (Environ->Len + 1 >= Environ->Cap) {
-		int Error = BifrostMemAlloc((void **)&Environ->Ptr, &Environ->Cap, sizeof(Environ->Ptr[0]), (BIFROST_BUFSIZE > Environ->Len + 1) ? BIFROST_BUFSIZE : (Environ->Len + 1) * 2, BIFROST_MEM_RALLOC);
+	if (Env->Opt.Len + 1 > Env->Opt.Cap) {
+		int Error = BifrostMemAlloc((void **)&Env->Opt.Ptr, &Env->Opt.Cap, sizeof(char *), (BIFROST_BUFSIZE > Env->Opt.Len + 1) ? BIFROST_BUFSIZE : (Env->Opt.Len + 1) * 2, BIFROST_MEM_RALLOC);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to allocate memory for directive '%s:%s': %s.\n", RUN, OptRes->Option, OptRes->OptArg, strerror(-Error));
@@ -157,7 +157,19 @@ static int RunParseEnv__(struct BifrostHeap *Heap, struct RunEnv *Environ, struc
 		}
 	}
 
-	return Environ->Ptr[Environ->Len] = OptRes->OptArg, Environ->Ptr[Environ->Len += 1] = NULL, TRONDHEIM_EXIT_SUCCESS;
+	if (Env->Arg.Len + 1 > Env->Arg.Cap) {
+		int Error = BifrostMemAlloc((void **)&Env->Arg.Ptr, &Env->Arg.Cap, sizeof(char *), (BIFROST_BUFSIZE > Env->Arg.Len + 1) ? BIFROST_BUFSIZE : (Env->Arg.Len + 1) * 2, BIFROST_MEM_RALLOC);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to allocate memory for directive '%s:%s': %s.\n", RUN, OptRes->Option, OptRes->OptArg, strerror(-Error));
+			return TRONDHEIM_EXIT_FAILURE;
+		}
+	}
+
+	Env->Opt.Ptr[Env->Opt.Len] = (char *)OptRes->Option, Env->Opt.Ptr[Env->Opt.Len += 1] = NULL;
+	Env->Arg.Ptr[Env->Arg.Len] = (char *)OptRes->OptArg, Env->Arg.Ptr[Env->Arg.Len += 1] = NULL;
+
+	return TRONDHEIM_EXIT_SUCCESS;
 }
 
 //+=============================================================================================================+
@@ -363,16 +375,16 @@ static int Run__(struct BifrostHeap *Heap, char *Argv[], char *Envp[], struct Ru
 //| * Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
 //|                                                                                                             |
-//| * Environ:                                                                                                  |
-//|   Dynamic array of environment variables. Environ must be passed in as a non-NULL pointer and must refer    |
-//|   to a zero initialized RunEnv structure. Additionally, Environ->Ptr is (re)allocated by this function      |
-//|   and must be freed by the caller.                                                                          |
+//| * Env:                                                                                                      |
+//|   Dynamic array of environment variables. Env must be passed in as a non-NULL pointer and must refer to     |
+//|   a zero initialized RunEnv structure. Additionally, Env->{ Arg, Opt }.Ptr is (re)allocated by this         |
+//|   function and must be freed by the caller.                                                                 |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int RunMain__(struct BifrostHeap *Heap, int Argc, char *Argv[], struct RunEnv *Environ) {
+static int RunMain__(struct BifrostHeap *Heap, int Argc, char *Argv[], struct RunEnv *Env) {
 	struct ApolloOpt OptList[] = {
 		{
 			.LngOpt = "--cwd",
@@ -441,7 +453,7 @@ static int RunMain__(struct BifrostHeap *Heap, int Argc, char *Argv[], struct Ru
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'e':
-				Error = RunParseEnv__(Heap, Environ, &OptRes);
+				Error = RunParseEnv__(Heap, Env, &OptRes);
 
 				if (Error == TRONDHEIM_EXIT_SUCCESS) {
 					break;
@@ -529,7 +541,7 @@ static int RunMain__(struct BifrostHeap *Heap, int Argc, char *Argv[], struct Ru
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	return Run__(Heap, OptRes.PosArg, Environ->Ptr, UserOpt);
+	return Run__(Heap, OptRes.PosArg, Env->Arg.Ptr, UserOpt);
 }
 
 //+=============================================================================================================+
@@ -554,6 +566,6 @@ static int RunMain__(struct BifrostHeap *Heap, int Argc, char *Argv[], struct Ru
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
 int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
-	struct RunEnv Environ = { 0 };
-	return Argc = RunMain__(Heap, Argc, Argv, &Environ), BifrostMemFree(Environ.Ptr, Environ.Cap, sizeof(Environ.Ptr[0]), 0), Argc;
+	struct RunEnv Env = { 0 };
+	return Argc = RunMain__(Heap, Argc, Argv, &Env), BifrostMemFree(Env.Opt.Ptr, Env.Opt.Cap, sizeof(char *), 0), BifrostMemFree(Env.Arg.Ptr, Env.Arg.Cap, sizeof(char *), 0), Argc;
 }

@@ -1062,7 +1062,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		NULL,
 		NULL,
 		"",
-		"Run: Cannot proceed: '-e:HOME=/home/users' conflicts with previous directive 'HOME=/home/user'." TAIL,
+		"Run: Cannot proceed: '-e:HOME=/home/users' conflicts with previous directive '--env:HOME=/home/user'." TAIL,
 		"",
 		1
 	);
