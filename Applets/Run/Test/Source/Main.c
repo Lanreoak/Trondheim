@@ -584,6 +584,20 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		0
 	);
 
+	//+=====================================================================================================+
+	//| Run --from-path where.exe does\not\exist.                                                           |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--from-path", "C:\\windows\\system32\\where.exe", "does\\not\\exist", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Failed to find binary 'C:\\windows\\system32\\where.exe' in PATH: No such file or directory." TAIL,
+		"",
+		1
+	);
+
 //+=============================================================================================================+
 //| #if !defined(_WIN32).                                                                                       |
 //+=============================================================================================================+
@@ -1063,6 +1077,20 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		NULL,
 		"",
 		"Run: Cannot proceed: '-e:HOME=/home/users' conflicts with previous directive '--env:HOME=/home/user'." TAIL,
+		"",
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Run --from-path /bin/env.                                                                           |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--from-path", "/bin/env", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Failed to find binary '/bin/env' in PATH: No such file or directory." TAIL,
 		"",
 		1
 	);

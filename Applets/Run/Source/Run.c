@@ -207,13 +207,17 @@ static int RunSearchPath__(struct BifrostHeap *Heap, const char *Program) {
 	}
 
 	for (struct BifrostToken Token = { 0 }; BifrostSplit(&Token, Path.Ptr, Path.Len, (BIFROST_OS_WINDOWS == 1) ? ";" : ":") == 0; /* ( x _ x) */) {
+		if (Token.Len != 0 && Token.Ptr[Token.Len - 1] == BIFROST_PATHSEP[0]) {
+			Token.Len -= 1;
+		}
+
 		Error = BifrostHeapAppend((Heap->Len = 0, Heap), "%.*s%s%s", (int)Token.Len, Token.Ptr, BIFROST_PATHSEP, Program);
 
 		if (Error < 0) {
 			return Error;
 		}
 
-		Error = open(Heap->Ptr, O_RDONLY | O_MSLOP);
+		Error = open(Heap->Ptr, O_RDONLY | O_MSLOP), Error = (Error < 0) ? -errno : Error;
 
 		if (Error >= 0) {
 			return (void)close(Error), 0;
