@@ -92,6 +92,52 @@ static int CreateParseDevice__(struct CreateOpt *UserOpt, uintmax_t *Parsed, cha
 }
 
 //+=============================================================================================================+
+//| Parse --owner argument.                                                                                     |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| * UserOpt:                                                                                                  |
+//|   The structure containing the user specified options. UserOpt must be passed in as a non-NULL pointer.     |
+//|                                                                                                             |
+//| * Parsed:                                                                                                   |
+//|   The integer to store the parsed digits into. Parsed must be passed in as a non-NULL pointer.              |
+//|                                                                                                             |
+//| * Ptr:                                                                                                      |
+//|   The argument to parse. Ptr must be passed in as a non-NULL pointer to a modifiable, NULL terminated       |
+//|   string.                                                                                                   |
+//|                                                                                                             |
+//| * Len:                                                                                                      |
+//|   The amount of bytes to parse in Ptr.                                                                      |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return 0 on success, and on errors, this function will return a negative number that     |
+//| corresponds to the detected error, i.e., -errno.                                                            |
+//+=============================================================================================================+
+static int CreateParseOwner__(struct CreateOpt *UserOpt, uintmax_t *Parsed, char *Ptr, size_t Len) {
+	struct BifrostToken Token = { 0 }; int Error = -EINVAL;
+
+	if (BifrostSplit(&Token, Ptr, Len, ":") == 0) {
+		char Tmp = Token.Ptr[Token.Len]; Token.Ptr[Token.Len] = '\0', Error = BifrostParseInt(Token.Ptr, Parsed, 0, UINT_MAX, 10), Token.Ptr[Token.Len] = Tmp;
+
+		if (Error == 0) {
+			UserOpt->Owner.Uid = (unsigned int)*Parsed;
+
+			if (BifrostSplit(&Token, Ptr, Len, ":") == 0) {
+				Tmp = Token.Ptr[Token.Len], Token.Ptr[Token.Len] = '\0', Error = BifrostParseInt(Token.Ptr, Parsed, 0, UINT_MAX, 10), Token.Ptr[Token.Len] = Tmp;
+
+				if (Error == 0 && BifrostSplit(&Token, Ptr, Len, ":") < 0) {
+					UserOpt->Owner.Gid = (unsigned int)*Parsed;
+					return 0;
+				}
+			}
+		}
+	}
+
+	return (Error < 0) ? Error : -EINVAL;
+}
+
+//+=============================================================================================================+
 //| Parse --filetype argument.                                                                                  |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
@@ -365,12 +411,28 @@ static int CreateFile__(struct BifrostHeap *Heap, const char *Path, struct stat 
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
+	if (UserOpt->Owner.Opt != NULL) {
+	#if defined(_WIN32)
+		// Unreachable.
+	#else
+		if (lchown(Path, (uid_t)UserOpt->Owner.Uid, (gid_t)UserOpt->Owner.Gid) < 0) {
+			if (errno == ENOENT) {
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to set file owner '%s' for %s '%s': Race condition detected.\n", CREATE, UserOpt->Owner.Arg, *Type, Path);
+				return TRONDHEIM_EXIT_RACEERR;
+			}
+			else {
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to set file owner '%s' for %s '%s': %s.\n", CREATE, UserOpt->Owner.Arg, *Type, Path, strerror(errno));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+		}
+	#endif
+	}
+
 	if (UserOpt->Mode.Opt != NULL) {
 	#if defined(_WIN32)
-		if (chmod(Path, (mode_t)UserOpt->Mode.Val) < 0) {
+		// Unreachable.
 	#else
 		if (fchmodat(AT_FDCWD, Path, (mode_t)UserOpt->Mode.Val, AT_SYMLINK_NOFOLLOW) < 0) {
-	#endif
 			if (errno == ENOENT) {
 				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to set mode '%s' for %s '%s': Race condition detected.\n", CREATE, UserOpt->Mode.Arg, *Type, Path);
 				return TRONDHEIM_EXIT_RACEERR;
@@ -380,6 +442,7 @@ static int CreateFile__(struct BifrostHeap *Heap, const char *Path, struct stat 
 				return TRONDHEIM_EXIT_FAILURE;
 			}
 		}
+	#endif
 	}
 
 	return TRONDHEIM_EXIT_SUCCESS;
@@ -418,6 +481,16 @@ static int Create__(struct BifrostHeap *Heap, char *Ptr[], size_t Len, struct Cr
 	if (BIFROST_OS_WINDOWS == 1) {
 		if (UserOpt.Type.Val == FT_BLOCKDEV || UserOpt.Type.Val == FT_CHARDEV || UserOpt.Type.Val == FT_FIFO || UserOpt.Type.Val == FT_SYMLINK) {
 			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '%s:%s' directive is not supported on Windows.\n", CREATE, UserOpt.Type.Opt, UserOpt.Type.Arg);
+			return TRONDHEIM_EXIT_HOSTERR;
+		}
+
+		if (UserOpt.Mode.Opt != NULL) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '%s' option is not supported on Windows.\n", CREATE, UserOpt.Mode.Opt);
+			return TRONDHEIM_EXIT_HOSTERR;
+		}
+
+		if (UserOpt.Owner.Opt != NULL) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '%s' option is not supported on Windows.\n", CREATE, UserOpt.Owner.Opt);
 			return TRONDHEIM_EXIT_HOSTERR;
 		}
 	}
@@ -539,6 +612,12 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 			.LngOpt = "--mode",
 			.ShtOpt = "-m",
 			.Ident  = 'm',
+			.HasArg = APOLLO_ARG_REQUIRED,
+		},
+		{
+			.LngOpt = "--owner",
+			.ShtOpt = "-o",
+			.Ident  = 'o',
 			.HasArg = APOLLO_ARG_REQUIRED,
 		},
 		{
@@ -675,6 +754,22 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 				if (Error == 0) {
 					UserOpt.Mode.Opt = OptRes.Option, UserOpt.Mode.Arg = OptRes.OptArg, UserOpt.Mode.Val = (size_t)Parsed;
+					break;
+				}
+
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", CREATE, OptRes.Option, OptRes.OptArg, strerror(-Error));
+				return TRONDHEIM_EXIT_FAILURE;
+
+			case 'o':
+				if (UserOpt.Owner.Opt != NULL && strcmp(UserOpt.Owner.Arg, OptRes.OptArg) != 0) {
+					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Owner.Opt, UserOpt.Owner.Arg);
+					return TRONDHEIM_EXIT_FAILURE;
+				}
+
+				Error = CreateParseOwner__(&UserOpt, &Parsed, OptRes.OptArg, strlen(OptRes.OptArg));
+
+				if (Error == 0) {
+					UserOpt.Owner.Opt = OptRes.Option, UserOpt.Owner.Arg = OptRes.OptArg;
 					break;
 				}
 

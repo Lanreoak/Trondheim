@@ -58,6 +58,8 @@ static const char CreateHelp[] = {
 	"          Display an interactive prompt before overwriting any existing FILE.\n\n"
 	"    -m, --mode <MODE>\n"
 	"          Specify the file permission bits to create the new FILEs with.\n\n"
+	"    -o, --owner <UID:GID>\n"
+	"          Specify the user id and group id to create the new FILEs with.\n\n"
 	"    -p, --parent\n"
 	"          Iteratively create the missing parent directories of any specified FILE before\n"
 	"          creating the FILE.\n\n"
@@ -107,6 +109,11 @@ struct CreateOpt {
 	//| '--mode' / '-m'.                                                                                    |
 	//+=====================================================================================================+
 	struct { const char *Opt; const char *Arg; size_t Val; } Mode;
+
+	//+=====================================================================================================+
+	//| '--owner' / '-o'.                                                                                   |
+	//+=====================================================================================================+
+	struct { const char *Opt; const char *Arg; unsigned int Uid; unsigned int Gid; } Owner;
 
 	//+=====================================================================================================+
 	//| '--target' / '-t'.                                                                                  |

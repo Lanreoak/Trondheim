@@ -71,6 +71,9 @@ Options:
     -m, --mode <MODE>
           Specify the file permission bits to create the new FILEs with.
 
+    -o, --owner <UID:GID>
+          Specify the user id and group id to create the new FILEs with.
+
     -p, --parent
           Iteratively create the missing parent directories of any specified FILE before
           creating the FILE.

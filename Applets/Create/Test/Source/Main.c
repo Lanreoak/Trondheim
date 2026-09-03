@@ -295,6 +295,34 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
+	//| Create --owner 0:11:.                                                                               |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "-o0:11:", NULL },
+		NULL,
+		NULL,
+		"",
+		"Create: Failed to parse directive '-o:0:11:': Invalid argument." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Create --owner -1:11.                                                                               |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		Heap,
+		(char *[]) { BIN, "--owner=-1:11", NULL },
+		NULL,
+		NULL,
+		"",
+		"Create: Failed to parse directive '--owner:-1:11': Numerical result out of range." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
 	//| Create --filetype block --filetype char.                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
@@ -432,6 +460,49 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			"",
 			TRONDHEIM_EXIT_HOSTERR
 		);
+
+		if (stat(Output, &(struct stat) { 0 }) == 0) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Fatal error: %s Should not exist.\n", Output);
+			abort();
+		}
+
+		//+=============================================================================================+
+		//| Create --mode 233 --filetype regular 'Output'.                                              |
+		//+=============================================================================================+
+		BifrostTestBin(
+			Heap,
+			(char *[]) { BIN, "--mode", "232", "--filetype", "regular", Output, NULL },
+			NULL,
+			NULL,
+			"",
+			"Create: Cannot proceed: The '--mode' option is not supported on Windows." TAIL,
+			"",
+			TRONDHEIM_EXIT_HOSTERR
+		);
+
+		if (stat(Output, &(struct stat) { 0 }) == 0) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Fatal error: %s Should not exist.\n", Output);
+			abort();
+		}
+
+		//+=============================================================================================+
+		//| Create --owner 1000:1000 --filetype regular 'Output'.                                       |
+		//+=============================================================================================+
+		BifrostTestBin(
+			Heap,
+			(char *[]) { BIN, "--owner", "1000:1000", "--filetype", "regular", Output, NULL },
+			NULL,
+			NULL,
+			"",
+			"Create: Cannot proceed: The '--owner' option is not supported on Windows." TAIL,
+			"",
+			TRONDHEIM_EXIT_HOSTERR
+		);
+
+		if (stat(Output, &(struct stat) { 0 }) == 0) {
+			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Fatal error: %s Should not exist.\n", Output);
+			abort();
+		}
 	}
 
 //+=============================================================================================================+
