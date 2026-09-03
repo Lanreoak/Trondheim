@@ -572,7 +572,35 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 	struct CreateOpt UserOpt = { 0 };
 
-	for (uintmax_t Parsed = 0; (Error = ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) == 0; /* ( x _ x) */) {
+	for (uintmax_t Parsed = 0; /* ( x _ x ) */; /* ( x _ x) */) {
+		switch (ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) {
+			case 0:
+				break;
+
+			case APOLLO_EXIT_NOFAILURE:
+				goto ResumeFunction;
+
+			case APOLLO_EXIT_INVLNGOPT:
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", CREATE, OptRes.Option);
+				return TRONDHEIM_EXIT_CLERROR;
+
+			case APOLLO_EXIT_INVSHTOPT:
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", CREATE, &OptRes.Option[1]);
+				return TRONDHEIM_EXIT_CLERROR;
+
+			case APOLLO_EXIT_MISOPTARG:
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", CREATE, OptRes.Option);
+				return TRONDHEIM_EXIT_CLERROR;
+
+			case APOLLO_EXIT_INVOPTARG:
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", CREATE, OptRes.Option, OptRes.OptArg);
+				return TRONDHEIM_EXIT_CLERROR;
+
+			default:
+				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", CREATE);
+				return TRONDHEIM_EXIT_FAILURE;
+		}
+
 		switch (OptRes.Ident) {
 			case 'b':
 				if (UserOpt.Backup.Opt == NULL || strcmp(UserOpt.Backup.Arg, OptRes.OptArg) == 0) {
@@ -680,31 +708,7 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 		}
 	}
 
-	switch (Error) {
-		case APOLLO_EXIT_NOFAILURE:
-			break;
-
-		case APOLLO_EXIT_INVLNGOPT:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", CREATE, OptRes.Option);
-			return TRONDHEIM_EXIT_CLERROR;
-
-		case APOLLO_EXIT_INVSHTOPT:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", CREATE, &OptRes.Option[1]);
-			return TRONDHEIM_EXIT_CLERROR;
-
-		case APOLLO_EXIT_MISOPTARG:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", CREATE, OptRes.Option);
-			return TRONDHEIM_EXIT_CLERROR;
-
-		case APOLLO_EXIT_INVOPTARG:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", CREATE, OptRes.Option, OptRes.OptArg);
-			return TRONDHEIM_EXIT_CLERROR;
-
-		default:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", CREATE);
-			return TRONDHEIM_EXIT_FAILURE;
-	}
-
+ResumeFunction:
 	if (UserOpt.Help == 1) {
 		(void)BifrostWrite(CreateHelp, sizeof(CreateHelp) - 1, STDOUT_FILENO, 0);
 		return TRONDHEIM_EXIT_SUCCESS;
