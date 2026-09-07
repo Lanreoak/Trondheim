@@ -149,6 +149,17 @@ _Run() {
 				COMPREPLY=($(compgen -W "${OPTS[*]}" -- "$cur"))
 			fi
 
+			local Files=""
+
+			for Dir in $(echo "$PATH" | tr ':' ' ') $PWD; do
+				if [[ -d "$Dir" ]]; then
+					for File in $(ls "$Dir" 2>/dev/null); do
+						[[ -f "$Dir/$File" && -x "$Dir/$File" ]] && Files+="$File "
+					done
+				fi
+			done
+
+			COMPREPLY=($(compgen -W "${Files[*]}" -- "$cur"))
 			_filedir
 			return
 		;;
