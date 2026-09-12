@@ -147,6 +147,7 @@ _Run() {
 		*)
 			if [[ "$cur" == -* ]]; then
 				COMPREPLY=($(compgen -W "${OPTS[*]}" -- "$cur"))
+				return
 			fi
 
 			local Files=""
