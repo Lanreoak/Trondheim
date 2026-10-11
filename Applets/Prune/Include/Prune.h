@@ -60,7 +60,7 @@ static const char PruneHelp[] = {
 	"    -n, --no-limit\n"
 	"          By default, the maximum number of bytes read from the INPUT file is capped at 128 MiB,\n"
 	"          this option removes that limit.\n\n"
-	"    -p, --parent <FILE>\n"
+	"    -p, --parent\n"
 	"          Create the missing dirname components of the specified OUTPUT directory.\n\n"
 	"    -t, --threads <COUNT>\n"
 	"          Spawn COUNT worker threads for processing the domain names.\n\n"
