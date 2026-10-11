@@ -55,6 +55,8 @@ static const char RunHelp[] = {
 	"          Use FILE as the standard input stream of the specified PROGRAM.\n\n"
 	"    -O, --stdout <FILE>\n"
 	"          Use FILE as the standard output stream of the specified PROGRAM.\n\n"
+	"    -p, --parent\n"
+	"          Create the missing dirname components of the specified FILE.\n\n"
 	"    -V, --version\n"
 	"          Display the version and license information of this program and exit.\n\n"
 	"    -v, --verbose\n"
@@ -139,9 +141,14 @@ struct RunOpt {
 	unsigned short int Info;
 
 	//+=====================================================================================================+
+	//| '--parent' / '-p'.                                                                                  |
+	//+=====================================================================================================+
+	unsigned char Parent;
+
+	//+=====================================================================================================+
 	//| '--verbose' / '-v'.                                                                                 |
 	//+=====================================================================================================+
-	unsigned short int Verbose;
+	unsigned char Verbose;
 };
 
 //+=============================================================================================================+

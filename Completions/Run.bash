@@ -21,6 +21,7 @@ _Run() {
 		--env
 		--from-path
 		--help
+		--parent
 		--stdinp
 		--stderr
 		--stdout

@@ -199,7 +199,75 @@ static int RunClose__(struct BifrostStdio Stdinp, struct BifrostStdio Stderr, st
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
 static int Run__(struct BifrostHeap Stack[], char *Argv[], char *Envp[], struct RunOpt UserOpt) {
+	struct BifrostStdio Stdinp = {
+		.File = -1,
+		.Flag = (UserOpt.Stdinp.Arg != NULL) ? BIFROST_STDIO_USERFD : BIFROST_STDIO_PARENT
+	};
+
+	struct BifrostStdio Stderr = {
+		.File = -1,
+		.Flag = (UserOpt.Stderr.Arg != NULL) ? BIFROST_STDIO_USERFD : BIFROST_STDIO_PARENT
+	};
+
+	struct BifrostStdio Stdout = {
+		.File = -1,
+		.Flag = (UserOpt.Stdout.Arg != NULL) ? BIFROST_STDIO_USERFD : BIFROST_STDIO_PARENT
+	};
+
+	struct { struct BifrostStdio *Ptr; const char *Info; const char *Path; } Stdio[] = {
+		{
+			.Ptr  = &Stdinp,
+			.Info = "standard input file",
+			.Path = UserOpt.Stdinp.Arg,
+		},
+		{
+			.Ptr  = &Stderr,
+			.Info = "standard error file",
+			.Path = UserOpt.Stderr.Arg,
+		},
+		{
+			.Ptr  = &Stdout,
+			.Info = "standard output file",
+			.Path = UserOpt.Stdout.Arg,
+		},
+	};
+
 	int Error = 0;
+
+	for (size_t Index = 0; Index < sizeof(Stdio) / sizeof(Stdio[0]); Index += 1) {
+		if (Stdio[Index].Ptr->Flag != BIFROST_STDIO_USERFD) {
+			continue;
+		}
+
+		Error = BifrostDirname(&Stack[1], Stdio[Index].Path);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to extract '%s' dirname: %s.\n", RUN, Stdio[Index].Path, strerror(-Error));
+			return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
+		}
+
+		if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
+			Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
+		}
+
+		if (UserOpt.Parent == 1) {
+			Error = BifrostCreateDir(&Stack[0], Stack[1].Ptr, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH, BIFROST_PATH_CREATEALL);
+
+			if (Error < 0 && Error != -EEXIST) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create target directory '%s': %s.\n", RUN, Stack[1].Ptr, strerror(-Error));
+				return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
+			}
+		}
+
+		Error = BifrostOpen(&Stack[0], Stdio[Index].Path, O_RDWR | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR, 0);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open %s '%s': %s.\n", RUN, Stdio[Index].Info, Stdio[Index].Path, strerror(-Error));
+			return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
+		}
+
+		Stdio[Index].Ptr->File = Error;
+	}
 
 	if (UserOpt.Path == 1) {
 		Error = RunSearchPath__(Stack, Argv[0]);
@@ -210,43 +278,6 @@ static int Run__(struct BifrostHeap Stack[], char *Argv[], char *Envp[], struct 
 		}
 
 		Argv[0] = Stack[1].Ptr;
-	}
-
-	struct BifrostStdio Stdinp = { .File = -1, .Flag = (UserOpt.Stdinp.Arg != NULL) ? BIFROST_STDIO_USERFD : BIFROST_STDIO_PARENT };
-	struct BifrostStdio Stderr = { .File = -1, .Flag = (UserOpt.Stderr.Arg != NULL) ? BIFROST_STDIO_USERFD : BIFROST_STDIO_PARENT };
-	struct BifrostStdio Stdout = { .File = -1, .Flag = (UserOpt.Stdout.Arg != NULL) ? BIFROST_STDIO_USERFD : BIFROST_STDIO_PARENT };
-
-	if (Stdinp.Flag == BIFROST_STDIO_USERFD) {
-		Error = BifrostOpen(&Stack[0], UserOpt.Stdinp.Arg, O_RDWR | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR, 0);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open standard input file '%s': %s.\n", RUN, UserOpt.Stdinp.Arg, strerror(-Error));
-			return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
-		}
-
-		Stdinp.File = Error;
-	}
-
-	if (Stderr.Flag == BIFROST_STDIO_USERFD) {
-		Error = BifrostOpen(&Stack[0], UserOpt.Stderr.Arg, O_RDWR | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR, 0);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open standard error file '%s': %s.\n", RUN, UserOpt.Stderr.Arg, strerror(-Error));
-			return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
-		}
-
-		Stderr.File = Error;
-	}
-
-	if (Stdout.Flag == BIFROST_STDIO_USERFD) {
-		Error = BifrostOpen(&Stack[0], UserOpt.Stdout.Arg, O_RDWR | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR, 0);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open standard output file '%s': %s.\n", RUN, UserOpt.Stdout.Arg, strerror(-Error));
-			return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
-		}
-
-		Stdout.File = Error;
 	}
 
 	Error = BifrostProcInit(Argv, Envp, UserOpt.Cwd.Arg, &Stdinp, &Stderr, &Stdout);
@@ -320,6 +351,12 @@ static int RunMain__(struct BifrostHeap Stack[], struct RunEnv Env[], int Argc, 
 			.LngOpt = "--help",
 			.ShtOpt = "-h",
 			.Ident  = 'h',
+			.HasArg = APOLLO_ARG_NOOPTARG,
+		},
+		{
+			.LngOpt = "--parent",
+			.ShtOpt = "-p",
+			.Ident  = 'p',
 			.HasArg = APOLLO_ARG_NOOPTARG,
 		},
 		{
@@ -441,6 +478,10 @@ static int RunMain__(struct BifrostHeap Stack[], struct RunEnv Env[], int Argc, 
 
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", RUN, OptRes.Option, OptRes.OptArg, UserOpt.Stdout.Opt, UserOpt.Stdout.Arg);
 				return TRONDHEIM_EXIT_FAILURE;
+
+			case 'p':
+				UserOpt.Parent = 1;
+				break;
 
 			case 'V':
 				UserOpt.Info = 1;

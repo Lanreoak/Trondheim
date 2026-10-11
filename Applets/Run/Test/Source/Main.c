@@ -304,7 +304,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"/usr/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -318,7 +318,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"/usr/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -332,7 +332,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"Run: Failed to wait for child process 'ls': No such file or directory." TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -346,7 +346,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -360,7 +360,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
 		"Run: Child process '/bin/ls' exited (error code 2)." TAIL,
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -374,7 +374,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"/bin/ls: cannot access '𘚟': No such file or directory" TAIL,
 		"Run: Child process '/bin/ls' exited (error code 2)." TAIL,
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -388,7 +388,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"/bin/ls: cannot access \"𘚟 s'ss\": No such file or directory" TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -402,7 +402,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"/bin/ls: cannot access '𘚟 ': No such file or directory" TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -416,7 +416,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"/bin/ls: cannot access ' 𘚟': No such file or directory" TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -430,7 +430,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"/bin/ls: cannot access ' ': No such file or directory" TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -486,7 +486,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"ls: cannot access 's': No such file or directory" TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -500,7 +500,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"Run: Cannot proceed: '-d:/usr/bin/' conflicts with previous directive '--cwd:/usr/bin'." TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -514,7 +514,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"",
 		"cat" TAIL,
-		0
+		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
@@ -529,7 +529,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"PATH=/usr/bin:/bin" TAIL
 		"HOME=/home/user" TAIL,
-		0
+		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
@@ -544,7 +544,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"PATH=/usr/bin:/bin" TAIL
 		"HOME=/home/user" TAIL,
-		0
+		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
@@ -558,7 +558,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"Run: Cannot proceed: '-e:HOME=/home/users' conflicts with previous directive '--env:HOME=/home/user'." TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -572,7 +572,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"Run: Failed to find binary '/bin/env' in PATH: No such file or directory." TAIL,
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -656,7 +656,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"",
 		"",
-		1
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
@@ -715,7 +715,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			"",
 			"",
 			"",
-			1
+			TRONDHEIM_EXIT_FAILURE
 		);
 
 		{
@@ -794,6 +794,132 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test file '%s': %s.\n", Stdout, strerror(-Error));
+				return;
+			}
+		}
+	}
+
+	//+=====================================================================================================+
+	//| Run --stderr RunFolder1/Ls.stderr --stdout RunFolder2/Ls.stdout ls /bin/cat /root.                  |
+	//+=====================================================================================================+
+	{
+		char Stderr[] = "RunFolder1/Ls.stderr"; char Remerr[] = "RunFolder1";
+		char Stdout[] = "RunFolder2/Ls.stdout"; char Remout[] = "RunFolder2";
+
+		{
+			Error = BifrostRemove(&Stack[0], Remerr, BIFROST_PATH_REMOVEALL);
+
+			if (Error < 0 && Error != -ENOENT) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remerr, strerror(-Error));
+				return;
+			}
+
+			Error = BifrostRemove(&Stack[0], Remout, BIFROST_PATH_REMOVEALL);
+
+			if (Error < 0 && Error != -ENOENT) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remout, strerror(-Error));
+				return;
+			}
+
+			BifrostTestBin(
+				&Stack[0],
+				(char *[]) { Stack[1].Ptr, RUN, "--stderr", Stderr, "--stdout", Stdout, "/usr/bin/ls", "/bin/cat", "/root", NULL },
+				NULL,
+				NULL,
+				"",
+				"Run: Failed to open standard error file 'RunFolder1/Ls.stderr': No such file or directory." TAIL,
+				"",
+				TRONDHEIM_EXIT_FAILURE
+			);
+		}
+
+		BifrostTestBin(
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, RUN, "--stderr", Stderr, "--stdout", Stdout, "--parent", "--verbose", "/usr/bin/ls", "/bin/cat", "/root", NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"Run: Child process '/usr/bin/ls' exited (error code 2)." TAIL,
+			TRONDHEIM_EXIT_FAILURE
+		);
+
+		{
+			int ErrFd = BifrostOpen(&Stack[0], Stderr, O_RDONLY, 0, 0);
+
+			if (ErrFd < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Stderr, strerror(-ErrFd));
+				return;
+			}
+
+			Error = BifrostRead((Stack[2].Len = 0, &Stack[2]), 0, ErrFd, 0), close(ErrFd);
+
+			if (Error < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to read from '%s': %s.\n", Stderr, strerror(-Error));
+				return;
+			}
+
+			struct BifrostSlice Slice = { .Ptr = "/usr/bin/ls: cannot open directory '/root': Permission denied" TAIL, .Len = strlen(Slice.Ptr) };
+
+			if (Stack[2].Len != Slice.Len || memcmp(Stack[2].Ptr, Slice.Ptr, Slice.Len) != 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0,
+					"[-] TEST FAILED: Stderr mismatch\n"
+					"\t+=======================================================================================================+\n"
+					"\t| Expected Result.                                                                                      |\n"
+					"\t+=======================================================================================================+\n"
+					"\tLen: %zu, Ptr: '%s'\n"
+					"\t+=======================================================================================================+\n"
+					"\t| Actual Result.                                                                                        |\n"
+					"\t+=======================================================================================================+\n"
+					"\tLen: %zu, Ptr: '%s'\n", Slice.Len, Slice.Ptr, Stack[2].Len, Stack[2].Ptr
+				);
+				return;
+			}
+
+			Error = BifrostRemove(&Stack[0], Remerr, BIFROST_PATH_REMOVEALL);
+
+			if (Error < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test file '%s': %s.\n", Remerr, strerror(-Error));
+				return;
+			}
+		}
+
+		{
+			int OutFd = BifrostOpen(&Stack[0], Stdout, O_RDONLY, 0, 0);
+
+			if (OutFd < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Stdout, strerror(-OutFd));
+				return;
+			}
+
+			Error = BifrostRead((Stack[2].Len = 0, &Stack[2]), 0, OutFd, 0), close(OutFd);
+
+			if (Error < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to read from '%s': %s.\n", Stdout, strerror(-Error));
+				return;
+			}
+
+			struct BifrostSlice Slice = { .Ptr = "/bin/cat" TAIL TAIL, .Len = strlen(Slice.Ptr) };
+
+			if (Stack[2].Len != Slice.Len || memcmp(Stack[2].Ptr, Slice.Ptr, Slice.Len) != 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0,
+					"[-] TEST FAILED: Stdout mismatch\n"
+					"\t+=======================================================================================================+\n"
+					"\t| Expected Result.                                                                                      |\n"
+					"\t+=======================================================================================================+\n"
+					"\tLen: %zu, Ptr: '%s'\n"
+					"\t+=======================================================================================================+\n"
+					"\t| Actual Result.                                                                                        |\n"
+					"\t+=======================================================================================================+\n"
+					"\tLen: %zu, Ptr: '%s'\n", Slice.Len, Slice.Ptr, Stack[2].Len, Stack[2].Ptr
+				);
+				return;
+			}
+
+			Error = BifrostRemove(&Stack[0], Remout, BIFROST_PATH_REMOVEALL);
+
+			if (Error < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test file '%s': %s.\n", Remout, strerror(-Error));
 				return;
 			}
 		}

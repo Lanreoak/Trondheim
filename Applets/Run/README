@@ -72,6 +72,9 @@ Options:
     -O, --stdout <FILE>
           Use FILE as the standard output stream of the specified PROGRAM.
 
+    -p, --parent
+          Create the missing dirname components of the specified FILE.
+
     -V, --version
           Display the version and license information of this program and exit.
 
