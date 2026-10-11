@@ -26,11 +26,11 @@
 //+=============================================================================================================+
 //| Version guards.                                                                                             |
 //+=============================================================================================================+
-#if (APOLLO_VERSION != 20260825L)
+#if (APOLLO_VERSION != 20261003L)
 	#error "Unsupported libApollo version detected."
 #endif
 
-#if (BIFROST_VERSION != 20260825L)
+#if (BIFROST_VERSION != 20261003L)
 	#error "Unsupported libBifrost version detected."
 #endif
 
@@ -38,34 +38,37 @@
 //| Program information.                                                                                        |
 //+=============================================================================================================+
 #define TRONDHEIM "Trondheim"
-#define TRONDHEIM_VERSION "2026.08.26"
+#define TRONDHEIM_VERSION "v2026.10.12"
 
 //+=============================================================================================================+
 //| Usage information.                                                                                          |
 //+=============================================================================================================+
 static const char TrondheimHelp[] = {
-	TRONDHEIM " - Execute a built-in PROGRAM with the given ARGUMENTs.\n\n"
-	"Usage:\n"
-	"    " TRONDHEIM " [--] PROGRAM [OPTION...] [ARGUMENT...]\n"
-	"    " TRONDHEIM " [OPTION <DIRECTORY>]\n"
-	"    PROGRAM [OPTION...] [ARGUMENT...]\n\n"
+	TRONDHEIM " - " TRONDHEIM_VERSION "\n\n"
+	"Description:\n"
+	"    " TRONDHEIM " [--] PROGRAM [OPTION...] [ARGUMENT...]\n\n"
+	"    " TRONDHEIM " is a multi-call binary. Create symbolic (or hard) links to " TRONDHEIM " for each built-in\n"
+	"    PROGRAM, and " TRONDHEIM " will act like whatever it was invoked as. Use '" TRONDHEIM " PROGRAM --help'\n"
+	"    to learn about any built-in PROGRAM.\n\n"
 	"Options:\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
 	"    -I, --install <DIRECTORY>\n"
-	"          Create links for all available built-in PROGRAMs in the specified DIRECTORY.\n"
-	"          DIRECTORY will be created (iteratively), if it does not already exist.\n\n"
+	"          Create symbolic links for all available built-in PROGRAMs in the specified DIRECTORY.\n\n"
 	"    -l, --list\n"
 	"          List all available built-in PROGRAMs.\n\n"
+	"    -p, --parent\n"
+	"          Create the missing dirname components of the specified DIRECTORY.\n\n"
 	"    -V, --version\n"
 	"          Display the version and license information of this program and exit.\n\n"
 	"    -v, --verbose\n"
-	"          Show what action is being performed. Note that error messages will always be\n"
-	"          printed to the standard error stream, even when this option is not specified.\n\n"
-	"Create symbolic (or hard) links to " TRONDHEIM " for each built-in PROGRAM, and " TRONDHEIM "\n"
-	"will act like whatever it was invoked as. Use '" TRONDHEIM " PROGRAM --help' to learn\n"
-	"about any built-in PROGRAM.\n\n"
-	"You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.\n"
+	"          Show what action is being performed. Note that error messages will always be printed\n"
+	"          to the standard error stream, even when this option is not specified.\n\n"
+	"Metadata:\n"
+	"    Written by Kolade Ayomide.\n\n"
+	"    " TRONDHEIM " is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.\n\n"
+	"Reporting bugs:\n"
+	"    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.\n"
 };
 
 //+=============================================================================================================+
@@ -121,7 +124,7 @@ enum {
 };
 
 //+=============================================================================================================+
-//| Built-in program.                                                                                          |
+//| Built-in program.                                                                                           |
 //+=============================================================================================================+
 struct TrondheimApplet {
 	//+=====================================================================================================+
@@ -130,14 +133,9 @@ struct TrondheimApplet {
 	const char *Name;
 
 	//+=====================================================================================================+
-	//| The built-in program with '.exe' file extension.                                                    |
-	//+=====================================================================================================+
-	const char *Alt;
-
-	//+=====================================================================================================+
 	//| The main function of the built-in program.                                                          |
 	//+=====================================================================================================+
-	int (*Func)(struct BifrostHeap *Heap, int Argc, char *Argv[]);
+	int (*Func)(struct BifrostHeap Stack[], int Argc, char *Argv[]);
 };
 
 //+=============================================================================================================+
@@ -165,9 +163,14 @@ struct TrondheimOpt {
 	unsigned short int List;
 
 	//+=====================================================================================================+
+	//| '--parent' / '-p'.                                                                                  |
+	//+=====================================================================================================+
+	unsigned char Parent;
+
+	//+=====================================================================================================+
 	//| '--verbose' / '-v'.                                                                                 |
 	//+=====================================================================================================+
-	unsigned short int Verbose;
+	unsigned char Verbose;
 };
 
 //+=============================================================================================================+
@@ -175,16 +178,16 @@ struct TrondheimOpt {
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * Argv:                                                                                                     |
+//| - Argv:                                                                                                     |
 //|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
 //|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
-//| * Argc:                                                                                                     |
+//| - Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
@@ -195,7 +198,7 @@ struct TrondheimOpt {
 //+=============================================================================================================+
 //| Refer to ../Source/Trondheim.c.                                                                             |
 //+=============================================================================================================+
-int TrondheimMain(struct BifrostHeap *Heap, int Argc, char *Argv[]);
+int TrondheimMain(struct BifrostHeap Stack[], int Argc, char *Argv[]);
 
 //+=============================================================================================================+
 //| INCLUDE GUARD.                                                                                              |

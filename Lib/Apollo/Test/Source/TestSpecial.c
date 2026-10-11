@@ -20,27 +20,46 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if defined(_WIN32)
-	#define BIN "./Build/Special.exe"
-	#define TAIL "\r\n"
-#else
-	#define BIN "./Build/Special"
-	#define TAIL "\n"
-#endif
+#define TAIL "\n"
 
-static void RunTest__(struct BifrostHeap *Heap) {
-	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
+static void RunTest__(struct BifrostHeap Stack[]) {
+	(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0,
 		"+===============================================================================================================+\n"
 		"| Running ApolloParseOpt() subcommand tests.                                                                    |\n"
 		"+===============================================================================================================+\n"
 	);
 
+	int Error = BifrostExecPath(&Stack[0]);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to resolve current executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
+
+	Error = BifrostDirname(&Stack[1], Stack[0].Ptr);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[1], STDERR_FILENO, 0, "Failed to extract '%s' basename: %s.\n", Stack[0].Ptr, strerror(-Error));
+		return;
+	}
+
+	if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
+		Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
+	}
+
+	Error = BifrostHeapAppend(&Stack[1], "%s%s", BIFROST_PATHSEP, "Special");
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to append test executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
+
 	//+=====================================================================================================+
 	//| Special commit --help.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "Commit", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -53,8 +72,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special commit --/help.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "Commit", "--/help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--/help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -67,8 +86,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --/.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -81,8 +100,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special -/.                                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -95,8 +114,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --.                                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", NULL },
 		NULL,
 		NULL,
 		"",
@@ -109,8 +128,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special Commit --.                                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "Commit", "--", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--", NULL },
 		NULL,
 		NULL,
 		"",
@@ -123,8 +142,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --never-matched=ersta.                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--never-matched", "ersta", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--never-matched", "ersta", NULL },
 		NULL,
 		NULL,
 		"",
@@ -137,8 +156,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --never-matched=ersta.                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n=ersta", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-n=ersta", NULL },
 		NULL,
 		NULL,
 		"",
@@ -151,8 +170,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --never-matched.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--never-matched", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--never-matched", NULL },
 		NULL,
 		NULL,
 		"",
@@ -165,8 +184,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --never-matched.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-n", NULL },
 		NULL,
 		NULL,
 		"",
@@ -179,8 +198,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --/never-matched.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/never-matched", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/never-matched", NULL },
 		NULL,
 		NULL,
 		"",
@@ -193,8 +212,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --/never-matched.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-/n", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-/n", NULL },
 		NULL,
 		NULL,
 		"",
@@ -207,8 +226,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --tower=sd.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--tower=sd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--tower=sd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -221,8 +240,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --heling=s.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--heling=s", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--heling=s", NULL },
 		NULL,
 		NULL,
 		"",
@@ -237,62 +256,62 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	{
 		struct TestUnicode { char **Inp; const char *Out; } Args[] = {
 			{
-				.Inp = (char *[]) { BIN, "-}", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-}", NULL },
 				.Out = "Special: Invalid option -- '}'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-€", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-€", NULL },
 				.Out = "Special: Invalid option -- '€'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-߿", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-߿", NULL },
 				.Out = "Special: Invalid option -- '߿'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-ࠀ", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-ࠀ", NULL },
 				.Out = "Special: Invalid option -- 'ࠀ'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-က", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-က", NULL },
 				.Out = "Special: Invalid option -- 'က'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-쿿", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-쿿", NULL },
 				.Out = "Special: Invalid option -- '쿿'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-퀀", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-퀀", NULL },
 				.Out = "Special: Invalid option -- '퀀'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-ퟀ", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-ퟀ", NULL },
 				.Out = "Special: Invalid option -- 'ퟀ'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-\uE000", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-\uE000", NULL },
 				.Out = "Special: Invalid option -- '\uE000'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-\uFFFF", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-\uFFFF", NULL },
 				.Out = "Special: Invalid option -- '\uFFFF'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-𐀀", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-𐀀", NULL },
 				.Out = "Special: Invalid option -- '𐀀'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-𘚟", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-𘚟", NULL },
 				.Out = "Special: Invalid option -- '𘚟'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-■", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-■", NULL },
 				.Out = "Special: Invalid option -- '■'" TAIL,
 			},
 		};
 
 		for (size_t Index = 0; Index < sizeof(Args) / sizeof(Args[0]); Index += 1) {
 			BifrostTestBin(
-				Heap,
+				&Stack[0],
 				Args[Index].Inp,
 				NULL,
 				NULL,
@@ -309,8 +328,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| --testing=1212 -kdp23 -- broken_symlink_copy.                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-y=-23", "--help", "--testing=1212", "-kdp23", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-y=-23", "--help", "--testing=1212", "-kdp23", NULL },
 		NULL,
 		NULL,
 		"",
@@ -334,8 +353,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --/help -/kppow -/p12 -p 1445 -/p=56675 -y=-23 --/help --testing=1212 -/kdp23.              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help", "-/kppow", "-/p12", "-p", "1445", "-/p=56675", "-y=-23", "--/help", "--testing=1212", "-/kdp23", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/help", "-/kppow", "-/p12", "-p", "1445", "-/p=56675", "-y=-23", "--/help", "--testing=1212", "-/kdp23", NULL },
 		NULL,
 		NULL,
 		"",
@@ -350,8 +369,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special -- --■.                                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "--■", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "--■", NULL },
 		NULL,
 		NULL,
 		"",
@@ -364,8 +383,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special -- --.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "--", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "--", NULL },
 		NULL,
 		NULL,
 		"",
@@ -378,8 +397,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special -- -.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "-", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "-", NULL },
 		NULL,
 		NULL,
 		"",
@@ -392,8 +411,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special -.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-", NULL },
 		NULL,
 		NULL,
 		"",
@@ -406,8 +425,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special Commit --help.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "Commit", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -420,8 +439,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special -- Commit --help.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "Commit", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "Commit", "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -434,8 +453,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --help Commit.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "Commit", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "Commit", NULL },
 		NULL,
 		NULL,
 		"",
@@ -448,8 +467,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --help -- Commit.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "--", "Commit", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "--", "Commit", NULL },
 		NULL,
 		NULL,
 		"",
@@ -462,8 +481,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --help Commit --something.                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "Commit", "--something", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "Commit", "--something", NULL },
 		NULL,
 		NULL,
 		"",
@@ -477,8 +496,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special --help -- Commit --something.                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "--", "Commit", "--something", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "--", "Commit", "--something", NULL },
 		NULL,
 		NULL,
 		"",
@@ -492,8 +511,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special -- --help -- Commit --something.                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "--help", "--", "Commit", "--something", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "--help", "--", "Commit", "--something", NULL },
 		NULL,
 		NULL,
 		"",
@@ -506,8 +525,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special -- Commit -- --help --something.                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "Commit", "--", "--help", "--something", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "Commit", "--", "--help", "--something", NULL },
 		NULL,
 		NULL,
 		"",
@@ -521,8 +540,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special -- Commit -sh -- --help --something.                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "Commit", "-sh", "--", "--help", "--something", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "Commit", "-sh", "--", "--help", "--something", NULL },
 		NULL,
 		NULL,
 		"",
@@ -538,8 +557,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special.                                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, NULL },
 		NULL,
 		NULL,
 		"",
@@ -552,8 +571,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special Commit sd -.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "Commit", "sd", "-", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "sd", "-", NULL },
 		NULL,
 		NULL,
 		"",
@@ -567,8 +586,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Special -- Commit sd -.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "Commit", "sd", "-", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "Commit", "sd", "-", NULL },
 		NULL,
 		NULL,
 		"",
@@ -580,6 +599,24 @@ static void RunTest__(struct BifrostHeap *Heap) {
 }
 
 int main(void) {
-	struct BifrostHeap Heap = { 0 };
-	return RunTest__(&Heap), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), 0;
+	struct BifrostHeap Stack[] = {
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+	};
+
+	RunTest__(Stack);
+
+	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
+		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+	}
+
+	return 0;
 }

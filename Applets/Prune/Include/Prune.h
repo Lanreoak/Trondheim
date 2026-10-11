@@ -21,6 +21,7 @@
 #if !defined(PRUNE)
 
 #include <pthread.h>
+
 #include "Trondheim.h"
 
 //+=============================================================================================================+
@@ -29,35 +30,50 @@
 #define PRUNE "Prune"
 
 //+=============================================================================================================+
+//| Output files.                                                                                               |
+//+=============================================================================================================+
+#define PRUNE_FILE_INVALID PRUNE ".Invalid.txt"
+#define PRUNE_FILE_OUTPUT  PRUNE ".txt"
+#define PRUNE_FILE_REMOVED PRUNE ".Removed.txt"
+
+//+=============================================================================================================+
 //| Usage information.                                                                                          |
 //+=============================================================================================================+
 static const char PruneHelp[] = {
-	PRUNE " - Remove redundant wildcard domain names from INPUT.\n\n"
-	"Usage:\n"
-	"    " PRUNE " OPTION... INPUT OUTPUT\n\n"
+	PRUNE " - " TRONDHEIM_VERSION "\n\n"
+	"Description:\n"
+	"    " PRUNE " [OPTION...] [--] INPUT OUTPUT\n\n"
+	"    " PRUNE " is a system utility for validating, de-duplicating and removing redundant entries from\n"
+	"    the specified INPUT wildcard domain name blacklist or whitelist file.\n\n"
+	"    Because your typical wildcard domain blacklist or whitelist file, is aggregated from multiple\n"
+	"    hostfile sources, there are usually several redundant (and invalid) entries. For example, a\n"
+	"    list that contains *.example.com, *.testing.example.com, *.subdomain.testing.example.com...\n"
+	"    The subdomain entries are redundant since the base domainname, *.example.com already exists in\n"
+	"    the list.\n\n"
+	"    Upon processing of INPUT, three files will be created in the specified OUTPUT directory:\n"
+	"          " PRUNE ".txt         -- INPUT with all the invalid and redundant (sub)domains removed.\n"
+	"          " PRUNE ".Removed.txt -- The redundant (sub)domain names removed from INPUT.\n"
+	"          " PRUNE ".Invalid.txt -- The invalid domain names removed from INPUT.\n\n"
 	"Options:\n"
-	"    -b, --backup <SUFFIX>\n"
-	"          Create a backup of the specified OUTPUT file if it already exists. The existing\n"
-	"          file will be renamed by attaching SUFFIX to the original file name.\n\n"
-	"    -c, --clobber\n"
-	"          Overwrite the specified OUTPUT file without prompting the user.\n\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
-	"    -i, --interactive\n"
-	"          Display an interactive prompt before overwriting the specified OUTPUT file.\n\n"
 	"    -n, --no-limit\n"
-	"          By default, the maximum number of bytes read from the INPUT file is capped at\n"
-	"          128 MiB. This option removes that limit.\n\n"
-	"    -p, --parent\n"
-	"          Iteratively create the missing parent directories of the specified OUTPUT file.\n\n"
+	"          By default, the maximum number of bytes read from the INPUT file is capped at 128 MiB,\n"
+	"          this option removes that limit.\n\n"
+	"    -p, --parent <FILE>\n"
+	"          Create the missing dirname components of the specified OUTPUT directory.\n\n"
 	"    -t, --threads <COUNT>\n"
 	"          Spawn COUNT worker threads for processing the domain names.\n\n"
 	"    -V, --version\n"
 	"          Display the version and license information of this program and exit.\n\n"
 	"    -v, --verbose\n"
-	"          Show what action is being performed. Note that error messages will always be\n"
-	"          printed to the standard error stream, even when this option is not specified.\n\n"
-	"You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.\n"
+	"          Show what action is being performed. Note that error messages will always be printed\n"
+	"          to the standard error stream, even when this option is not specified.\n\n"
+	"Metadata:\n"
+	"    Written by Kolade Ayomide.\n\n"
+	"    " PRUNE " is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.\n\n"
+	"Reporting bugs:\n"
+	"    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.\n"
 };
 
 //+=============================================================================================================+
@@ -82,7 +98,7 @@ struct PruneArray {
 	char **Ptr;
 
 	//+=====================================================================================================+
-	//| The amount of domain names in Ptr.                                                                  |
+	//| The amount of strings in Ptr.                                                                       |
 	//+=====================================================================================================+
 	size_t Len;
 
@@ -90,11 +106,6 @@ struct PruneArray {
 	//| The amount of memory allocated to Ptr.                                                              |
 	//+=====================================================================================================+
 	size_t Cap;
-
-	//+=====================================================================================================+
-	//| The amount of invalid domain names in the input file.                                               |
-	//+=====================================================================================================+
-	size_t Inv;
 };
 
 //+=============================================================================================================+
@@ -102,24 +113,9 @@ struct PruneArray {
 //+=============================================================================================================+
 struct PruneOpt {
 	//+=====================================================================================================+
-	//| '--backup' / '-b'.                                                                                  |
-	//+=====================================================================================================+
-	struct { const char *Opt; const char *Arg; } Backup;
-
-	//+=====================================================================================================+
 	//| '--threads' / '-t'.                                                                                 |
 	//+=====================================================================================================+
 	struct { const char *Opt; const char *Arg; size_t Val; } Thread;
-
-	//+=====================================================================================================+
-	//| '--clobber' / '-c'.                                                                                 |
-	//+=====================================================================================================+
-	const char *Clobber;
-
-	//+=====================================================================================================+
-	//| '--interactive' / '-i'.                                                                             |
-	//+=====================================================================================================+
-	const char *Interactive;
 
 	//+=====================================================================================================+
 	//| '--help' / '-h'.                                                                                    |
@@ -150,7 +146,7 @@ struct PruneOpt {
 //+=============================================================================================================+
 //| Worker thread.                                                                                              |
 //+=============================================================================================================+
-struct PruneThread {
+struct PruneWorker {
 	//+=====================================================================================================+
 	//| Thread synchronization barrier.                                                                     |
 	//+=====================================================================================================+
@@ -162,12 +158,12 @@ struct PruneThread {
 	char **Ptr;
 
 	//+=====================================================================================================+
-	//| The number of domain names in Ptr.                                                                  |
+	//| The amount of domain names in Ptr.                                                                  |
 	//+=====================================================================================================+
 	size_t Len;
 
 	//+=====================================================================================================+
-	//| The number of duplicate domain names in Ptr.                                                        |
+	//| The amount of duplicate domain names in Ptr.                                                        |
 	//+=====================================================================================================+
 	size_t Removed;
 
@@ -182,16 +178,16 @@ struct PruneThread {
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * Argv:                                                                                                     |
+//| - Argv:                                                                                                     |
 //|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
 //|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
-//| * Argc:                                                                                                     |
+//| - Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
@@ -202,7 +198,7 @@ struct PruneThread {
 //+=============================================================================================================+
 //| Refer to ../Source/Prune.c.                                                                                 |
 //+=============================================================================================================+
-int PruneMain(struct BifrostHeap *Heap, int Argc, char *Argv[]);
+int PruneMain(struct BifrostHeap Stack[], int Argc, char *Argv[]);
 
 //+=============================================================================================================+
 //| INCLUDE GUARD.                                                                                              |

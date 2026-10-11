@@ -31,36 +31,41 @@
 //| Usage information.                                                                                          |
 //+=============================================================================================================+
 static const char SwapfileHelp[] = {
-	SWAPFILE " - Create and setup a FILE for paging and swapping.\n\n"
-	"Usage:\n"
-	"     " SWAPFILE " OPTION... FILE\n\n"
+	SWAPFILE " - " TRONDHEIM_VERSION "\n\n"
+	"Description:\n"
+	"    " SWAPFILE " OPTION... [--] FILE\n\n"
+	"    " SWAPFILE " is a system utility for creating and setting-up a FILE for paging and swapping.\n\n"
 	"Options:\n"
 	"    -b, --backup <SUFFIX>\n"
-	"          Create a backup of the specified file if it already exists. The existing FILE\n"
-	"          will be renamed by attaching SUFFIX to the original file name.\n\n"
+	"          Create a backup of the specified FILE if it already exists. The existing FILE will be\n"
+	"          renamed by attaching SUFFIX to the original file name.\n\n"
 	"    -c, --clobber\n"
 	"          Overwrite the specified FILE without prompting the user.\n\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
 	"    -i, --interactive\n"
 	"          Display an interactive prompt before overwriting the specified FILE.\n\n"
-	"    -p, --parent\n"
-	"          Iteratively create the missing parent directories of the specified FILE.\n\n"
 	"    -P, --priority <PRIORITY>\n"
-	"          Specify the swapfile PRIORITY. Where PRIORITY is an integer between 0 and\n"
-	"          32767.\n\n"
+	"          Change the swapfile priority to PRIORITY, where PRIORITY is a positive integer between\n"
+	"          0 and 32767.\n\n"
+	"    -p, --parent\n"
+	"          Create the missing dirname components of the specified FILE.\n\n"
 	"    -S, --sparse-file\n"
-	"          Create the new FILE by preallocating blocks instead of filling a file with\n"
-	"          zeroes. Support for this option depends on the underlying filesystem.\n\n"
+	"          Create the specified FILE by preallocating blocks instead of filling it with zeroes.\n"
+	"          Support for this option depends on the underlying filesystem.\n\n"
 	"    -s, --size <SIZE>\n"
-	"          Specify the SIZE of the swap FILE. The SIZE must be specified with a size\n"
-	"          suffix, which is either (case insensitive) MiB or GiB (The 'iB' is optional).\n\n"
+	"          Specify the SIZE of the swapfile. SIZE must be specified as a positive integer with a\n"
+	"          size suffix, which is either (case insensitive) MiB or GiB (The 'iB' is optional).\n\n"
 	"    -V, --version\n"
 	"          Display the version and license information of this program and exit.\n\n"
 	"    -v, --verbose\n"
-	"          Show what action is being performed. Note that error messages will always be\n"
-	"          printed to the standard error stream, even when this option is not specified.\n\n"
-	"You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.\n"
+	"          Show what action is being performed. Note that error messages will always be printed\n"
+	"          to the standard error stream, even when this option is not specified.\n\n"
+	"Metadata:\n"
+	"    Written by Kolade Ayomide.\n\n"
+	"    " SWAPFILE " is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.\n\n"
+	"Reporting bugs:\n"
+	"    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.\n"
 };
 
 //+=============================================================================================================+
@@ -135,16 +140,16 @@ struct SwapfileOpt {
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * Argv:                                                                                                     |
+//| - Argv:                                                                                                     |
 //|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
 //|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
-//| * Argc:                                                                                                     |
+//| - Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
@@ -155,7 +160,7 @@ struct SwapfileOpt {
 //+=============================================================================================================+
 //| Refer to ../Source/Swapfile.c.                                                                              |
 //+=============================================================================================================+
-int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]);
+int SwapfileMain(struct BifrostHeap Stack[], int Argc, char *Argv[]);
 
 //+=============================================================================================================+
 //| INCLUDE GUARD.                                                                                              |

@@ -16,35 +16,55 @@
 //+=============================================================================================================+
 
 #include <errno.h>
-#include <stdlib.h>
+#include <fcntl.h>
+#include <string.h>
 
 #include "Run.h"
 
-#if defined(_WIN32)
-	#define BIN "./Build/Trondheim.exe", "Run"
-	#define TAIL "\r\n"
-#else
-	#define BIN "./Build/Trondheim", "Run"
-	#define TAIL "\n"
-#endif
+#define TAIL "\n"
 
-static void RunTest__(struct BifrostHeap *Heap) {
-	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
+static void RunTest__(struct BifrostHeap Stack[]) {
+	(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0,
 		"+===============================================================================================================+\n"
 		"| Running Run tests.                                                                                            |\n"
 		"+===============================================================================================================+\n"
 	);
 
+	int Error = BifrostExecPath(&Stack[0]);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to resolve current executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
+
+	Error = BifrostDirname(&Stack[1], Stack[0].Ptr);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[1], STDERR_FILENO, 0, "Failed to extract '%s' basename: %s.\n", Stack[0].Ptr, strerror(-Error));
+		return;
+	}
+
+	if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
+		Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
+	}
+
+	Error = BifrostHeapAppend(&Stack[1], "%s%s", BIFROST_PATHSEP, TRONDHEIM);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to append test executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
+
 	//+=====================================================================================================+
 	//| Run --/help.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--/help", NULL },
 		NULL,
 		NULL,
 		"",
-		"Run: Cannot proceed: Missing executable program argument." TAIL,
+		"Run: Cannot proceed: No PROGRAM argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -53,8 +73,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --help=sdsd.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help=sdsd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--help=sdsd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -67,8 +87,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --/help=sdsd.                                                                                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help=sdsd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--/help=sdsd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -81,8 +101,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --does-not-exist.                                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--does-not-exist", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--does-not-exist", NULL },
 		NULL,
 		NULL,
 		"",
@@ -95,12 +115,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --.                                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--", NULL },
 		NULL,
 		NULL,
 		"",
-		"Run: Cannot proceed: Missing executable program argument." TAIL,
+		"Run: Cannot proceed: No PROGRAM argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -109,8 +129,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --/.                                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -123,8 +143,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --/does-not-exist.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/does-not-exist", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--/does-not-exist", NULL },
 		NULL,
 		NULL,
 		"",
@@ -137,8 +157,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run -/.                                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -151,8 +171,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run -2sd.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-2sd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-2sd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -162,169 +182,15 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Run -nall,stderr,test.                                                                              |
+	//| Run --verbose.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-nall,stderr,test", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--verbose", NULL },
 		NULL,
 		NULL,
 		"",
-		"Run: Cannot proceed: Invalid suboption 'test' in directive '-n:all,stderr,test'." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Run -n all, stderr,test.                                                                            |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n", "all, stderr,test", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Invalid suboption ' stderr' in directive '-n:all, stderr,test'." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Run -n ,all, stderr,test.                                                                           |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n", ",all, stderr,test", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Invalid suboption '' in directive '-n:,all, stderr,test'." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Run -n ' '.                                                                                         |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n ", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Invalid suboption ' ' in directive '-n: '." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Run -n a.                                                                                           |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n", "a", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Invalid suboption 'a' in directive '-n:a'." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Run -n al.                                                                                          |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n", "al", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Invalid suboption 'al' in directive '-n:al'." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Run -n all.                                                                                         |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n", "all", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Missing executable program argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Run -n all,stderr ,stdout.                                                                          |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-nall,stderr ,stdout", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Invalid suboption 'stderr ' in directive '-n:all,stderr ,stdout'." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Run -n all,stderr.stdout.                                                                           |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-nall,stderr.stdout", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Invalid suboption 'stderr.stdout' in directive '-n:all,stderr.stdout'." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Run --no-output all,stderr.stdout.                                                                  |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--no-output", "all,stderr.stdout", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Invalid suboption 'stderr.stdout' in directive '--no-output:all,stderr.stdout'." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Run -n all,stderr,stdout.                                                                           |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n", "all,stderr,stdout", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Missing executable program argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Run --no-output all,stderr,stdout.                                                                  |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--no-output", "all,stderr,stdout", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Missing executable program argument." TAIL,
+		"Run: Cannot proceed: No PROGRAM argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -333,80 +199,22 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --verbose.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--verbose", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-v", NULL },
 		NULL,
 		NULL,
 		"",
-		"Run: Cannot proceed: Missing executable program argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Run --verbose.                                                                                      |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-v", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Missing executable program argument." TAIL,
+		"Run: Cannot proceed: No PROGRAM argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
-
-	//+=====================================================================================================+
-	//| Run --stdin something --stdin something --stdin something.                                          |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--stdin", "something", "--stdin", "something", "-ssomething", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Missing executable program argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Run --stdin something --stdin anotherthing.                                                         |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--stdin", "something", "--stdin", "anotherthing", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: '--stdin:anotherthing' conflicts with previous directive '--stdin:something'." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Run --stdin something --stdin anotherthing.                                                         |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--stdin", "something", "-sanotherthing", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: '-s:anotherthing' conflicts with previous directive '--stdin:something'." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-#if defined (_WIN32)
 
 	//+=====================================================================================================+
 	//| Run \0.                                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "", NULL },
 		NULL,
 		NULL,
 		"",
@@ -419,210 +227,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run \0 --help.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "", "--help", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Failed to spawn child process '': Invalid argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Run --from-path where.exe cmd.exe.                                                                  |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--from-path", "where.exe", "cmd.exe", NULL },
-		NULL,
-		NULL,
-		"",
-		"",
-		"C:\\windows\\system32\\cmd.exe" TAIL,
-		0
-	);
-
-	//+=====================================================================================================+
-	//| Run where.exe cmd.exe.                                                                              |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "where.exe", "cmd.exe", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Failed to spawn child process 'where.exe': No such file or directory." TAIL,
-		"",
-		1
-	);
-
-	//+=====================================================================================================+
-	//| Run where.exe cmd.exe.                                                                              |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "C:\\windows\\system32\\where.exe", "cmd.exe", NULL },
-		NULL,
-		NULL,
-		"",
-		"",
-		"C:\\windows\\system32\\cmd.exe" TAIL,
-		0
-	);
-
-	//+=====================================================================================================+
-	//| Run --verbose where.exe does\not\exist.                                                             |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-v", "C:\\windows\\system32\\where.exe", "cmd.exe", NULL },
-		NULL,
-		NULL,
-		"",
-		"",
-		"C:\\windows\\system32\\cmd.exe" TAIL
-		"Run: Child process 'C:\\windows\\system32\\where.exe' exited (error code 0)." TAIL,
-		0
-	);
-
-	//+=====================================================================================================+
-	//| Run where.exe does\not\exist.                                                                       |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "C:\\windows\\system32\\where.exe", "does\\not\\exist", NULL },
-		NULL,
-		NULL,
-		"",
-		"File not found" TAIL,
-		"",
-		1
-	);
-
-	//+=====================================================================================================+
-	//| Run --verbose where.exe does\not\exist.                                                             |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--verbose", "C:\\windows\\system32\\where.exe", "does\\not\\exist", NULL },
-		NULL,
-		NULL,
-		"",
-		"File not found" TAIL,
-		"Run: Child process 'C:\\windows\\system32\\where.exe' exited (error code 1)." TAIL,
-		1
-	);
-
-	//+=====================================================================================================+
-	//| Run --no-output stderr -- where.exe does\not\exist.                                                 |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--no-output", "stderr", "--", "C:\\windows\\system32\\where.exe", "does\\not\\exist", NULL },
-		NULL,
-		NULL,
-		"",
-		"",
-		"",
-		1
-	);
-
-	//+=====================================================================================================+
-	//| Run --no-output stdout -- where.exe does\not\exist.                                                 |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--no-output", "stdout", "--", "C:\\windows\\system32\\where.exe", "does\\not\\exist", NULL },
-		NULL,
-		NULL,
-		"",
-		"File not found" TAIL,
-		"",
-		1
-	);
-
-	//+=====================================================================================================+
-	//| Run --cwd C:\windows\system32 where.exe cmd.exe.                                                    |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--cwd", "C:\\windows\\system32", "where.exe", "cmd.exe", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Failed to spawn child process 'where.exe': No such file or directory." TAIL,
-		"",
-		1
-	);
-
-	//+=====================================================================================================+
-	//| Run --env PATH= --from-path where.exe cmd.exe.                                                      |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--env", "PATH=", "--from-path", "where.exe", "cmd.exe", NULL },
-		NULL,
-		NULL,
-		"",
-		"File not found" TAIL,
-		"",
-		1
-	);
-
-	//+=====================================================================================================+
-	//| Run --env PATH=C:\\windows\\system32 --from-path where.exe cmd.exe.                                                      |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--env", "PATH=C:\\windows\\system32", "--from-path", "where.exe", "cmd.exe", NULL },
-		NULL,
-		NULL,
-		"",
-		"",
-		"C:\\windows\\system32\\cmd.exe" TAIL,
-		0
-	);
-
-	//+=====================================================================================================+
-	//| Run --from-path where.exe does\not\exist.                                                           |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--from-path", "C:\\windows\\system32\\where.exe", "does\\not\\exist", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Failed to find binary 'C:\\windows\\system32\\where.exe' in PATH: No such file or directory." TAIL,
-		"",
-		1
-	);
-
-//+=============================================================================================================+
-//| #if !defined(_WIN32).                                                                                       |
-//+=============================================================================================================+
-#else
-
-	//+=====================================================================================================+
-	//| Run \0.                                                                                             |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Failed to spawn child process '': Invalid argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Run \0 --help.                                                                                      |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "", "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -635,8 +241,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --help.                                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -649,8 +255,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run -h.                                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-h", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-h", NULL },
 		NULL,
 		NULL,
 		"",
@@ -663,8 +269,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --version.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--version", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--version", NULL },
 		NULL,
 		NULL,
 		"",
@@ -677,8 +283,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run -V.                                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-V", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-V", NULL },
 		NULL,
 		NULL,
 		"",
@@ -691,8 +297,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --from-path ls.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--from-path", "ls", "𘚟", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--from-path", "ls", "𘚟", NULL },
 		(char *[]) { "PATH=/usr/bin", "LANG=en_US.UTF-8", NULL },
 		NULL,
 		"",
@@ -705,8 +311,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --from-path ls.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-f", "ls", "𘚟", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-f", "ls", "𘚟", NULL },
 		(char *[]) { "PATH=/usr/bin", "LANG=en_US.UTF-8", NULL },
 		NULL,
 		"",
@@ -719,8 +325,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run -- ls.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "ls", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "ls", NULL },
 		NULL,
 		NULL,
 		"",
@@ -733,8 +339,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run /bin/ls 𘚟.                                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "/bin/ls", "𘚟", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "/bin/ls", "𘚟", NULL },
 		NULL,
 		NULL,
 		"",
@@ -747,8 +353,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --verbose /bin/ls 𘚟.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--verbose", "/bin/ls", "𘚟", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--verbose", "/bin/ls", "𘚟", NULL },
 		NULL,
 		NULL,
 		"",
@@ -761,8 +367,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --verbose /bin/ls 𘚟.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-v", "/bin/ls", "𘚟", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-v", "/bin/ls", "𘚟", NULL },
 		NULL,
 		NULL,
 		"",
@@ -775,8 +381,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run /bin/ls 𘚟 s'ss.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "/bin/ls", "𘚟 s'ss", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "/bin/ls", "𘚟 s'ss", NULL },
 		NULL,
 		NULL,
 		"",
@@ -789,8 +395,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run /bin/ls 𘚟 .                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "/bin/ls", "𘚟 ", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "/bin/ls", "𘚟 ", NULL },
 		NULL,
 		NULL,
 		"",
@@ -803,8 +409,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run /bin/ls  𘚟.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "/bin/ls", " 𘚟", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "/bin/ls", " 𘚟", NULL },
 		NULL,
 		NULL,
 		"",
@@ -817,8 +423,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run /bin/ls .                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "/bin/ls", " ", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "/bin/ls", " ", NULL },
 		NULL,
 		NULL,
 		"",
@@ -831,8 +437,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run -- /bin/ls /bin/cat.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "/bin/ls", "/bin/cat", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "/bin/ls", "/bin/cat", NULL },
 		NULL,
 		NULL,
 		"",
@@ -842,123 +448,11 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Run --no-output stdout -- /bin/ls /bin/cat.                                                         |
+	//| Run --stderr /dev/null -- /bin/rm -i /bin/rm.                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--no-output", "stdout", "--", "/bin/ls", "/bin/cat", NULL },
-		NULL,
-		NULL,
-		"",
-		"",
-		"",
-		TRONDHEIM_EXIT_SUCCESS
-	);
-
-	//+=====================================================================================================+
-	//| Run --no-output stderr /bin/ls /bin/cat.                                                            |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--no-output", "stderr", "/bin/ls", "/bin/cat", NULL },
-		NULL,
-		NULL,
-		"",
-		"",
-		"/bin/cat" TAIL,
-		TRONDHEIM_EXIT_SUCCESS
-	);
-
-	//+=====================================================================================================+
-	//| Run --no-output all -- /bin/ls /bin/cat.                                                            |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n", "all", "--", "/bin/ls", "/bin/cat", NULL },
-		NULL,
-		NULL,
-		"",
-		"",
-		"",
-		TRONDHEIM_EXIT_SUCCESS
-	);
-
-	//+=====================================================================================================+
-	//| Run --no-output -- /bin/ls /bin/cat.                                                                |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n", "--", "/bin/ls", "/bin/cat", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: An argument is required for '-n' but none was supplied." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Run --no-output testing -- /bin/ls /bin/cat.                                                        |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n", "testing", "--", "/bin/ls", "/bin/cat", NULL },
-		NULL,
-		NULL,
-		"",
-		"Run: Cannot proceed: Invalid suboption 'testing' in directive '-n:testing'." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Run --no-output stderr /bin/cp.                                                                     |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--no-output", "stderr", "/bin/cp", NULL },
-		NULL,
-		NULL,
-		"",
-		"",
-		"",
-		1
-	);
-
-	//+=====================================================================================================+
-	//| Run --stdin no --/no-output stderr -- /bin/rm -i /bin/rm.                                           |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--stdin", "no", "--/no-output", "stderr", "--", "/bin/rm", "-i", "/bin/rm", NULL },
-		NULL,
-		NULL,
-		"",
-		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
-		"",
-		TRONDHEIM_EXIT_SUCCESS
-	);
-
-	//+=====================================================================================================+
-	//| Run --stdin no --no-output stderr /bin/rm -i /bin/rm.                                               |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--stdin", "no", "--no-output", "stderr", "/bin/rm", "-i", "/bin/rm", NULL },
-		NULL,
-		NULL,
-		"",
-		"",
-		"",
-		TRONDHEIM_EXIT_SUCCESS
-	);
-
-	//+=====================================================================================================+
-	//| Run --no-output stderr -- /bin/rm -i /bin/rm.                                                       |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--no-output", "stderr", "--", "/bin/rm", "-i", "/bin/rm", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--stderr", "/dev/null", "--", "/bin/rm", "-i", "/bin/rm", NULL },
 		NULL,
 		NULL,
 		"n" TAIL,
@@ -968,25 +462,11 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Run --/no-output stderr /bin/rm -i /bin/rm.                                                         |
+	//| Run --stderr /dev/null /bin/rm -i /bin/rm.                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/no-output", "stderr", "/bin/rm", "-i", "/bin/rm", NULL },
-		NULL,
-		NULL,
-		"n" TAIL,
-		"/bin/rm: remove write-protected regular file '/bin/rm'? ",
-		"",
-		TRONDHEIM_EXIT_SUCCESS
-	);
-
-	//+=====================================================================================================+
-	//| Run --/no-output invalid -- /bin/rm -i /bin/rm.                                                     |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/no-output", "invalid", "--", "/bin/rm", "-i", "/bin/rm", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--/stderr", "/dev/null", "/bin/rm", "-i", "/bin/rm", NULL },
 		NULL,
 		NULL,
 		"n" TAIL,
@@ -999,8 +479,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --cwd /usr/bin --cwd /usr/bin ls s.                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--cwd", "/usr/bin", "-d/usr/bin", "ls", "s", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--cwd", "/usr/bin", "-d/usr/bin", "ls", "s", NULL },
 		NULL,
 		NULL,
 		"",
@@ -1013,8 +493,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --cwd /usr/bin --cwd /usr/bin ls s.                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--cwd", "/usr/bin", "-d/usr/bin/", "ls", "s", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--cwd", "/usr/bin", "-d/usr/bin/", "ls", "s", NULL },
 		NULL,
 		NULL,
 		"",
@@ -1027,8 +507,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --cwd /usr/bin ls cat.                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--cwd", "/usr/bin", "ls", "cat", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--cwd", "/usr/bin", "ls", "cat", NULL },
 		NULL,
 		NULL,
 		"",
@@ -1041,8 +521,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --from-path --env PATH=/usr/bin:/bin --env HOME=/home/user env.                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--from-path", "--env", "PATH=/usr/bin:/bin", "--env", "HOME=/home/user", "env", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--from-path", "--env", "PATH=/usr/bin:/bin", "--env", "HOME=/home/user", "env", NULL },
 		NULL,
 		NULL,
 		"",
@@ -1056,8 +536,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --from-path --env PATH=/usr/bin:/bin --env HOME=/home/user --env HOME=/home/user env.           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--from-path", "--env", "PATH=/usr/bin:/bin", "--env", "HOME=/home/user", "-e", "HOME=/home/user", "env", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--from-path", "--env", "PATH=/usr/bin:/bin", "--env", "HOME=/home/user", "-e", "HOME=/home/user", "env", NULL },
 		NULL,
 		NULL,
 		"",
@@ -1071,8 +551,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --from-path --env PATH=/usr/bin:/bin --env HOME=/home/user --env HOME=/home/user env.           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--from-path", "--env", "PATH=/usr/bin:/bin", "--env", "HOME=/home/user", "-e", "HOME=/home/users", "env", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--from-path", "--env", "PATH=/usr/bin:/bin", "--env", "HOME=/home/user", "-e", "HOME=/home/users", "env", NULL },
 		NULL,
 		NULL,
 		"",
@@ -1085,8 +565,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Run --from-path /bin/env.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--from-path", "/bin/env", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--from-path", "/bin/env", NULL },
 		NULL,
 		NULL,
 		"",
@@ -1095,13 +575,255 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		1
 	);
 
-//+=============================================================================================================+
-//| _WIN32.                                                                                                     |
-//+=============================================================================================================+
-#endif
+	//+=====================================================================================================+
+	//| Run --stdout /dev/null -- /bin/ls /bin/cat.                                                         |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--stdout", "/dev/null", "--", "/bin/ls", "/bin/cat", NULL },
+		NULL,
+		NULL,
+		"",
+		"",
+		"",
+		TRONDHEIM_EXIT_SUCCESS
+	);
+
+	//+=====================================================================================================+
+	//| Run --stderr /dev/null /bin/ls /bin/cat.                                                            |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--stderr", "/dev/null", "/bin/ls", "/bin/cat", NULL },
+		NULL,
+		NULL,
+		"",
+		"",
+		"/bin/cat" TAIL,
+		TRONDHEIM_EXIT_SUCCESS
+	);
+
+	//+=====================================================================================================+
+	//| Run --stderr /dev/null --stdout /dev/null -- /bin/ls /bin/cat.                                      |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-E", "/dev/null", "-O", "/dev/null", "--", "/bin/ls", "/bin/cat", NULL },
+		NULL,
+		NULL,
+		"",
+		"",
+		"",
+		TRONDHEIM_EXIT_SUCCESS
+	);
+
+	//+=====================================================================================================+
+	//| Run --stderr -- /bin/ls /bin/cat.                                                                   |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-E", "--", "/bin/ls", "/bin/cat", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: An argument is required for '-E' but none was supplied." TAIL,
+		"",
+		TRONDHEIM_EXIT_CLERROR
+	);
+
+	//+=====================================================================================================+
+	//| Run --stdout -- /bin/ls /bin/cat.                                                                   |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-O", "--", "/bin/ls", "/bin/cat", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: An argument is required for '-O' but none was supplied." TAIL,
+		"",
+		TRONDHEIM_EXIT_CLERROR
+	);
+
+	//+=====================================================================================================+
+	//| Run --stderr /dev/null /bin/cp.                                                                     |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--stderr", "/dev/null", "/bin/cp", NULL },
+		NULL,
+		NULL,
+		"",
+		"",
+		"",
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Run --stdinp something --stdinp something --stdinp something.                                       |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--stdinp", "something", "--stdinp", "something", "-Isomething", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Cannot proceed: No PROGRAM argument was specified." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run --stdinp something --stdinp anotherthing.                                                       |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--stdinp", "something", "--stdinp", "anotherthing", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Cannot proceed: '--stdinp:anotherthing' conflicts with previous directive '--stdinp:something'." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run --stdinp something --stdinp anotherthing.                                                       |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--stdinp", "something", "-Ianotherthing", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Cannot proceed: '-I:anotherthing' conflicts with previous directive '--stdinp:something'." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run --stderr Ls.stderr --stdout Ls.stdout ls /bin/cat /root.                                        |
+	//+=====================================================================================================+
+	{
+		char Stderr[] = "Ls.stderr"; char Stdout[] = "Ls.stdout";
+
+		BifrostTestBin(
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, RUN, "--stderr", Stderr, "--stdout", Stdout, "/usr/bin/ls", "/bin/cat", "/root", NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			1
+		);
+
+		{
+			int ErrFd = BifrostOpen(&Stack[0], Stderr, O_RDONLY, 0, 0);
+
+			if (ErrFd < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Stderr, strerror(-ErrFd));
+				return;
+			}
+
+			Error = BifrostRead((Stack[2].Len = 0, &Stack[2]), 0, ErrFd, 0), close(ErrFd);
+
+			if (Error < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to read from '%s': %s.\n", Stderr, strerror(-Error));
+				return;
+			}
+
+			struct BifrostSlice Slice = { .Ptr = "/usr/bin/ls: cannot open directory '/root': Permission denied" TAIL, .Len = strlen(Slice.Ptr) };
+
+			if (Stack[2].Len != Slice.Len || memcmp(Stack[2].Ptr, Slice.Ptr, Slice.Len) != 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0,
+					"[-] TEST FAILED: Stderr mismatch\n"
+					"\t+=======================================================================================================+\n"
+					"\t| Expected Result.                                                                                      |\n"
+					"\t+=======================================================================================================+\n"
+					"\tLen: %zu, Ptr: '%s'\n"
+					"\t+=======================================================================================================+\n"
+					"\t| Actual Result.                                                                                        |\n"
+					"\t+=======================================================================================================+\n"
+					"\tLen: %zu, Ptr: '%s'\n", Slice.Len, Slice.Ptr, Stack[2].Len, Stack[2].Ptr
+				);
+				return;
+			}
+
+			Error = BifrostRemove(&Stack[0], Stderr, 0);
+
+			if (Error < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test file '%s': %s.\n", Stderr, strerror(-Error));
+				return;
+			}
+		}
+
+		{
+			int OutFd = BifrostOpen(&Stack[0], Stdout, O_RDONLY, 0, 0);
+
+			if (OutFd < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Stdout, strerror(-OutFd));
+				return;
+			}
+
+			Error = BifrostRead((Stack[2].Len = 0, &Stack[2]), 0, OutFd, 0), close(OutFd);
+
+			if (Error < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to read from '%s': %s.\n", Stdout, strerror(-Error));
+				return;
+			}
+
+			struct BifrostSlice Slice = { .Ptr = "/bin/cat" TAIL TAIL, .Len = strlen(Slice.Ptr) };
+
+			if (Stack[2].Len != Slice.Len || memcmp(Stack[2].Ptr, Slice.Ptr, Slice.Len) != 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0,
+					"[-] TEST FAILED: Stdout mismatch\n"
+					"\t+=======================================================================================================+\n"
+					"\t| Expected Result.                                                                                      |\n"
+					"\t+=======================================================================================================+\n"
+					"\tLen: %zu, Ptr: '%s'\n"
+					"\t+=======================================================================================================+\n"
+					"\t| Actual Result.                                                                                        |\n"
+					"\t+=======================================================================================================+\n"
+					"\tLen: %zu, Ptr: '%s'\n", Slice.Len, Slice.Ptr, Stack[2].Len, Stack[2].Ptr
+				);
+				return;
+			}
+
+			Error = BifrostRemove(&Stack[0], Stdout, 0);
+
+			if (Error < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test file '%s': %s.\n", Stdout, strerror(-Error));
+				return;
+			}
+		}
+	}
 }
 
 int main(void) {
-	struct BifrostHeap Heap = { 0 };
-	return RunTest__(&Heap), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), 0;
+	struct BifrostHeap Stack[] = {
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+	};
+
+	RunTest__(Stack);
+
+	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
+		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+	}
+
+	return 0;
 }

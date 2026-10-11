@@ -21,33 +21,51 @@
 
 #include <errno.h>
 #include <fcntl.h>
-#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 
 #include "Create.h"
 
-#if defined(_WIN32)
-	#define BIN "./Build/Trondheim.exe", "Create"
-	#define TAIL "\r\n"
-#else
-	#define BIN "./Build/Trondheim", "Create"
-	#define TAIL "\n"
-#endif
+#define TAIL "\n"
 
-static void RunTest__(struct BifrostHeap *Heap) {
-	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
+static void RunTest__(struct BifrostHeap Stack[]) {
+	(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0,
 		"+===============================================================================================================+\n"
 		"| Running Create tests.                                                                                         |\n"
 		"+===============================================================================================================+\n"
 	);
 
+	int Error = BifrostExecPath(&Stack[0]);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to resolve current executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
+
+	Error = BifrostDirname(&Stack[1], Stack[0].Ptr);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[1], STDERR_FILENO, 0, "Failed to extract '%s' basename: %s.\n", Stack[0].Ptr, strerror(-Error));
+		return;
+	}
+
+	if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
+		Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
+	}
+
+	Error = BifrostHeapAppend(&Stack[1], "%s%s", BIFROST_PATHSEP, TRONDHEIM);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to append test executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
+
 	//+=====================================================================================================+
 	//| Create --/help.                                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--/help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -60,8 +78,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --help=sdsd.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help=sdsd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--help=sdsd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -74,8 +92,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --/help=sdsd.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help=sdsd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--/help=sdsd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -88,8 +106,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --does-not-exist.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--does-not-exist", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--does-not-exist", NULL },
 		NULL,
 		NULL,
 		"",
@@ -102,8 +120,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--", NULL },
 		NULL,
 		NULL,
 		"",
@@ -116,8 +134,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --/.                                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -130,8 +148,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --/does-not-exist.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/does-not-exist", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--/does-not-exist", NULL },
 		NULL,
 		NULL,
 		"",
@@ -144,8 +162,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create -/.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -158,8 +176,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create -esd.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-esd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-esd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -172,8 +190,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --verbose.                                                                                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--verbose", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--verbose", NULL },
 		NULL,
 		NULL,
 		"",
@@ -186,8 +204,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --verbose.                                                                                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-v", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-v", NULL },
 		NULL,
 		NULL,
 		"",
@@ -200,8 +218,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --backup.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--backup", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--backup", NULL },
 		NULL,
 		NULL,
 		"",
@@ -214,8 +232,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --backup ~ --backup ~.                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--backup", "~", "-b", "~", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--backup", "~", "-b", "~", NULL },
 		NULL,
 		NULL,
 		"",
@@ -228,8 +246,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --backup ~ --backup .bak.                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--backup", "~", "-b", ".bak", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--backup", "~", "-b", ".bak", NULL },
 		NULL,
 		NULL,
 		"",
@@ -242,8 +260,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --target /bin/bash --backup /bin/cat.                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-t", "/bin/bash", "--target", "/bin/cat", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-t", "/bin/bash", "--target", "/bin/cat", NULL },
 		NULL,
 		NULL,
 		"",
@@ -256,8 +274,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --device-number 0,1 --device-number 23,1.                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--device-number", "0,1", "-d23,1", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--device-number", "0,1", "-d23,1", NULL },
 		NULL,
 		NULL,
 		"",
@@ -270,8 +288,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --device-number -1,11.                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--device-number=-1,11", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--device-number=-1,11", NULL },
 		NULL,
 		NULL,
 		"",
@@ -284,8 +302,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --device-number 0,11,.                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-d0,11,", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-d0,11,", NULL },
 		NULL,
 		NULL,
 		"",
@@ -298,8 +316,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --owner 0:11:.                                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-o0:11:", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-o0:11:", NULL },
 		NULL,
 		NULL,
 		"",
@@ -312,8 +330,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --owner -1:11.                                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--owner=-1:11", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--owner=-1:11", NULL },
 		NULL,
 		NULL,
 		"",
@@ -326,8 +344,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --filetype block --filetype char.                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-fblock", "-fchar", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-fblock", "-fchar", NULL },
 		NULL,
 		NULL,
 		"",
@@ -340,8 +358,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --filetype bloc.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--filetype=bloc", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--filetype=bloc", NULL },
 		NULL,
 		NULL,
 		"",
@@ -354,8 +372,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --mode 077771                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--mode", "077771", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--mode", "077771", NULL },
 		NULL,
 		NULL,
 		"",
@@ -368,8 +386,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --mode -1                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-m-1", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-m-1", NULL },
 		NULL,
 		NULL,
 		"",
@@ -382,8 +400,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --mode 07778                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--mode", "07778", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--mode", "07778", NULL },
 		NULL,
 		NULL,
 		"",
@@ -396,126 +414,36 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --filetype regular .                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-fregular", "", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-fregular", "", NULL },
 		NULL,
 		NULL,
 		"",
-		"Create: Failed to create regular file '': No such file or directory." TAIL,
+		"Create: Failed to extract '' dirname: Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Create --filetype regular Build.c --interactive.                                                    |
+	//| Create --filetype regular Cake.c --interactive.                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-fregular", "Build.c", "--interactive", "--verbose", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-fregular", "Cake.c", "--interactive", "--verbose", NULL },
 		NULL,
 		NULL,
 		"n" TAIL,
-		"Create: Do you want to overwrite 'Build.c'? Create: Not replacing 'Build.c'." TAIL,
+		"Create: Do you want to overwrite 'Cake.c'? Create: Not replacing 'Cake.c'." TAIL,
 		"",
 		TRONDHEIM_EXIT_USERERR
 	);
-
-#if defined (_WIN32)
-
-	//+=====================================================================================================+
-	//| Create --mode 233 --filetype symlink --target Build.c 'Output'.                                     |
-	//+=====================================================================================================+
-	{
-		char Output[] = "CreateOutputFile";
-
-		//+=============================================================================================+
-		//| Create --mode 233 --filetype symlink --target Build.c 'Output'.                             |
-		//+=============================================================================================+
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--mode", "232", "--filetype", "symlink", "--target", "Build.c", Output, NULL },
-			NULL,
-			NULL,
-			"",
-			"Create: Cannot proceed: The '--filetype:symlink' directive is not supported on Windows." TAIL,
-			"",
-			TRONDHEIM_EXIT_HOSTERR
-		);
-
-		if (stat(Output, &(struct stat) { 0 }) == 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Fatal error: %s Should not exist.\n", Output);
-			abort();
-		}
-
-		//+=============================================================================================+
-		//| Create --filetype block --device-number 10,22 'Output'.                                     |
-		//+=============================================================================================+
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "-f", "block", "--device-number", "10,22", Output, NULL },
-			NULL,
-			NULL,
-			"",
-			"Create: Cannot proceed: The '-f:block' directive is not supported on Windows." TAIL,
-			"",
-			TRONDHEIM_EXIT_HOSTERR
-		);
-
-		if (stat(Output, &(struct stat) { 0 }) == 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Fatal error: %s Should not exist.\n", Output);
-			abort();
-		}
-
-		//+=============================================================================================+
-		//| Create --mode 233 --filetype regular 'Output'.                                              |
-		//+=============================================================================================+
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--mode", "232", "--filetype", "regular", Output, NULL },
-			NULL,
-			NULL,
-			"",
-			"Create: Cannot proceed: The '--mode' option is not supported on Windows." TAIL,
-			"",
-			TRONDHEIM_EXIT_HOSTERR
-		);
-
-		if (stat(Output, &(struct stat) { 0 }) == 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Fatal error: %s Should not exist.\n", Output);
-			abort();
-		}
-
-		//+=============================================================================================+
-		//| Create --owner 1000:1000 --filetype regular 'Output'.                                       |
-		//+=============================================================================================+
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--owner", "1000:1000", "--filetype", "regular", Output, NULL },
-			NULL,
-			NULL,
-			"",
-			"Create: Cannot proceed: The '--owner' option is not supported on Windows." TAIL,
-			"",
-			TRONDHEIM_EXIT_HOSTERR
-		);
-
-		if (stat(Output, &(struct stat) { 0 }) == 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Fatal error: %s Should not exist.\n", Output);
-			abort();
-		}
-	}
-
-//+=============================================================================================================+
-//| #if !defined(_WIN32).                                                                                       |
-//+=============================================================================================================+
-#else
 
 	//+=====================================================================================================+
 	//| Create --backup .backup --filetype regular /bin/cat /bin/ls.                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-b", ".backup", "-fregular", "/bin/cat", "/bin/ls", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-b", ".backup", "-fregular", "/bin/cat", "/bin/ls", NULL },
 		NULL,
 		NULL,
 		"",
@@ -529,8 +457,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --clobber --filetype regular /bin/cat /bin/ls.                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--clobber", "-fregular", "/bin/cat", "/bin/ls", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--clobber", "-fregular", "/bin/cat", "/bin/ls", NULL },
 		NULL,
 		NULL,
 		"",
@@ -544,8 +472,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --filetype hardlink /root/.bashrc Bashrc1 Bashrc2.                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--filetype", "hardlink", "Bashrc1", "Bashrc2",  "--target", "/root/.bashrc", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--filetype", "hardlink", "Bashrc1", "Bashrc2",  "--target", "/root/.bashrc", NULL },
 		NULL,
 		NULL,
 		"",
@@ -559,8 +487,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --help.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -573,8 +501,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create -h.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-h", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-h", NULL },
 		NULL,
 		NULL,
 		"",
@@ -587,8 +515,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create --version.                                                                                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--version", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--version", NULL },
 		NULL,
 		NULL,
 		"",
@@ -601,8 +529,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Create -V.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-V", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-V", NULL },
 		NULL,
 		NULL,
 		"",
@@ -611,18 +539,66 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
+
 	//+=====================================================================================================+
-	//| Create --mode 233 --filetype symlink --target Build.c 'Output'.                                     |
+	//| Create --mode 700 --filetype fifo --verbose 'CreateFolder/OutputPipe'.                              |
+	//+=====================================================================================================+
+	{
+		char Output[] = "CreateFolder/Output/Pipe";
+		char Remove[] = "CreateFolder";
+
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0 && Error != -ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
+			return;
+		}
+
+		BifrostTestBin(
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "-m700", "-f", "fifo", "--verbose", Output, NULL },
+			NULL,
+			NULL,
+			"",
+			"Create: Failed to open target directory 'CreateFolder/Output': 'No such file or directory'." TAIL,
+			"",
+			TRONDHEIM_EXIT_FAILURE
+		);
+
+		//+=============================================================================================+
+		//| Create --mode 700 --filetype fifo --verbose 'CreateFolder/OutputPipe' --parent.             |
+		//+=============================================================================================+
+		BifrostTestBin(
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "-m700", "-f", "fifo", "--verbose", Output, "--parent", NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"Create: Created named pipe 'CreateFolder/Output/Pipe'." TAIL,
+			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
+			return;
+		}
+	}
+
+	//+=====================================================================================================+
+	//| Create --mode 233 --filetype symlink --target Cake.c 'Output'.                                      |
 	//+=====================================================================================================+
 	{
 		struct stat Stat = { 0 }; char Output[] = "CreateOutputFile"; char Backup[] = "CreateOutputFile.bak";
 
 		//+=============================================================================================+
-		//| Create --mode 233 --filetype symlink --target Build.c 'Output'.                             |
+		//| Create --mode 233 --filetype symlink --target Cake.c 'Output'.                              |
 		//+=============================================================================================+
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--mode", "232", "--filetype", "symlink", "--target", "Build.c", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "--mode", "232", "--filetype", "symlink", "--target", "Cake.c", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -632,15 +608,16 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		if (lstat(Output, &Stat) < 0 || Stat.st_mode != (S_IFLNK | 0777)) {
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to stat '%s'.\n", Output);
+			return;
 		}
 
 		//+=============================================================================================+
-		//| Create --mode 233 --filetype symlink --target Build.c --clobber 'Output'.                   |
+		//| Create --mode 233 --filetype symlink --target Cake.c --clobber 'Output'.                    |
 		//+=============================================================================================+
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "-m", "232", "-fsymlink", "-tBuild.c", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "-m", "232", "-fsymlink", "-tCake.c", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -650,15 +627,16 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		if (lstat(Output, &Stat) < 0 || Stat.st_mode != (S_IFLNK | 0777)) {
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to stat '%s'.\n", Output);
+			return;
 		}
 
 		//+=============================================================================================+
-		//| Create --mode 233 --filetype symlink --target Build.c --clobber 'Output'.                   |
+		//| Create --mode 233 --filetype symlink --target Cake.c --clobber 'Output'.                    |
 		//+=============================================================================================+
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "-m232", "-f", "symlink", "-tBuild.c", "--clobber", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "-m232", "-f", "symlink", "-tCake.c", "--clobber", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -668,15 +646,16 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		if (lstat(Output, &Stat) < 0 || Stat.st_mode != (S_IFLNK | 0777)) {
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to stat '%s'.\n", Output);
+			return;
 		}
 
 		//+=============================================================================================+
-		//| Create --mode 233 --filetype directory --target Build.c --clobber --verbose 'Output'.       |
+		//| Create --mode 233 --filetype directory --target Cake.c --clobber --verbose 'Output'.        |
 		//+=============================================================================================+
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "-m232", "-f", "directory", "-tBuild.c", "-cv", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "-m232", "-f", "directory", "-tCake.c", "-cv", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -689,8 +668,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		//| Create --mode 233 --filetype directory --clobber --verbose 'Output'.                        |
 		//+=============================================================================================+
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "-m232", "-f", "directory", "-cv", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "-m232", "-f", "directory", "-cv", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -700,15 +679,16 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		if (lstat(Output, &Stat) < 0 || Stat.st_mode != (S_IFDIR | 0232)) {
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to stat '%s'.\n", Output);
+			return;
 		}
 
 		//+=============================================================================================+
-		//| Create --mode 7771 --filetype fifo --target Build.c --clobber --verbose 'Output'.           |
+		//| Create --mode 7771 --filetype fifo --target Cake.c --clobber --verbose 'Output'.            |
 		//+=============================================================================================+
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "-m7771", "-f", "fifo", "-tBuild.c", "-c", "--verbose", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "-m7771", "-f", "fifo", "-tCake.c", "-c", "--verbose", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -721,8 +701,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		//| Create --mode 7771 --filetype fifo --clobber --verbose 'Output'.                            |
 		//+=============================================================================================+
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "-m7771", "-f", "fifo", "-c", "--verbose", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "-m7771", "-f", "fifo", "-c", "--verbose", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -732,15 +712,16 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		if (lstat(Output, &Stat) < 0 || Stat.st_mode != (S_IFIFO | 07771)) {
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to stat '%s'.\n", Output);
+			return;
 		}
 
 		//+=============================================================================================+
 		//| Create --mode 7771 --filetype fifo --backup .bak --verbose 'Output'.                        |
 		//+=============================================================================================+
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "-m0700", "-f", "fifo", "-b", ".bak", "--verbose", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "-m0700", "-f", "fifo", "-b", ".bak", "--verbose", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -749,33 +730,39 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
-		if (lstat(Backup, &Stat) < 0 || Stat.st_mode != (S_IFIFO | 07771) || lstat(Output, &Stat) < 0 || Stat.st_mode != (S_IFIFO | 0700)) {
-			abort();
+		if (lstat(Backup, &Stat) < 0 || Stat.st_mode != (S_IFIFO | 07771)) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to stat '%s'.\n", Backup);
+			return;
+		}
+
+		if (lstat(Output, &Stat) < 0 || Stat.st_mode != (S_IFIFO | 0700)) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to stat '%s'.\n", Output);
+			return;
 		}
 
 		if (unlink(Output) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.\n", CREATE, Output, strerror(errno));
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", Output, strerror(errno));
+			return;
 		}
 
 		if (unlink(Backup) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.\n", CREATE, Backup, strerror(errno));
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", Backup, strerror(errno));
+			return;
 		}
 	}
 
 	//+=====================================================================================================+
-	//| Create --mode 701 --filetype --verbose regular --target Build.c 'Output...'.                        |
+	//| Create --mode 701 --filetype --verbose regular --target Cake.c 'Output...'.                         |
 	//+=====================================================================================================+
 	{
 		struct stat Stat = { 0 }; char *Output[] = { "CreateOutputFile1", "CreateOutputFile2", "CreateOutputFile3" };
 
 		//+=============================================================================================+
-		//| Create --mode 701 --filetype --verbose regular --target Build.c 'Output...'.                |
+		//| Create --mode 701 --filetype --verbose regular --target Cake.c 'Output...'.                 |
 		//+=============================================================================================+
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--mode", "0701", "--filetype", "regular", "--verbose", Output[0], Output[1], Output[2], NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "--mode", "0701", "--filetype", "regular", "--verbose", Output[0], Output[1], Output[2], NULL },
 			NULL,
 			NULL,
 			"",
@@ -788,16 +775,17 @@ static void RunTest__(struct BifrostHeap *Heap) {
 
 		for (size_t Index = 0; Index < sizeof(Output) / sizeof(Output[0]); Index += 1) {
 			if (lstat(Output[Index], &Stat) < 0 || Stat.st_mode != (S_IFREG | 0701)) {
-				abort();
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to stat '%s'.\n", Output[Index]);
+				return;
 			}
 		}
 
 		//+=============================================================================================+
-		//| Create --filetype hardlink --verbose --target Build.c --clobber, 'Output...'.               |
+		//| Create --filetype hardlink --verbose --target Cake.c --clobber, 'Output...'.                |
 		//+=============================================================================================+
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--filetype", "hardlink", "--verbose", "--target", "Build.c", "-c",  Output[0], Output[1], Output[2], NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, CREATE, "--filetype", "hardlink", "--verbose", "--target", "Cake.c", "-c",  Output[0], Output[1], Output[2], NULL },
 			NULL,
 			NULL,
 			"",
@@ -810,23 +798,37 @@ static void RunTest__(struct BifrostHeap *Heap) {
 
 		for (size_t Index = 0; Index < sizeof(Output) / sizeof(Output[0]); Index += 1) {
 			if (lstat(Output[Index], &Stat) < 0 || Stat.st_mode != (S_IFREG | 0644)) {
-				abort();
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to stat '%s'.\n", Output[Index]);
+				return;
 			}
 
 			if (unlink(Output[Index]) < 0) {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.\n", CREATE, Output[Index], strerror(errno));
-				abort();
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", Output[Index], strerror(errno));
+				return;
 			}
 		}
 	}
-
-//+=============================================================================================================+
-//| _WIN32.                                                                                                     |
-//+=============================================================================================================+
-#endif
 }
 
 int main(void) {
-	struct BifrostHeap Heap = { 0 };
-	return RunTest__(&Heap), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), 0;
+	struct BifrostHeap Stack[] = {
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+	};
+
+	RunTest__(Stack);
+
+	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
+		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+	}
+
+	return 0;
 }

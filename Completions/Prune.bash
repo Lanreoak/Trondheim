@@ -21,10 +21,7 @@ _Prune() {
 	fi
 
 	local OPTS="
-		--backup
-		--clobber
 		--help
-		--interactive
 		--no-limit
 		--parent
 		--threads

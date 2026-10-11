@@ -23,7 +23,7 @@
 //+=============================================================================================================+
 //| Release information. YYYYMMDD.                                                                              |
 //+=============================================================================================================+
-#define APOLLO_VERSION (20260825L)
+#define APOLLO_VERSION (20261003L)
 
 //+=============================================================================================================+
 //| NULL.                                                                                                       |
@@ -235,18 +235,18 @@ struct ApolloOptRes {
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * ArgRes:                                                                                                   |
+//| - ArgRes:                                                                                                   |
 //|   The structure to store the parsed suboption into. ArgRes must be passed in as a non-NULL pointer to a     |
 //|   zero initialized ApolloArgRes structure.                                                                  |
 //|                                                                                                             |
-//| * OptArg:                                                                                                   |
+//| - OptArg:                                                                                                   |
 //|   The string containing the suboptions to parse. Ptr must be passed in as a non-NULL pointer to a           |
 //|   modifiable, NUL terminated string.                                                                        |
 //|                                                                                                             |
-//| * ArgList:                                                                                                  |
+//| - ArgList:                                                                                                  |
 //|   The array containing registered suboptions. ArgList must be passed in as a non-NULL pointer.              |
 //|                                                                                                             |
-//| * ListLen:                                                                                                  |
+//| - ListLen:                                                                                                  |
 //|   The total number of objects stored in ArgList.                                                            |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
@@ -265,24 +265,24 @@ int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg A
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * OptRes:                                                                                                   |
+//| - OptRes:                                                                                                   |
 //|   The structure to store the parsed command line arguments into. OptRes must be passed in as a non-NULL     |
 //|   pointer to a zero initialized ApolloOptRes structure.                                                     |
 //|                                                                                                             |
-//| * Argv:                                                                                                     |
+//| - Argv:                                                                                                     |
 //|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
 //|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
-//| * Argc:                                                                                                     |
+//| - Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
 //|                                                                                                             |
-//| * OptList:                                                                                                  |
+//| - OptList:                                                                                                  |
 //|   The array containing registered options. OptList must be passed in as a non-NULL pointer.                 |
 //|                                                                                                             |
-//| * ListLen:                                                                                                  |
+//| - ListLen:                                                                                                  |
 //|   The total number of objects stored in OptList.                                                            |
 //|                                                                                                             |
-//| * Flag:                                                                                                     |
+//| - Flag:                                                                                                     |
 //|   APOLLO_PARSE_SUBCOMMAND                                                                                   |
 //|   Stop parsing and immediately return if a non-option argument is detected.                                 |
 //+=============================================================================================================+
@@ -295,7 +295,7 @@ int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg A
 //+=============================================================================================================+
 //| Refer to ../Source/Apollo.c.                                                                                |
 //+=============================================================================================================+
-int ApolloParseOpt(struct ApolloOptRes *OptRes, char *Argv[], int Argc, struct ApolloOpt OptList[], size_t__ ListLen, int Flag);
+int ApolloParseOpt(struct ApolloOptRes *OptRes, char *Argv[], int Argc, struct ApolloOpt OptList[], size_t__ ListLen, unsigned int Flag);
 
 //+=============================================================================================================+
 //| INCLUDE GUARD.                                                                                              |

@@ -16,71 +16,54 @@
 //+=============================================================================================================+
 
 #include <errno.h>
-#include <stdlib.h>
 #include <string.h>
 
 #include "Swapfile.h"
 
-#if defined(_WIN32)
-	#define BIN "./Build/Trondheim.exe", "Swapfile"
-	#define TAIL "\r\n"
-#else
-	#define BIN "./Build/Trondheim", "Swapfile"
-	#define TAIL "\n"
-#endif
+#define TAIL "\n"
 
-static void RunTest__(struct BifrostHeap *Heap) {
-	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
+static void RunTest__(struct BifrostHeap Stack[]) {
+	(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0,
 		"+===============================================================================================================+\n"
 		"| Running Swapfile tests.                                                                                       |\n"
 		"+===============================================================================================================+\n"
 	);
 
-#if defined (_WIN32)
+	int Error = BifrostExecPath(&Stack[0]);
 
-	//+=====================================================================================================+
-	//| Swapfile --help.                                                                                    |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", NULL },
-		NULL,
-		NULL,
-		"",
-		"Trondheim: 'Swapfile' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to resolve current executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
 
-	//+=====================================================================================================+
-	//| Swapfile --help.                                                                                    |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN ".exe", "--help", NULL },
-		NULL,
-		NULL,
-		"",
-		"Trondheim: 'Swapfile.exe' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
+	Error = BifrostDirname(&Stack[1], Stack[0].Ptr);
 
-//+=============================================================================================================+
-//| #if !defined(_WIN32).                                                                                       |
-//+=============================================================================================================+
-#else
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[1], STDERR_FILENO, 0, "Failed to extract '%s' basename: %s.\n", Stack[0].Ptr, strerror(-Error));
+		return;
+	}
+
+	if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
+		Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
+	}
+
+	Error = BifrostHeapAppend(&Stack[1], "%s%s", BIFROST_PATHSEP, TRONDHEIM);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to append test executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
 
 	//+=====================================================================================================+
 	//| Swapfile --/help.                                                                                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--/help", NULL },
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
+		"Swapfile: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -89,8 +72,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --help=sdsd.                                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help=sdsd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--help=sdsd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -103,8 +86,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --/help=sdsd.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help=sdsd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--/help=sdsd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -117,8 +100,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --does-not-exist.                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--does-not-exist", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--does-not-exist", NULL },
 		NULL,
 		NULL,
 		"",
@@ -131,12 +114,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--", NULL },
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
+		"Swapfile: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -145,8 +128,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --/.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -159,8 +142,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --/does-not-exist.                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/does-not-exist", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--/does-not-exist", NULL },
 		NULL,
 		NULL,
 		"",
@@ -173,8 +156,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile -/.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "-/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -187,8 +170,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile -esd.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-esd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "-esd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -201,12 +184,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --verbose.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--verbose", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--verbose", NULL },
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
+		"Swapfile: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -215,12 +198,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --verbose.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-v", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "-v", NULL },
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
+		"Swapfile: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -229,8 +212,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --help.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -243,8 +226,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile -h.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-h", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "-h", NULL },
 		NULL,
 		NULL,
 		"",
@@ -257,8 +240,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --version.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--version", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--version", NULL },
 		NULL,
 		NULL,
 		"",
@@ -271,8 +254,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile -V.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-V", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "-V", NULL },
 		NULL,
 		NULL,
 		"",
@@ -285,8 +268,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --priority <PRIORITY>.                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--priority", "32768", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--priority", "32768", NULL },
 		NULL,
 		NULL,
 		"",
@@ -299,8 +282,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --priority <PRIORITY>.                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--priority=-1", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--priority=-1", NULL },
 		NULL,
 		NULL,
 		"",
@@ -313,12 +296,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --priority <PRIORITY>.                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--priority", "0", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--priority", "0", NULL },
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
+		"Swapfile: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -327,12 +310,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --priority <PRIORITY>.                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--priority", "32767", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--priority", "32767", NULL },
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
+		"Swapfile: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -341,8 +324,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--size", "20000000000000000000000000g", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "20000000000000000000000000g", NULL },
 		NULL,
 		NULL,
 		"",
@@ -355,12 +338,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--size", "20000g", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "20000g", NULL },
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Cannot proceed: Missing FILE argument." TAIL,
+		"Swapfile: Cannot proceed: No FILE argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -369,8 +352,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--size", "20000k", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "20000k", NULL },
 		NULL,
 		NULL,
 		"",
@@ -383,8 +366,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--size", "20000t", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "20000t", NULL },
 		NULL,
 		NULL,
 		"",
@@ -397,8 +380,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--size", "20000", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "20000", NULL },
 		NULL,
 		NULL,
 		"",
@@ -411,8 +394,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--size", " ", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", " ", NULL },
 		NULL,
 		NULL,
 		"",
@@ -425,8 +408,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--size", "", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "", NULL },
 		NULL,
 		NULL,
 		"",
@@ -439,8 +422,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Swapfile --size <SIZE>.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--size", "m", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "m", NULL },
 		NULL,
 		NULL,
 		"",
@@ -456,8 +439,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		char Output[] = "TestSwapfile";
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--size", "2303m", Output, Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2303m", Output, Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -467,8 +450,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--size", "2303mib", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2303mib", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -478,8 +461,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--size", "2303mb", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2303mb", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -489,8 +472,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--size", "2g", "--clobber", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2g", "--clobber", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -499,11 +482,11 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			TRONDHEIM_EXIT_FAILURE
 		);
 
-		long long int Error = BifrostRemove(Heap, Output, 0);
+		Error = BifrostRemove(&Stack[0], Output, 0);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.\n", SWAPFILE, Output, strerror((int)-Error));
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", Output, strerror(-Error));
+			return;
 		}
 	}
 
@@ -514,8 +497,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		char Output[] = "TestDirectory/TestSwapfile";
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--size", "99m", "--parent", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "99m", "--parent", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -525,19 +508,19 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--size", "100M", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "100M", Output, NULL },
 			NULL,
 			NULL,
 			"",
-			"Swapfile: Failed to create empty file 'TestDirectory/TestSwapfile': No such file or directory." TAIL,
+			"Swapfile: Failed to open target directory 'TestDirectory': No such file or directory." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--size", "100mIB", "--parent", "--priority=23232", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "100mIB", "--parent", "--priority=23232", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -547,8 +530,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--size", "100mIB", "--parent", "--interactive", "--priority=23232", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "100mIB", "--parent", "--interactive", "--priority=23232", Output, NULL },
 			NULL,
 			NULL,
 			"y" TAIL,
@@ -558,8 +541,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--size", "100mIB", "--parent", "-v", "--interactive", "--priority=23232", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "100mIB", "--parent", "-v", "--interactive", "--priority=23232", Output, NULL },
 			NULL,
 			NULL,
 			"n" TAIL,
@@ -568,21 +551,34 @@ static void RunTest__(struct BifrostHeap *Heap) {
 			TRONDHEIM_EXIT_USERERR
 		);
 
-		long long int Error = BifrostRemove(Heap, "TestDirectory", BIFROST_PATH_REMOVEALL);
+		Error = BifrostRemove(&Stack[0], "TestDirectory", BIFROST_PATH_REMOVEALL);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.\n", SWAPFILE, Output, strerror((int)-Error));
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", Output, strerror(-Error));
+			return;
 		}
 	}
-
-//+=============================================================================================================+
-//| _WIN32.                                                                                                     |
-//+=============================================================================================================+
-#endif
 }
 
 int main(void) {
-	struct BifrostHeap Heap = { 0 };
-	return RunTest__(&Heap), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), 0;
+	struct BifrostHeap Stack[] = {
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+	};
+
+	RunTest__(Stack);
+
+	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
+		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+	}
+
+	return 0;
 }

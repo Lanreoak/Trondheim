@@ -20,73 +20,84 @@
 #endif
 
 #include <errno.h>
-#include <stdlib.h>
 #include <string.h>
 
-#if defined(_WIN32)
-	#if !defined(WIN32_LEAN_AND_MEAN)
-		#define WIN32_LEAN_AND_MEAN (1)
-	#endif
-	#include <windows.h>
-#endif
-
-#include "Prune.h"
+#include "Create.h"
 #include "Swapfile.h"
 #include "Trondheim.h"
 
-#if defined(_WIN32)
-	#define BIN "./Build/Trondheim.exe"
-	#define TAIL "\r\n"
-#else
-	#define BIN "./Build/Trondheim"
-	#define TAIL "\n"
-#endif
+#define TAIL "\n"
 
-static void RunTest__(struct BifrostHeap *Heap) {
-	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
+static void RunTest__(struct BifrostHeap Stack[]) {
+	(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0,
 		"+===============================================================================================================+\n"
 		"| Running Trondheim tests.                                                                                      |\n"
 		"+===============================================================================================================+\n"
 	);
 
+	int Error = BifrostExecPath(&Stack[0]);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to resolve current executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
+
+	Error = BifrostDirname(&Stack[1], Stack[0].Ptr);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[1], STDERR_FILENO, 0, "Failed to extract '%s' basename: %s.\n", Stack[0].Ptr, strerror(-Error));
+		return;
+	}
+
+	if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
+		Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
+	}
+
+	Error = BifrostHeapAppend(&Stack[1], "%s%s", BIFROST_PATHSEP, TRONDHEIM);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to append test executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
+
 	//+=====================================================================================================+
-	//| Trondheim -- Prune.                                                                                 |
+	//| Trondheim -- Create.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", PRUNE ".exe", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", CREATE ".exe", NULL },
 		NULL,
 		NULL,
 		"",
-		"Trondheim: 'Prune.exe' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
+		"Trondheim: 'Create.exe' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim -- Prune -- --help.                                                                       |
+	//| Trondheim -- Create -- --help.                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", PRUNE, "--", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", CREATE, "--", "--help", NULL },
 		NULL,
 		NULL,
 		"",
-		"Prune: Cannot proceed: No OUTPUT file argument was specified." TAIL,
+		"Create: Cannot proceed: The '--filetype' option was not specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim Prune --does-not-exist.                                                                   |
+	//| Trondheim Create --does-not-exist.                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, PRUNE, "--does-not-exist", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--does-not-exist", NULL },
 		NULL,
 		NULL,
 		"",
-		"Prune: Unrecognized option '--does-not-exist'." TAIL,
+		"Create: Unrecognized option '--does-not-exist'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -95,8 +106,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -- --help.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -109,8 +120,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -- --help -- dsd.                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "--help", "--", "dsd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "--help", "--", "dsd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -123,8 +134,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, NULL },
 		NULL,
 		NULL,
 		"",
@@ -137,8 +148,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim --verbose.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--verbose", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--verbose", NULL },
 		NULL,
 		NULL,
 		"",
@@ -151,8 +162,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim --verbose.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-v", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-v", NULL },
 		NULL,
 		NULL,
 		"",
@@ -165,8 +176,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim --/help.                                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -179,8 +190,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondeim --/help=sdsd.                                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help=sdsd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/help=sdsd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -193,8 +204,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim --/.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -207,8 +218,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim --/does-not-exist.                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/does-not-exist", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/does-not-exist", NULL },
 		NULL,
 		NULL,
 		"",
@@ -221,8 +232,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -/.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -235,8 +246,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim \xFF.                                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "\xFF", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "\xFF", NULL },
 		NULL,
 		NULL,
 		"",
@@ -249,8 +260,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim --.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", NULL },
 		NULL,
 		NULL,
 		"",
@@ -263,8 +274,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -- --.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "--", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "--", NULL },
 		NULL,
 		NULL,
 		"",
@@ -277,8 +288,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -- -.                                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "-", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "-", NULL },
 		NULL,
 		NULL,
 		"",
@@ -291,8 +302,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -esd.                                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-esd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-esd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -305,8 +316,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim --esd.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--esd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--esd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -319,8 +330,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -- -esd.                                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "-esd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "-esd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -333,8 +344,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -- --esd -- --help.                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "--esd", "--", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "--esd", "--", "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -347,8 +358,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -- --esd --help.                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "--esd", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "--esd", "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -361,8 +372,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim Test.                                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "Test", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Test", NULL },
 		NULL,
 		NULL,
 		"",
@@ -375,8 +386,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim Test --help.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "Test", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Test", "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -389,8 +400,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim Test -- --help.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "Test", "--", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Test", "--", "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -403,8 +414,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim Test -- --esd.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "Test", "--", "--esd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Test", "--", "--esd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -417,8 +428,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -- Test --help.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "Test", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "Test", "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -431,8 +442,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim Trondheim.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "Trondheim", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Trondheim", NULL },
 		NULL,
 		NULL,
 		"",
@@ -445,8 +456,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim Trondheim.exe.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "Trondheim.exe", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Trondheim.exe", NULL },
 		NULL,
 		NULL,
 		"",
@@ -459,8 +470,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -- Trondheim.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "Trondheim", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "Trondheim", NULL },
 		NULL,
 		NULL,
 		"",
@@ -473,8 +484,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim --verbose.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--verbose", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--verbose", NULL },
 		NULL,
 		NULL,
 		"",
@@ -487,8 +498,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim --verbose.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-v", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-v", NULL },
 		NULL,
 		NULL,
 		"",
@@ -501,8 +512,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -Iv Newfolder.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-Iv", "Newfolder", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-Iv", "Newfolder", NULL },
 		NULL,
 		NULL,
 		"",
@@ -512,97 +523,11 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim --install TestFolder.                                                                     |
-	//+=====================================================================================================+
-	{
-		char InstallDir[] = { "TestFolder" };
-		long long int Error = BifrostRemove(Heap, InstallDir, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0 && Error != -ENOENT) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", InstallDir, strerror((int)-Error));
-			abort();
-		}
-
-	#if defined (_WIN32)
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--verbose", "--install", InstallDir, NULL },
-			NULL,
-			NULL,
-			"",
-			"",
-			"Trondheim: Created link 'Create.exe' to 'Trondheim.exe' in 'TestFolder'." TAIL
-			"Trondheim: Created link 'Prune.exe' to 'Trondheim.exe' in 'TestFolder'." TAIL
-			"Trondheim: Created link 'Run.exe' to 'Trondheim.exe' in 'TestFolder'." TAIL,
-			TRONDHEIM_EXIT_SUCCESS
-		);
-	#else
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--verbose", "--install", InstallDir, NULL },
-			NULL,
-			NULL,
-			"",
-			"",
-			"Trondheim: Created link 'Create' to 'Trondheim' in 'TestFolder'." TAIL
-			"Trondheim: Created link 'Prune' to 'Trondheim' in 'TestFolder'." TAIL
-			"Trondheim: Created link 'Run' to 'Trondheim' in 'TestFolder'." TAIL
-			"Trondheim: Created link 'Swapfile' to 'Trondheim' in 'TestFolder'." TAIL,
-			TRONDHEIM_EXIT_SUCCESS
-		);
-	#endif
-
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--install", InstallDir, NULL },
-			NULL,
-			NULL,
-			"",
-			"",
-			"",
-			TRONDHEIM_EXIT_SUCCESS
-		);
-
-	#if defined(_WIN32)
-		BifrostTestBin(
-			Heap,
-			(char *[]) { "TestFolder/Prune.exe", NULL },
-			NULL,
-			NULL,
-			"",
-			"Prune: Cannot proceed: No INPUT file argument was specified." TAIL,
-			"",
-			TRONDHEIM_EXIT_FAILURE
-		);
-	#else
-		BifrostTestBin(
-			Heap,
-			(char *[]) { "TestFolder/Prune", NULL },
-			NULL,
-			NULL,
-			"",
-			"Prune: Cannot proceed: No INPUT file argument was specified." TAIL,
-			"",
-			TRONDHEIM_EXIT_FAILURE
-		);
-	#endif
-
-		Error = BifrostRemove(Heap, InstallDir, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", InstallDir, strerror((int)-Error));
-			abort();
-		}
-	}
-
-#if defined(_WIN32)
-
-	//+=====================================================================================================+
 	//| Trondheim \0.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "", NULL },
 		NULL,
 		NULL,
 		"",
@@ -615,8 +540,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim \0 --help.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "", "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -629,220 +554,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim Swapfile --help.                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, SWAPFILE, "--help", NULL },
-		NULL,
-		NULL,
-		"",
-		"Trondheim: 'Swapfile' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Swapfile --help.                                                                                    |
-	//+=====================================================================================================+
-	{
-		char Applet[] = { SWAPFILE };
-
-		if (unlink(Applet) < 0 && errno != ENOENT) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
-		}
-
-		if (CreateHardLink(Applet, BIN, NULL) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to create '%s': %s\n", Applet, strerror(BifrostMapError(GetLastError())));
-			abort();
-		}
-
-		BifrostTestBin(
-			Heap,
-			(char *[]) { Applet, "--help", NULL },
-			NULL,
-			NULL,
-			"",
-			"Trondheim: 'Swapfile' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
-			"",
-			TRONDHEIM_EXIT_FAILURE
-		);
-
-		if (unlink(Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
-		}
-	}
-
-	//+=====================================================================================================+
-	//| FakeApplet --help.                                                                                  |
-	//+=====================================================================================================+
-	{
-		char Applet[] = { "FakeApplet" };
-
-		if (unlink(Applet) < 0 && errno != ENOENT) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
-		}
-
-		if (CreateHardLink(Applet, BIN, NULL) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to create '%s': %s\n", Applet, strerror(BifrostMapError(GetLastError())));
-			abort();
-		}
-
-		BifrostTestBin(
-			Heap,
-			(char *[]) { Applet, "--help", NULL },
-			NULL,
-			NULL,
-			"",
-			"Trondheim: 'FakeApplet' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
-			"",
-			TRONDHEIM_EXIT_FAILURE
-		);
-
-		if (unlink(Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
-		}
-	}
-
-	//+=====================================================================================================+
-	//| FakeApplet.exe --help.                                                                              |
-	//+=====================================================================================================+
-	{
-		char Applet[] = { "FakeApplet.exe" };
-
-		if (unlink(Applet) < 0 && errno != ENOENT) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
-		}
-
-		if (CreateHardLink(Applet, BIN, NULL) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to create '%s': %s\n", Applet, strerror(BifrostMapError(GetLastError())));
-			abort();
-		}
-
-		BifrostTestBin(
-			Heap,
-			(char *[]) { Applet, "--help", NULL },
-			NULL,
-			NULL,
-			"",
-			"Trondheim: 'FakeApplet.exe' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
-			"",
-			TRONDHEIM_EXIT_FAILURE
-		);
-
-		if (unlink(Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
-		}
-	}
-
-	//+=====================================================================================================+
-	//| Trondheim.                                                                                          |
-	//+=====================================================================================================+
-	{
-		char Applet[] = { "Trondheim" };
-
-		if (unlink(Applet) < 0 && errno != ENOENT) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
-		}
-
-		if (CreateHardLink(Applet, BIN, NULL) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to create '%s': %s\n", Applet, strerror(BifrostMapError(GetLastError())));
-			abort();
-		}
-
-		BifrostTestBin(
-			Heap,
-			(char *[]) { Applet, NULL },
-			NULL,
-			NULL,
-			"",
-			"Trondheim: Cannot proceed: No built-in program was specified." TAIL,
-			"",
-			TRONDHEIM_EXIT_FAILURE
-		);
-
-		if (unlink(Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
-		}
-	}
-
-	//+=====================================================================================================+
-	//| Trondheim.exe.                                                                                      |
-	//+=====================================================================================================+
-	{
-		char Applet[] = { "Trondheim.exe" };
-
-		if (unlink(Applet) < 0 && errno != ENOENT) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
-		}
-
-		if (CreateHardLink(Applet, BIN, NULL) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to create '%s': %s\n", Applet, strerror(BifrostMapError(GetLastError())));
-			abort();
-		}
-
-		BifrostTestBin(
-			Heap,
-			(char *[]) { Applet, NULL },
-			NULL,
-			NULL,
-			"",
-			"Trondheim: Cannot proceed: No built-in program was specified." TAIL,
-			"",
-			TRONDHEIM_EXIT_FAILURE
-		);
-
-		if (unlink(Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
-		}
-	}
-
-//+=============================================================================================================+
-//| #if !defined(_WIN32).                                                                                       |
-//+=============================================================================================================+
-#else
-
-	//+=====================================================================================================+
-	//| Trondheim \0.                                                                                       |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "", NULL },
-		NULL,
-		NULL,
-		"",
-		"Trondheim: '' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Trondheim \0 --help.                                                                                |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "", "--help", NULL },
-		NULL,
-		NULL,
-		"",
-		"Trondheim: '' is not a built-in program. Check 'Trondheim --list' for available built-in programs." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Trondheim Swapfile --help.                                                                          |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, SWAPFILE, "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -855,8 +568,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim --help.                                                                                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -869,8 +582,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -h.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-h", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-h", NULL },
 		NULL,
 		NULL,
 		"",
@@ -883,8 +596,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim --version.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--version", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--version", NULL },
 		NULL,
 		NULL,
 		"",
@@ -897,8 +610,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Trondheim -V.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-V", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-V", NULL },
 		NULL,
 		NULL,
 		"",
@@ -908,30 +621,30 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim Prune --help.                                                                             |
+	//| Trondheim Create --help.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, PRUNE, "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "--help", NULL },
 		NULL,
 		NULL,
 		"",
 		"",
-		PruneHelp,
+		CreateHelp,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim -- Prune --help.                                                                          |
+	//| Trondheim -- Create --help.                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", PRUNE, "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", CREATE, "--help", NULL },
 		NULL,
 		NULL,
 		"",
 		"",
-		PruneHelp,
+		CreateHelp,
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
@@ -941,13 +654,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	{
 		char Applet[] = { "FakeApplet" };
 
-		if ((unlink(Applet) < 0 && errno != ENOENT) || symlink(BIN, Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to create '%s': %s\n", Applet, strerror(errno));
-			abort();
+		if ((unlink(Applet) < 0 && errno != ENOENT) || symlink(Stack[1].Ptr, Applet) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to create '%s': %s.\n", Applet, strerror(errno));
+			return;
 		}
 
 		BifrostTestBin(
-			Heap,
+			&Stack[0],
 			(char *[]) { Applet, "--help", NULL },
 			NULL,
 			NULL,
@@ -958,8 +671,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		if (unlink(Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", Applet, strerror(errno));
+			return;
 		}
 	}
 
@@ -969,13 +682,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	{
 		char Applet[] = { "FakeApplet.exe" };
 
-		if ((unlink(Applet) < 0 && errno != ENOENT) || symlink(BIN, Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to create '%s': %s\n", Applet, strerror(errno));
-			abort();
+		if ((unlink(Applet) < 0 && errno != ENOENT) || symlink(Stack[1].Ptr, Applet) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to create '%s': %s.\n", Applet, strerror(errno));
+			return;
 		}
 
 		BifrostTestBin(
-			Heap,
+			&Stack[0],
 			(char *[]) { Applet, "--help", NULL },
 			NULL,
 			NULL,
@@ -986,8 +699,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		if (unlink(Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", Applet, strerror(errno));
+			return;
 		}
 	}
 
@@ -997,13 +710,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	{
 		char Applet[] = { "Trondheim" };
 
-		if ((unlink(Applet) < 0 && errno != ENOENT) || symlink(BIN, Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to create '%s': %s\n", Applet, strerror(errno));
-			abort();
+		if ((unlink(Applet) < 0 && errno != ENOENT) || symlink(Stack[1].Ptr, Applet) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to create '%s': %s.\n", Applet, strerror(errno));
+			return;
 		}
 
 		BifrostTestBin(
-			Heap,
+			&Stack[0],
 			(char *[]) { Applet, "--help", NULL },
 			NULL,
 			NULL,
@@ -1014,8 +727,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		if (unlink(Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", Applet, strerror(errno));
+			return;
 		}
 	}
 
@@ -1025,13 +738,13 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	{
 		char Applet[] = { "Trondheim.exe" };
 
-		if ((unlink(Applet) < 0 && errno != ENOENT) || symlink(BIN, Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to create '%s': %s\n", Applet, strerror(errno));
-			abort();
+		if ((unlink(Applet) < 0 && errno != ENOENT) || symlink(Stack[1].Ptr, Applet) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to create '%s': %s.\n", Applet, strerror(errno));
+			return;
 		}
 
 		BifrostTestBin(
-			Heap,
+			&Stack[0],
 			(char *[]) { Applet, "--help", NULL },
 			NULL,
 			NULL,
@@ -1042,48 +755,39 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		if (unlink(Applet) < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "Failed to remove '%s': %s\n", Applet, strerror(errno));
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", Applet, strerror(errno));
+			return;
 		}
 	}
 
 	//+=====================================================================================================+
-	//| Trondheim --install Build.                                                                          |
+	//| Trondheim --install TestFolder.                                                                     |
 	//+=====================================================================================================+
 	{
-		char InstallDir[] = { "Build" };
+		char InstallDir[] = { "TestFolder" }; Error = BifrostRemove(&Stack[0], InstallDir, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0 && Error != -ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", InstallDir, strerror(-Error));
+			return;
+		}
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--verbose", "--install", InstallDir, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, "--verbose", "--install", InstallDir, NULL },
 			NULL,
 			NULL,
 			"",
 			"",
-			"Trondheim: Created link 'Create' to 'Trondheim' in 'Build'." TAIL
-			"Trondheim: Created link 'Prune' to 'Trondheim' in 'Build'." TAIL
-			"Trondheim: Created link 'Run' to 'Trondheim' in 'Build'." TAIL
-			"Trondheim: Created link 'Swapfile' to 'Trondheim' in 'Build'." TAIL,
+			"Trondheim: Created link 'Create' to 'Trondheim' in 'TestFolder'." TAIL
+			"Trondheim: Created link 'Prune' to 'Trondheim' in 'TestFolder'." TAIL
+			"Trondheim: Created link 'Run' to 'Trondheim' in 'TestFolder'." TAIL
+			"Trondheim: Created link 'Swapfile' to 'Trondheim' in 'TestFolder'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--verbose", "--install", InstallDir, NULL },
-			NULL,
-			NULL,
-			"",
-			"",
-			"Trondheim: Created link 'Create' to 'Trondheim' in 'Build'." TAIL
-			"Trondheim: Created link 'Prune' to 'Trondheim' in 'Build'." TAIL
-			"Trondheim: Created link 'Run' to 'Trondheim' in 'Build'." TAIL
-			"Trondheim: Created link 'Swapfile' to 'Trondheim' in 'Build'." TAIL,
-			TRONDHEIM_EXIT_SUCCESS
-		);
-
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--install", InstallDir, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, "--install", InstallDir, NULL },
 			NULL,
 			NULL,
 			"",
@@ -1093,35 +797,207 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		);
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, "--install", "Build/Trondheim", NULL },
+			&Stack[0],
+			(char *[]) { "TestFolder/Create", NULL },
 			NULL,
 			NULL,
 			"",
-			"Trondheim: Failed to clone the current executable: Not a directory." TAIL,
+			"Create: Cannot proceed: No FILE argument was specified." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
 
+		Error = BifrostRemove(&Stack[0], InstallDir, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", InstallDir, strerror(-Error));
+			return;
+		}
+	}
+
+	//+=====================================================================================================+
+	//| Trondheim --install TestFolder/Trondheim/Folder.                                                    |
+	//+=====================================================================================================+
+	{
+		char Output[] = { "TestFolder/Trondheim/Folder" };
+		char Remove[] = { "TestFolder" };
+
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0 && Error != -ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", Remove, strerror(-Error));
+			return;
+		}
+
 		BifrostTestBin(
-			Heap,
-			(char *[]) { "Build/Prune", NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, "--verbose", "--install", Output, NULL },
 			NULL,
 			NULL,
 			"",
-			"Prune: Cannot proceed: No INPUT file argument was specified." TAIL,
+			"Trondheim: Failed to create target directory 'TestFolder/Trondheim/Folder': No such file or directory." TAIL,
+			"",
+			TRONDHEIM_EXIT_FAILURE
+		);
+
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
+
+		if (Error != -ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "'%s' Should not exist.\n", Remove);
+			return;
+		}
+
+		BifrostTestBin(
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, "--verbose", "--install", Output, "--parent", NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"Trondheim: Created link 'Create' to 'Trondheim' in 'TestFolder/Trondheim/Folder'." TAIL
+			"Trondheim: Created link 'Prune' to 'Trondheim' in 'TestFolder/Trondheim/Folder'." TAIL
+			"Trondheim: Created link 'Run' to 'Trondheim' in 'TestFolder/Trondheim/Folder'." TAIL
+			"Trondheim: Created link 'Swapfile' to 'Trondheim' in 'TestFolder/Trondheim/Folder'." TAIL,
+			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove '%s': %s.\n", Remove, strerror(-Error));
+			return;
+		}
+	}
+
+	//+=====================================================================================================+
+	//| Trondheim --install <BUILD_DIR>.                                                                    |
+	//+=====================================================================================================+
+	{
+		Error = BifrostDirname(&Stack[2], Stack[1].Ptr);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to extract '%s' dirname: %s.\n", Stack[1].Ptr, strerror(-Error));
+			return;
+		}
+
+		if (Stack[2].Ptr[Stack[2].Len - 1] == BIFROST_PATHSEP[0]) {
+			Stack[2].Ptr[Stack[2].Len -= 1] = '\0';
+		}
+
+		Error = BifrostHeapAppend(
+			&Stack[3],
+			"Trondheim: Created link 'Create' to 'Trondheim' in '%s'." TAIL
+			"Trondheim: Created link 'Prune' to 'Trondheim' in '%s'." TAIL
+			"Trondheim: Created link 'Run' to 'Trondheim' in '%s'." TAIL
+			"Trondheim: Created link 'Swapfile' to 'Trondheim' in '%s'." TAIL,
+			Stack[2].Ptr, Stack[2].Ptr, Stack[2].Ptr, Stack[2].Ptr
+		);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to construct output arguments: %s.\n", strerror(-Error));
+			return;
+		}
+
+		BifrostTestBin(
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, "--verbose", "--install", Stack[2].Ptr, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			Stack[3].Ptr,
+			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		BifrostTestBin(
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, "--verbose", "--install", Stack[2].Ptr, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			Stack[3].Ptr,
+			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		BifrostTestBin(
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, "--install", Stack[2].Ptr, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		Error = BifrostHeapAppend((Stack[3].Len = 0, &Stack[3]), "Trondheim: Failed to create target directory '%s': Not a directory." TAIL, Stack[1].Ptr);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to construct output arguments: %s.\n", strerror(-Error));
+			return;
+		}
+
+		BifrostTestBin(
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, "--install", Stack[1].Ptr, NULL },
+			NULL,
+			NULL,
+			"",
+			Stack[3].Ptr,
+			"",
+			TRONDHEIM_EXIT_FAILURE
+		);
+
+		Error = BifrostHeapAppend(&Stack[2], "%s%s", BIFROST_PATHSEP, CREATE);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to construct test binary path: %s\n", strerror(-Error));
+			return;
+		}
+
+		BifrostTestBin(
+			&Stack[0],
+			(char *[]) { Stack[2].Ptr, NULL },
+			NULL,
+			NULL,
+			"",
+			"Create: Cannot proceed: No FILE argument was specified." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
 	}
-
-//+=============================================================================================================+
-//| _WIN32.                                                                                                     |
-//+=============================================================================================================+
-#endif
 }
 
 int main(void) {
-	struct BifrostHeap Heap = { 0 };
-	return RunTest__(&Heap), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), 0;
+	struct BifrostHeap Stack[] = {
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+	};
+
+	RunTest__(Stack);
+
+	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
+		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+	}
+
+	return 0;
 }

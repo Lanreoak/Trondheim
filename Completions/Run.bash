@@ -21,8 +21,9 @@ _Run() {
 		--env
 		--from-path
 		--help
-		--no-output
-		--stdin
+		--stdinp
+		--stderr
+		--stdout
 		--verbose
 		--version"
 
@@ -33,29 +34,8 @@ _Run() {
 		-h | --help | -V | --version)
 			return
 		;;
-		-n | --no-output)
-			local STREAM="
-				all
-				stderr
-				stdout"
-
-			local realcur="${cur##*,}"
-			local prefix="${cur%$realcur}"
-			local suffix=""
-
-			for WORD in $STREAM; do
-				if ! [[ "$prefix" == *"$WORD"* ]]; then
-					TYPE_COLS="$WORD ${TYPE_COLS:-""}"
-				fi
-			done
-
-			compopt -o nospace
-
-			if [[ -n "$cur" && -z ${cur##*,} ]]; then
-				suffix=","
-			fi
-
-			COMPREPLY=($(compgen -P "$prefix" -W "$TYPE_COLS" -S "$suffix" -- $realcur))
+		-I | --stdinp | -E | --stderr | -O | --stdout)
+			_filedir
 			return
 		;;
 		*)

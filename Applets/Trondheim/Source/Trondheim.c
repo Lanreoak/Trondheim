@@ -24,13 +24,6 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#if defined(_WIN32)
-	#if !defined(WIN32_LEAN_AND_MEAN)
-		#define WIN32_LEAN_AND_MEAN (1)
-	#endif
-	#include <windows.h>
-#endif
-
 #include "Create.h"
 #include "Prune.h"
 #include "Run.h"
@@ -43,206 +36,149 @@
 static struct TrondheimApplet Applets[] = {
 	{
 		.Name = CREATE,
-		.Alt  = (BIFROST_OS_WINDOWS == 1) ? CREATE ".exe" : CREATE,
 		.Func = CreateMain,
 	},
 	{
 		.Name = PRUNE,
-		.Alt  = (BIFROST_OS_WINDOWS == 1) ? PRUNE ".exe" : PRUNE,
 		.Func = PruneMain,
 	},
 	{
 		.Name = RUN,
-		.Alt  = (BIFROST_OS_WINDOWS == 1) ? RUN ".exe" : RUN,
 		.Func = RunMain,
 	},
 #if defined(__linux__)
 	{
 		.Name = SWAPFILE,
-		.Alt  = (BIFROST_OS_WINDOWS == 1) ? SWAPFILE ".exe" : SWAPFILE,
 		.Func = SwapfileMain,
 	},
 #endif
 };
 
 //+=============================================================================================================+
-//| The amount of available built-in programs.                                                                  |
+//| Limits.                                                                                                     |
 //+=============================================================================================================+
-enum { APPLET_MAX = sizeof(Applets) / sizeof(Applets[0]) };
+enum { TRONDHEIM_APPLET_MAX = sizeof(Applets) / sizeof(Applets[0]) };
 
 //+=============================================================================================================+
 //| Copies the current executable to the user specified filepath.                                               |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * SrcFile:                                                                                                  |
-//|   The integer to store the file descriptor for the current executable into. SrcFile must be passed in as    |
-//|   a non-NULL pointer, additionally SrcFile must be closed by the caller.                                    |
+//| - DirFd:                                                                                                    |
+//|   The file descriptor of the specified install directory. DirFd must refer to a valid file descriptor       |
+//|   opened with the relevant open flags. DirFd must be closed by the caller.                                  |
 //|                                                                                                             |
-//| * DstFile:                                                                                                  |
-//|   The integer to store the file descriptor for the cloned executable into. DstFile must be passed in as     |
-//|   a non-NULL pointer, additionally DstFile must be closed by the caller.                                    |
+//| - SrcFd:                                                                                                    |
+//|   The integer to store the file descriptor for the current executable into. SrcFd must be passed in as      |
+//|   a non-NULL pointer. SrcFd must be closed by the caller, and should be passed in with a sentinel value.    |
 //|                                                                                                             |
-//| * UserOpt:                                                                                                  |
-//|   The structure containing the user specified options.                                                      |
+//| - DstFd:                                                                                                    |
+//|   The integer to store the file descriptor for the cloned executable into. DstFd must be passed in as       |
+//|   a non-NULL pointer. DstFd must be closed by the caller, and should be passed in with a sentinel value.    |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-static int TrondheimCloneExec__(struct BifrostHeap *Heap, int *SrcFile, int *DstFile, struct TrondheimOpt UserOpt) {
-	long long int Prefix = BifrostExecPath(Heap);
+static int TrondheimCloneExec__(struct BifrostHeap Stack[], int DirFd, int *SrcFd, int *DstFd) {
+	int Error = BifrostExecPath(&Stack[1]);
 
-	if (Prefix < 0) {
-		return (int)Prefix;
+	if (Error < 0) {
+		return Error;
 	}
 
-	if ((*SrcFile = open(Heap->Ptr, O_RDONLY | O_MSLOP)) < 0) {
-		return -errno;
+	Error = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_NOFOLLOW, 0, 0);
+
+	if (Error < 0) {
+		return Error;
 	}
 
-	Prefix = BifrostCreateDir(Heap, UserOpt.Install.Arg, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH, BIFROST_PATH_CREATEALL);
+	*SrcFd = Error, Error = BifrostOpenat(&Stack[0], DirFd, TRONDHEIM, O_RDONLY | O_NOFOLLOW, 0, 0);
 
-	if (Prefix < 0 && Prefix != -EEXIST) {
-		return (int)Prefix;
+	if (Error < 0) {
+		if (Error == -ENOENT) {
+			Error = BifrostOpenat(&Stack[0], DirFd, TRONDHEIM, O_WRONLY | O_CREAT | O_EXCL, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH, 0);
+		}
 	}
+	else {
+		*DstFd = Error; struct stat SrcStat = { 0 }; struct stat DstStat = { 0 };
 
-	if (Heap->Len > (size_t)Prefix && Heap->Ptr[Heap->Len - 1] == BIFROST_PATHSEP[0]) {
-		Heap->Len -= 1;
-	}
-
-	Prefix = BifrostHeapAppend(Heap, "%s%s", BIFROST_PATHSEP, (BIFROST_OS_WINDOWS == 1) ? TRONDHEIM ".exe" : TRONDHEIM);
-
-	if (Prefix < 0) {
-		return (int)Prefix;
-	}
-
-	if ((*DstFile = open(Heap->Ptr, O_RDONLY | O_MSLOP)) < 0) {
-		if (errno != ENOENT || (*DstFile = open(Heap->Ptr, O_WRONLY | O_CREAT | O_EXCL | O_MSLOP, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH)) < 0) {
+		if (fstat(*SrcFd, &SrcStat) < 0 || fstat(*DstFd, &DstStat) < 0) {
 			return -errno;
 		}
 
-		if ((Prefix = BifrostRead((Heap->Len = 0, Heap), 0, *SrcFile, BIFROST_IO_SIZEHINT)) == 0) {
-			Prefix = BifrostWrite(Heap->Ptr, Heap->Len, *DstFile, BIFROST_IO_SYNCDATA);
+		if (SrcStat.st_ino == DstStat.st_ino && SrcStat.st_dev == DstStat.st_dev) {
+			return 0;
 		}
 
-		return (int)Prefix;
+		(void)close(*DstFd), Error = BifrostOpenat(&Stack[0], DirFd, TRONDHEIM, O_WRONLY | O_NOFOLLOW | O_TRUNC, 0, 0);
 	}
 
-	struct stat SrcStat = { 0 };
-	struct stat DstStat = { 0 };
-
-	if (fstat(*SrcFile, &SrcStat) < 0 || fstat(*DstFile, &DstStat) < 0) {
-		return -errno;
-	}
-
-#if defined(_WIN32)
-	if (SrcStat.st_size != DstStat.st_size || SrcStat.st_atime != DstStat.st_atime || SrcStat.st_mtime != DstStat.st_mtime) {
-#else
-	if (SrcStat.st_ino != DstStat.st_ino || SrcStat.st_dev != DstStat.st_dev) {
-#endif
-		(void)close(*DstFile);
-
-		if ((*DstFile = open(Heap->Ptr, O_WRONLY | O_CREAT | O_MSLOP, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH)) < 0) {
-			return -errno;
-		}
-
-		if (fstat(*DstFile, &SrcStat) < 0) {
-			return -errno;
-		}
-
-		// Race condition.
-	#if defined(_WIN32)
-		if (SrcStat.st_size != DstStat.st_size || SrcStat.st_atime != DstStat.st_atime || SrcStat.st_mtime != DstStat.st_mtime) {
-	#else
-		if (SrcStat.st_ino != DstStat.st_ino || SrcStat.st_dev != DstStat.st_dev) {
-	#endif
-			return -ENOENT;
-		}
-
-		if (lseek(*DstFile, 0, SEEK_SET) < 0) {
-			return -errno;
-		}
-
-		if ((Prefix = BifrostRead((Heap->Len = 0, Heap), 0, *SrcFile, BIFROST_IO_SIZEHINT)) == 0) {
-			Prefix = BifrostWrite(Heap->Ptr, Heap->Len, *DstFile, BIFROST_IO_SYNCDATA);
-		}
-	}
-
-	return (int)Prefix;
+	return (Error < 0) ? Error : (*DstFd = Error, ((Error = BifrostRead((Stack[0].Len = 0, &Stack[0]), 0, *SrcFd, BIFROST_IO_SIZEHINT)) < 0) ? Error : BifrostWrite(Stack[0].Ptr, Stack[0].Len, *DstFd, BIFROST_IO_SYNCDATA));
 }
 
 //+=============================================================================================================+
-//| Creates links of all available built-in programs in the specified directory.                                |
+//| Creates symbolic links of all available built-in programs in the specified directory.                       |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * UserOpt:                                                                                                  |
+//| - DirFd:                                                                                                    |
+//|   The file descriptor of the specified install directory. DirFd must refer to a valid file descriptor       |
+//|   opened with the relevant open flags. DirFd must be closed by the caller.                                  |
+//|                                                                                                             |
+//| - UserOpt:                                                                                                  |
 //|   The structure containing the user specified options.                                                      |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int TrondheimInstall__(struct BifrostHeap *Heap, struct TrondheimOpt UserOpt) {
-	int SrcFile = -1; int DstFile = -1; int Error = TrondheimCloneExec__(Heap, &SrcFile, &DstFile, UserOpt);
+static int TrondheimInstall__(struct BifrostHeap Stack[], int DirFd, struct TrondheimOpt UserOpt) {
+	int SrcFd = -1; int DstFd = -1; int Error = TrondheimCloneExec__(Stack, DirFd, &SrcFd, &DstFd);
 
-	if (SrcFile != -1) {
-		(void)close(SrcFile);
+	if (SrcFd != -1) {
+		(void)close(SrcFd);
 	}
 
-	if (DstFile != -1) {
-		(void)close(DstFile);
+	if (DstFd != -1) {
+		(void)close(DstFd);
 	}
 
 	if (Error < 0) {
 		if (Error == -ENOENT) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to clone the current executable: Race condition detected.\n", TRONDHEIM);
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to clone the current executable: Race condition detected.\n", TRONDHEIM);
 			return TRONDHEIM_EXIT_RACEERR;
 		}
 		else {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to clone the current executable: %s.\n", TRONDHEIM, strerror(-Error));
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to clone the current executable: %s.\n", TRONDHEIM, strerror(-Error));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 
-	if (chdir(UserOpt.Install.Arg) < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to change the current working directory to '%s': %s.\n", TRONDHEIM, UserOpt.Install.Arg, strerror(errno));
-		return TRONDHEIM_EXIT_FAILURE;
-	}
-
-	const char *Target = (BIFROST_OS_WINDOWS == 1) ? TRONDHEIM ".exe" : TRONDHEIM;
-
-	for (size_t Index = 0; Index < APPLET_MAX; Index += 1) {
-		if (unlink(Applets[Index].Alt) < 0 && errno != ENOENT) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s' in '%s': %s.\n", TRONDHEIM, Applets[Index].Alt, UserOpt.Install.Arg, strerror(errno));
+	for (size_t Index = 0; Index < TRONDHEIM_APPLET_MAX; Index += 1) {
+		if (unlinkat(DirFd, Applets[Index].Name, 0) < 0 && errno != ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to remove '%s' in '%s': %s.\n", TRONDHEIM, Applets[Index].Name, UserOpt.Install.Arg, strerror(errno));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
-	#if defined(_WIN32)
-		Error = (CreateHardLinkA(Applets[Index].Alt, Target, 0) == 0) ? -BifrostMapError(GetLastError()) : 0;
-	#else
-		Error = (symlink(Target, Applets[Index].Alt) < 0) ? -errno : 0;
-	#endif
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create link '%s' to '%s' in '%s': %s.\n", TRONDHEIM, Applets[Index].Alt, Target, UserOpt.Install.Arg, strerror(-Error));
+		if (symlinkat(TRONDHEIM, DirFd, Applets[Index].Name) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create link '%s' to '%s' in '%s': %s.\n", TRONDHEIM, Applets[Index].Name, TRONDHEIM, UserOpt.Install.Arg, strerror(errno));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
 		if (UserOpt.Verbose == 1) {
-			(void)BifrostHeapWrite(Heap, STDOUT_FILENO, 0, "%s: Created link '%s' to '%s' in '%s'.\n", TRONDHEIM, Applets[Index].Alt, Target, UserOpt.Install.Arg);
+			(void)BifrostHeapWrite(&Stack[0], STDOUT_FILENO, 0, "%s: Created link '%s' to '%s' in '%s'.\n", TRONDHEIM, Applets[Index].Name, TRONDHEIM, UserOpt.Install.Arg);
 		}
 	}
 
@@ -254,48 +190,41 @@ static int TrondheimInstall__(struct BifrostHeap *Heap, struct TrondheimOpt User
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * Argv:                                                                                                     |
+//| - Argv:                                                                                                     |
 //|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
 //|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
-//| * Argc:                                                                                                     |
+//| - Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-int TrondheimMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
+int TrondheimMain(struct BifrostHeap Stack[], int Argc, char *Argv[]) {
 	int Error = 0;
 
 	if (Argv != NULL && Argv[0] != NULL && Argv[0][0] != '\0') {
-		Error = (int)BifrostNormalize(Heap, Argv[0]);
+		Error = BifrostBasename(&Stack[1], Argv[0]);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to resolve filepath '%s': %s.\n", TRONDHEIM, Argv[0], strerror(-Error));
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to extract '%s' basename: %s.\n", TRONDHEIM, Argv[0], strerror(-Error));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
-		struct BifrostToken Token = { 0 };
-
-		if (BifrostRsplit(&Token, Heap->Ptr, Heap->Len, BIFROST_PATHSEP) != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' is not a built-in program. Check '%s --list' for available built-in programs.\n", TRONDHEIM, Argv[0], TRONDHEIM);
-			return TRONDHEIM_EXIT_FAILURE;
-		}
-
-		for (size_t Index = 0; Index < APPLET_MAX; Index += 1) {
-			if ((BIFROST_OS_WINDOWS == 1 && strcmp(Token.Ptr, Applets[Index].Alt) == 0) || strcmp(Token.Ptr, Applets[Index].Name) == 0) {
-				return Applets[Index].Func(Heap, Argc, Argv);
+		for (size_t Index = 0; Index < TRONDHEIM_APPLET_MAX; Index += 1) {
+			if (strcmp(Stack[1].Ptr, Applets[Index].Name) == 0) {
+				return Applets[Index].Func(Stack, Argc, Argv);
 			}
 		}
 
-		if ((BIFROST_OS_WINDOWS == 0 || strcmp(Token.Ptr, TRONDHEIM ".exe") != 0) && strcmp(Token.Ptr, TRONDHEIM) != 0) {
-			(void)fprintf(stderr, "%s: '%s' is not a built-in program. Check '%s --list' for available built-in programs.\n", TRONDHEIM, Token.Ptr, TRONDHEIM);
+		if (strcmp(Stack[1].Ptr, TRONDHEIM) != 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: '%s' is not a built-in program. Check '%s --list' for available built-in programs.\n", TRONDHEIM, Stack[1].Ptr, TRONDHEIM);
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
@@ -320,6 +249,12 @@ int TrondheimMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 			.HasArg = APOLLO_ARG_NOOPTARG,
 		},
 		{
+			.LngOpt = "--parent",
+			.ShtOpt = "-p",
+			.Ident  = 'p',
+			.HasArg = APOLLO_ARG_NOOPTARG,
+		},
+		{
 			.LngOpt = "--verbose",
 			.ShtOpt = "-v",
 			.Ident  = 'v',
@@ -333,10 +268,7 @@ int TrondheimMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 		},
 	};
 
-	struct ApolloOptRes OptRes = { 0 };
-	Error = 0;
-	
-	struct TrondheimOpt UserOpt = { 0 };
+	struct ApolloOptRes OptRes = { 0 }; struct TrondheimOpt UserOpt = { 0 };
 
 	while (1) {
 		switch (ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), APOLLO_PARSE_SUBCOMMAND)) {
@@ -347,23 +279,23 @@ int TrondheimMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				goto ResumeFunction;
 
 			case APOLLO_EXIT_INVLNGOPT:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", TRONDHEIM, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", TRONDHEIM, OptRes.Option);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_INVSHTOPT:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", TRONDHEIM, &OptRes.Option[1]);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", TRONDHEIM, &OptRes.Option[1]);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_MISOPTARG:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", TRONDHEIM, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", TRONDHEIM, OptRes.Option);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_INVOPTARG:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", TRONDHEIM, OptRes.Option, OptRes.OptArg);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", TRONDHEIM, OptRes.Option, OptRes.OptArg);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			default:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", TRONDHEIM);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", TRONDHEIM);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 
@@ -378,11 +310,15 @@ int TrondheimMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", TRONDHEIM, OptRes.Option, OptRes.OptArg, UserOpt.Install.Opt, UserOpt.Install.Arg);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", TRONDHEIM, OptRes.Option, OptRes.OptArg, UserOpt.Install.Opt, UserOpt.Install.Arg);
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'l':
 				UserOpt.List = 1;
+				break;
+
+			case 'p':
+				UserOpt.Parent = 1;
 				break;
 
 			case 'V':
@@ -394,7 +330,7 @@ int TrondheimMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				break;
 
 			default:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered option '%s'.\n", TRONDHEIM, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered option '%s'.\n", TRONDHEIM, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
@@ -411,40 +347,49 @@ ResumeFunction:
 	}
 
 	if (UserOpt.List == 1) {
-		(void)BifrostHeapAppend((Heap->Len = 0, Heap), "%s: Built-in programs (%d):\n", TRONDHEIM, APPLET_MAX);
+		(void)BifrostHeapAppend((Stack[0].Len = 0, &Stack[0]), "%s: Built-in programs (%d):\n", TRONDHEIM, TRONDHEIM_APPLET_MAX);
 
-		for (size_t Index = 0; Index < APPLET_MAX; Index += 1) {
-			if (Index + 1 == APPLET_MAX) {
-				(void)BifrostHeapWrite(Heap, STDOUT_FILENO, BIFROST_IO_PROTHEAP, "%s.\n", Applets[Index].Name);
-			}
-			else {
-				(void)BifrostHeapAppend(Heap, "%s, ", Applets[Index].Name);
-			}
+		for (size_t Index = 0; Index < TRONDHEIM_APPLET_MAX; Index += 1) {
+			(void)BifrostHeapAppend(&Stack[0], "%s%s", Applets[Index].Name, (Index + 1 == TRONDHEIM_APPLET_MAX) ? ".\n" : ", ");
 		}
 
+		(void)BifrostWrite(Stack[0].Ptr, Stack[0].Len, STDOUT_FILENO, 0);
 		return TRONDHEIM_EXIT_SUCCESS;
 	}
 
 	if (UserOpt.Install.Opt != NULL) {
-		if (OptRes.PosLen == 0) {
-			return TrondheimInstall__(Heap, UserOpt);
+		if (OptRes.PosLen != 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Unexpected argument '%s'. Built-in programs cannot be invoked when '%s' is specified.\n", TRONDHEIM, OptRes.PosArg[0], UserOpt.Install.Opt);
+			return TRONDHEIM_EXIT_FAILURE;
 		}
 
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unexpected argument '%s'. Built-in programs cannot be invoked when '%s' is specified.\n", TRONDHEIM, OptRes.PosArg[0], UserOpt.Install.Opt);
-		return TRONDHEIM_EXIT_FAILURE;
+		Error = BifrostCreateDir(&Stack[0], UserOpt.Install.Arg, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH, (UserOpt.Parent == 1) ? BIFROST_PATH_CREATEALL : 0);
+
+		if (Error < 0 && Error != -EEXIST) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create target directory '%s': %s.\n", TRONDHEIM, UserOpt.Install.Arg, strerror(-Error));
+			return TRONDHEIM_EXIT_FAILURE;
+		}
+
+		int DirFd = BifrostOpen(&Stack[0], UserOpt.Install.Arg, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0, 0);
+
+		if (DirFd < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open target directory '%s': %s.\n", TRONDHEIM, UserOpt.Install.Arg, strerror(-DirFd));
+			return TRONDHEIM_EXIT_FAILURE;
+		}
+
+		return Error = TrondheimInstall__(Stack, DirFd, UserOpt), close(DirFd), Error;
 	}
 
 	if (OptRes.PosLen == 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: No built-in program was specified.\n", TRONDHEIM);
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: No built-in program was specified.\n", TRONDHEIM);
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	for (size_t Index = 0; Index < APPLET_MAX; Index += 1) {
+	for (size_t Index = 0; Index < TRONDHEIM_APPLET_MAX; Index += 1) {
 		if (strcmp(OptRes.PosArg[0], Applets[Index].Name) == 0) {
-			return Applets[Index].Func(Heap, (int)OptRes.PosLen, OptRes.PosArg);
+			return Applets[Index].Func(Stack, (int)OptRes.PosLen, OptRes.PosArg);
 		}
 	}
 
-	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' is not a built-in program. Check '%s --list' for available built-in programs.\n", TRONDHEIM, OptRes.PosArg[0], TRONDHEIM);
-	return TRONDHEIM_EXIT_FAILURE;
+	return BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: '%s' is not a built-in program. Check '%s --list' for available built-in programs.\n", TRONDHEIM, OptRes.PosArg[0], TRONDHEIM), TRONDHEIM_EXIT_FAILURE;
 }

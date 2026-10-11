@@ -22,32 +22,22 @@
 
 #include "Prune.h"
 
-#if defined(_WIN32)
-	#define BIN "./Build/Trondheim.exe", "Prune"
-	#define TAIL "\r\n"
-#else
-	#define BIN "./Build/Trondheim", "Prune"
-	#define TAIL "\n"
-#endif
-
+#define TAIL "\n"
 #define MT_DOMAINS "Applets/Prune/Test/Utils/MultiThread/Domains.txt"
-#define MT_RESULTS "Applets/Prune/Test/Utils/MultiThread/Results.txt"
+#define MT_RESULTS "Applets/Prune/Test/Utils/MultiThread"
 
 #define ST_DOMAINS "Applets/Prune/Test/Utils/SingleThread/Domains.txt"
-#define ST_RESULTS "Applets/Prune/Test/Utils/SingleThread/Results.txt"
-
-#define TESTRESULT "Applets/Prune/Test/Utils/Results.txt"
+#define ST_RESULTS "Applets/Prune/Test/Utils/SingleThread"
 
 static void PruneReadHelper__(struct BifrostHeap *Heap, const char *Path) {
-	int File = open(Path, O_RDONLY | O_MSLOP);
+	int File = BifrostOpen(Heap, Path, O_RDONLY | O_NONBLOCK, 0, 0);
 
 	if (File < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open '%s': %s.\n", PRUNE, Path, strerror(errno));
+		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open '%s': %s.\n", PRUNE, Path, strerror(-File));
 		abort();
 	}
 
-	int Error = BifrostRead(Heap, 0, File, BIFROST_IO_SIZEHINT);
-	(void)close(File);
+	int Error = BifrostRead((Heap->Len = 0, Heap), 0, File, BIFROST_IO_SIZEHINT); (void)close(File);
 
 	if (Error < 0) {
 		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to read from '%s': %s.\n", PRUNE, Path, strerror(-Error));
@@ -55,23 +45,44 @@ static void PruneReadHelper__(struct BifrostHeap *Heap, const char *Path) {
 	}
 }
 
-static void RunTest__(struct BifrostHeap *Heap) {
-	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
+static void RunTest__(struct BifrostHeap Stack[]) {
+	(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0,
 		"+===============================================================================================================+\n"
 		"| Running Prune tests.                                                                                          |\n"
 		"+===============================================================================================================+\n"
 	);
 
-	struct BifrostHeap Reap = { 0 }; long long int Error = 0;
+	int Error = BifrostExecPath(&Stack[0]);
 
-#if !defined(_WIN32)
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to resolve current executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
+
+	Error = BifrostDirname(&Stack[1], Stack[0].Ptr);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[1], STDERR_FILENO, 0, "Failed to extract '%s' basename: %s.\n", Stack[0].Ptr, strerror(-Error));
+		return;
+	}
+
+	if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
+		Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
+	}
+
+	Error = BifrostHeapAppend(&Stack[1], "%s%s", BIFROST_PATHSEP, TRONDHEIM);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to append test executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
 
 	//+=====================================================================================================+
 	//| Prune --help.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -84,8 +95,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune -h.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-h", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "-h", NULL },
 		NULL,
 		NULL,
 		"",
@@ -98,8 +109,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --version.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--version", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--version", NULL },
 		NULL,
 		NULL,
 		"",
@@ -112,8 +123,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune -V.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-V", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "-V", NULL },
 		NULL,
 		NULL,
 		"",
@@ -122,17 +133,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
-//+=============================================================================================================+
-//| _WIN32.                                                                                                     |
-//+=============================================================================================================+
-#endif
-
 	//+=====================================================================================================+
 	//| Prune --help=sdsd.                                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help=sdsd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--help=sdsd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -145,40 +151,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune -- --help.                                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--", "--help", NULL },
 		NULL,
 		NULL,
 		"",
-		"Prune: Cannot proceed: No OUTPUT file argument was specified." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --backup something --backup anotherthing.                                                     |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--backup", "something", "--backup", "anotherthing", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Cannot proceed: '--backup:anotherthing' conflicts with previous directive '--backup:something'." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --backup something --backup something.                                                        |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--backup", "something", "--backup", "something", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Cannot proceed: No INPUT file argument was specified." TAIL,
+		"Prune: Cannot proceed: No OUTPUT argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -187,8 +165,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --does-not-exist.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--does-not-exist", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--does-not-exist", NULL },
 		NULL,
 		NULL,
 		"",
@@ -201,12 +179,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune -.                                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "-", NULL },
 		NULL,
 		NULL,
 		"",
-		"Prune: Cannot proceed: No OUTPUT file argument was specified." TAIL,
+		"Prune: Cannot proceed: No OUTPUT argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -215,8 +193,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune -esd.                                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-esd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "-esd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -229,12 +207,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --/help.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--/help", NULL },
 		NULL,
 		NULL,
 		"",
-		"Prune: Cannot proceed: No INPUT file argument was specified." TAIL,
+		"Prune: Cannot proceed: No INPUT argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -243,8 +221,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --/help=sdsd.                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help=sdsd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--/help=sdsd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -257,8 +235,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --parent=test.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parent=test", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--parent=test", NULL },
 		NULL,
 		NULL,
 		"",
@@ -271,8 +249,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --parent=test.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-p=test", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "-p=test", NULL },
 		NULL,
 		NULL,
 		"",
@@ -285,8 +263,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --/.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -299,8 +277,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --/does-not-exist.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/does-not-exist", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--/does-not-exist", NULL },
 		NULL,
 		NULL,
 		"",
@@ -313,8 +291,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune -/.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "-/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -327,12 +305,12 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --/threads 655361222323232323232323.                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-/t=655361222323232323232323", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "-/t=655361222323232323232323", NULL },
 		NULL,
 		NULL,
 		"",
-		"Prune: Cannot proceed: No INPUT file argument was specified." TAIL,
+		"Prune: Cannot proceed: No INPUT argument was specified." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -341,8 +319,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --threads 2040m.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--threads", "2040m", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--threads", "2040m", NULL },
 		NULL,
 		NULL,
 		"",
@@ -355,8 +333,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --threads " 2040m".                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--threads= 2040m", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--threads= 2040m", NULL },
 		NULL,
 		NULL,
 		"",
@@ -369,8 +347,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --threads "2040 ".                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--threads=2040 ", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--threads=2040 ", NULL },
 		NULL,
 		NULL,
 		"",
@@ -383,8 +361,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --threads=-2040.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--threads=-2040", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--threads=-2040", NULL },
 		NULL,
 		NULL,
 		"",
@@ -397,8 +375,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --threads 0.                                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-t", "0", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "-t", "0", NULL },
 		NULL,
 		NULL,
 		"",
@@ -411,8 +389,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --threads 1001.                                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--threads", "1001", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--threads", "1001", NULL },
 		NULL,
 		NULL,
 		"",
@@ -425,8 +403,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --threads 65536122.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--threads", "65536122", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--threads", "65536122", NULL },
 		NULL,
 		NULL,
 		"",
@@ -439,8 +417,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --threads 655361222323232323232323.                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-t=655361222323232323232323", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "-t=655361222323232323232323", NULL },
 		NULL,
 		NULL,
 		"",
@@ -453,8 +431,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --threads "20 40".                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--threads", "20 40", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--threads", "20 40", NULL },
 		NULL,
 		NULL,
 		"",
@@ -467,8 +445,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --threads " ".                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--threads", " ", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--threads", " ", NULL },
 		NULL,
 		NULL,
 		"",
@@ -481,8 +459,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Prune --threads "".                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--threads=", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, PRUNE, "--threads=", NULL },
 		NULL,
 		NULL,
 		"",
@@ -492,248 +470,291 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	);
 
 	//+=====================================================================================================+
-	//| Prune --threads 8 CannotExist.txt Does/not/exist.txt.                                               |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--threads", "8", "CannotExist.txt", "Does/not/exist.txt", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Failed to open input file 'CannotExist.txt': No such file or directory." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose OutputFile.txt --parent.                                               |
+	//| Prune --threads 8 CannotExist.txt PruneOutput/Does/Not/Exist.                                       |
 	//+=====================================================================================================+
 	{
-		char Output[] = "OutputFile.txt";
-		(void)BifrostRemove(Heap, Output, 0);
+		char Output[] = "PruneOutput/Does/Not/Exist";
+		char Remove[] = "PruneOutput";
 
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "-v", Output, "--parent", NULL },
-			NULL,
-			NULL,
-			"",
-			"",
-			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
-			TRONDHEIM_EXIT_SUCCESS
-		);
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
 
-		Reap.Len = 0;
-		PruneReadHelper__(&Reap, Output);
-
-		Heap->Len = 0;
-		PruneReadHelper__(Heap, ST_RESULTS);
-
-		if (Heap->Len != Reap.Len || memcmp(Heap->Ptr, Reap.Ptr, Heap->Len) != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", PRUNE);
-			abort();
+		if (Error < 0 && Error != -ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
+			return;
 		}
 
-		Error = BifrostRemove(Heap, Output, 0);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", PRUNE, Output, strerror((int)-Error));
-			abort();
-		}
-	}
-
-	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose Build/Not/Exist/OutputFile.txt.                                        |
-	//+=====================================================================================================+
-	{
-		char Output[] = "Build/Not/Exist/OutputFile.txt";
-		(void)BifrostRemove(Heap, Output, 0);
-
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "-v", Output, NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, PRUNE, "--threads", "8", "CannotExist.txt", Output, NULL },
 			NULL,
 			NULL,
 			"",
-			"Prune: Failed to open output file 'Build/Not/Exist/OutputFile.txt': No such file or directory." TAIL,
+			"Prune: Failed to create target directory 'PruneOutput/Does/Not/Exist': No such file or directory." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
 
-		Error = BifrostRemove(Heap, Output, 0);
+		Error = BifrostRemove(&Stack[0], Remove, 0);
 
-		if (Error == 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' Should not exist.\n", PRUNE, Output);
-			abort();
+		if (Error != -ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "'%s' Should not exist.\n", Remove);
+			return;
 		}
 	}
 
 	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose Build/Not/Exist/OutputFile.txt --parent.                               |
+	//| Prune <ST_DOMAINS> --verbose PruneOutput/Does/Not/Exist.                                            |
 	//+=====================================================================================================+
 	{
-		char Output[] = "Build/Not/Exist/OutputFile.txt";
-		(void)BifrostRemove(Heap, Output, 0);
+		char Output[] = "PruneOutput/Does/Not/Exist";
+		char Remove[] = "PruneOutput";
+
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0 && Error != -ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
+			return;
+		}
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "-v", Output, "-p", NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, PRUNE, ST_DOMAINS, "-v", Output, NULL },
 			NULL,
 			NULL,
 			"",
-			"",
-			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
-			TRONDHEIM_EXIT_SUCCESS
-		);
-
-		Reap.Len = 0;
-		PruneReadHelper__(&Reap, Output);
-
-		Heap->Len = 0;
-		PruneReadHelper__(Heap, ST_RESULTS);
-
-		if (Heap->Len != Reap.Len || memcmp(Heap->Ptr, Reap.Ptr, Heap->Len) != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", PRUNE);
-			abort();
-		}
-
-		Error = BifrostRemove(Heap, "Build/Not", BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", PRUNE, Output, strerror((int)-Error));
-			abort();
-		}
-	}
-
-	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose <TESTRESULT>.                                                          |
-	//+=====================================================================================================+
-	{
-		char Output[] = TESTRESULT;
-		(void)BifrostRemove(Heap, Output, 0);
-
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "--verbose", Output, NULL },
-			NULL,
-			NULL,
-			"",
-			"",
-			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '1'." TAIL,
-			TRONDHEIM_EXIT_SUCCESS
-		);
-
-		Reap.Len = 0;
-		PruneReadHelper__(&Reap, Output);
-
-		Heap->Len = 0;
-		PruneReadHelper__(Heap, ST_RESULTS);
-
-		if (Heap->Len != Reap.Len || memcmp(Heap->Ptr, Reap.Ptr, Heap->Len) != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", PRUNE);
-			abort();
-		}
-
-		Error = BifrostRemove(Heap, Output, 0);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", PRUNE, Output, strerror((int)-Error));
-			abort();
-		}
-	}
-
-	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose <TESTRESULT> --threads 8.                                              |
-	//+=====================================================================================================+
-	{
-		char Output[] = TESTRESULT;
-		(void)BifrostRemove(Heap, Output, 0);
-
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "--verbose", Output, "--threads", "8", NULL },
-			NULL,
-			NULL,
-			"",
-			"",
-			"Prune: Input: '10049', Invalid: '54', Duplicates: '43', Output: '9952', Threads: '9'." TAIL,
-			TRONDHEIM_EXIT_SUCCESS
-		);
-
-		Reap.Len = 0;
-		PruneReadHelper__(&Reap, Output);
-
-		Heap->Len = 0;
-		PruneReadHelper__(Heap, ST_RESULTS);
-
-		if (Heap->Len != Reap.Len || memcmp(Heap->Ptr, Reap.Ptr, Heap->Len) != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", PRUNE);
-			abort();
-		}
-
-		//+=============================================================================================+
-		//| Prune <ST_DOMAINS> --verbose <TESTRESULT>.                                                  |
-		//+=============================================================================================+
-		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, ST_DOMAINS, "-v", TESTRESULT, NULL },
-			NULL,
-			NULL,
-			"",
-			"Prune: Failed to open output file 'Applets/Prune/Test/Utils/Results.txt': File exists." TAIL,
+			"Prune: Failed to create target directory 'PruneOutput/Does/Not/Exist': No such file or directory." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
 
-		Error = BifrostRemove(Heap, Output, 0);
+		Error = BifrostRemove(&Stack[0], Remove, 0);
 
-		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", PRUNE, Output, strerror((int)-Error));
-			abort();
+		if (Error != -ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "'%s' Should not exist.\n", Remove);
+			return;
 		}
 	}
 
 	//+=====================================================================================================+
-	//| Prune <MT_DOMAINS> --verbose <TESTRESULT> --threads 128.                                            |
+	//| Prune <ST_DOMAINS> --verbose PruneOutput/Does/Not/Exist --parent.                                   |
 	//+=====================================================================================================+
 	{
-		char Output[] = TESTRESULT;
-		(void)BifrostRemove(Heap, Output, 0);
+		char Output[] = "PruneOutput/Does/Not/Exist";
+		char Remove[] = "PruneOutput";
+
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0 && Error != -ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
+			return;
+		}
+
+		struct { const char *Exp; const char *Act; } Result[] = {
+			{
+				.Exp = ST_RESULTS "/Prune.txt",
+				.Act = "PruneOutput/Does/Not/Exist/Prune.txt",
+			},
+			{
+				.Exp = ST_RESULTS "/Prune.Invalid.txt",
+				.Act = "PruneOutput/Does/Not/Exist/Prune.Invalid.txt",
+			},
+			{
+				.Exp = ST_RESULTS "/Prune.Removed.txt",
+				.Act = "PruneOutput/Does/Not/Exist/Prune.Removed.txt",
+			},
+		};
 
 		BifrostTestBin(
-			Heap,
-			(char *[]) { BIN, MT_DOMAINS, "-v", TESTRESULT, "-t128", NULL },
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, PRUNE, ST_DOMAINS, "--verbose", Output, "--parent", NULL },
 			NULL,
 			NULL,
 			"",
 			"",
-			"Prune: Input: '312998', Invalid: '421', Duplicates: '10348', Output: '302229', Threads: '129'." TAIL,
+			"Prune: Input: '10046', Invalid: '49', Duplicates: '44', Output: '9953', WorkerThreads: '0'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
-		Reap.Len = 0;
-		PruneReadHelper__(&Reap, Output);
+		for (size_t Index = 0; Index < sizeof(Result) / sizeof(Result[0]); Index += 1) {
+			PruneReadHelper__(&Stack[0], Result[Index].Exp), PruneReadHelper__(&Stack[2], Result[Index].Act);
 
-		Heap->Len = 0;
-		PruneReadHelper__(Heap, MT_RESULTS);
-
-		if (Heap->Len != Reap.Len || memcmp(Heap->Ptr, Reap.Ptr, Heap->Len) != 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Reap.Ptr and Heap->Ptr do not match.\n", PRUNE);
-			abort();
+			if (Stack[0].Len != Stack[2].Len || memcmp(Stack[0].Ptr, Stack[2].Ptr, Stack[0].Len) != 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "'%s' and '%s' do not match.\n", Result[Index].Exp, Result[Index].Act);
+				return;
+			}
 		}
 
-		Error = BifrostRemove(Heap, Output, 0);
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to remove '%s': %s.", PRUNE, Output, strerror((int)-Error));
-			abort();
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
+			return;
 		}
 	}
 
-	BifrostMemFree(Reap.Ptr, Reap.Cap, 1, BIFROST_MEM_ZEROED);
+	//+=====================================================================================================+
+	//| Prune <ST_DOMAINS> --verbose PruneOutput.                                                           |
+	//+=====================================================================================================+
+	{
+		char Output[] = "PruneOutput";
+		char Remove[] = "PruneOutput";
+
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0 && Error != -ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
+			return;
+		}
+
+		struct { const char *Exp; const char *Act; } Result[] = {
+			{
+				.Exp = ST_RESULTS "/Prune.txt",
+				.Act = "PruneOutput/Prune.txt",
+			},
+			{
+				.Exp = ST_RESULTS "/Prune.Invalid.txt",
+				.Act = "PruneOutput/Prune.Invalid.txt",
+			},
+			{
+				.Exp = ST_RESULTS "/Prune.Removed.txt",
+				.Act = "PruneOutput/Prune.Removed.txt",
+			},
+		};
+
+		{
+			BifrostTestBin(
+				&Stack[0],
+				(char *[]) { Stack[1].Ptr, PRUNE, ST_DOMAINS, "-v", Output, NULL },
+				NULL,
+				NULL,
+				"",
+				"",
+				"Prune: Input: '10046', Invalid: '49', Duplicates: '44', Output: '9953', WorkerThreads: '0'." TAIL,
+				TRONDHEIM_EXIT_SUCCESS
+			);
+
+			for (size_t Index = 0; Index < sizeof(Result) / sizeof(Result[0]); Index += 1) {
+				PruneReadHelper__(&Stack[0], Result[Index].Exp), PruneReadHelper__(&Stack[2], Result[Index].Act);
+
+				if (Stack[0].Len != Stack[2].Len || memcmp(Stack[0].Ptr, Stack[2].Ptr, Stack[0].Len) != 0) {
+					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "'%s' and '%s' do not match.\n", Result[Index].Exp, Result[Index].Act);
+					return;
+				}
+			}
+		}
+
+		{
+			BifrostTestBin(
+				&Stack[0],
+				(char *[]) { Stack[1].Ptr, PRUNE, ST_DOMAINS, "-v", Output, "--threads", "8", NULL },
+				NULL,
+				NULL,
+				"",
+				"",
+				"Prune: Input: '10046', Invalid: '49', Duplicates: '44', Output: '9953', WorkerThreads: '8'." TAIL,
+				TRONDHEIM_EXIT_SUCCESS
+			);
+
+			for (size_t Index = 0; Index < sizeof(Result) / sizeof(Result[0]); Index += 1) {
+				PruneReadHelper__(&Stack[0], Result[Index].Exp), PruneReadHelper__(&Stack[2], Result[Index].Act);
+
+				if (Stack[0].Len != Stack[2].Len || memcmp(Stack[0].Ptr, Stack[2].Ptr, Stack[0].Len) != 0) {
+					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "'%s' and '%s' do not match.\n", Result[Index].Exp, Result[Index].Act);
+					return;
+				}
+			}
+		}
+
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
+			return;
+		}
+	}
+
+	//+=====================================================================================================+
+	//| Prune <MT_DOMAINS> --verbose PruneOutput.                                                           |
+	//+=====================================================================================================+
+	{
+		char Output[] = "PruneOutput";
+		char Remove[] = "PruneOutput";
+
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0 && Error != -ENOENT) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
+			return;
+		}
+
+		struct { const char *Exp; const char *Act; } Result[] = {
+			{
+				.Exp = MT_RESULTS "/Prune.txt",
+				.Act = "PruneOutput/Prune.txt",
+			},
+			{
+				.Exp = MT_RESULTS "/Prune.Invalid.txt",
+				.Act = "PruneOutput/Prune.Invalid.txt",
+			},
+			{
+				.Exp = MT_RESULTS "/Prune.Removed.txt",
+				.Act = "PruneOutput/Prune.Removed.txt",
+			},
+		};
+
+		BifrostTestBin(
+			&Stack[0],
+			(char *[]) { Stack[1].Ptr, PRUNE, MT_DOMAINS, "-vt128", Output, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"Prune: Input: '312995', Invalid: '417', Duplicates: '10349', Output: '302229', WorkerThreads: '128'." TAIL,
+			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		for (size_t Index = 0; Index < sizeof(Result) / sizeof(Result[0]); Index += 1) {
+			PruneReadHelper__(&Stack[0], Result[Index].Exp), PruneReadHelper__(&Stack[2], Result[Index].Act);
+
+			if (Stack[0].Len != Stack[2].Len || memcmp(Stack[0].Ptr, Stack[2].Ptr, Stack[0].Len) != 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "'%s' and '%s' do not match.\n", Result[Index].Exp, Result[Index].Act);
+				return;
+			}
+		}
+
+		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
+			return;
+		}
+	}
 }
 
 int main(void) {
-	struct BifrostHeap Heap = { 0 };
-	return RunTest__(&Heap), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), 0;
+	struct BifrostHeap Stack[] = {
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+	};
+
+	RunTest__(Stack);
+
+	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
+		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+	}
+
+	return 0;
 }

@@ -31,39 +31,40 @@
 //| Usage information.                                                                                          |
 //+=============================================================================================================+
 static const char RunHelp[] = {
-	RUN " - Run the specified PROGRAM as a child process.\n\n"
-	"Usage:\n"
-	"     " RUN " [OPTION...] PROGRAM [ARGUMENT...]\n\n"
+	RUN " - " TRONDHEIM_VERSION "\n\n"
+	"Description:\n"
+	"    " RUN " [OPTION...] [--] PROGRAM [ARGUMENT...]\n\n"
+	"    " RUN " is a system utility for executing PROGRAMs as child processes, with precise control over\n"
+	"    their environment and context.\n\n"
+	"    Unless otherwise specified, the executed PROGRAM will inherit the current working directory,\n"
+	"    environment variables, and standard input-output streams from this program.\n\n"
 	"Options:\n"
 	"    -d, --cwd <DIRECTORY>\n"
-	"          The current working DIRECTORY of the PROGRAM to execute. If this option is not\n"
-	"          specified, the current working directory of this program will be inherited.\n\n"
+	"          Change the current working directory of PROGRAM to DIRECTORY.\n\n"
+	"    -E, --stderr <FILE>\n"
+	"          Use FILE as the standard error stream of the specified PROGRAM.\n\n"
 	"    -e, --env <VARIABLE>\n"
-	"          The environment VARIABLEs of the PROGRAM to execute. Only one environment VARIABLE\n"
-	"          can be specified per option, i.e., --env HOME=/home/user --env PATH=/usr/bin...\n"
-	"          If this option is not specified, the environment variables of this program will\n"
-	"          be inherited.\n\n"
+	"          Execute PROGRAM with only the specified environment VARIABLEs. Only one environment\n"
+	"          variable can be specified per option, i.e., --env HOME=/home/user --env PATH=/bin...\n\n"
 	"    -f, --from-path\n"
-	"          Search for the specified PROGRAM using the PATH environment variable. If this\n"
-	"          option is not specified, the absolute filepath of the PROGRAM to execute must\n"
-	"          be specified.\n\n"
+	"          Search for the specified PROGRAM using the PATH environment variable. If this option\n"
+	"          is not specified, PROGRAM must be specified with its absolute filepath.\n\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
-	"    -n, --no-output <STREAM>\n"
-	"          Discard any data collected from the specified STREAM of the executed PROGRAM.\n"
-	"          Where STREAM is a comma separated list of standard streams;\n"
-	"          all    -- Discard the data collected from the error and output streams.\n"
-	"          stderr -- Discard the data collected from the error stream.\n"
-	"          stdout -- Discard the data collected from the output stream.\n\n"
-	"    -s, --stdin <ARGUMENT>\n"
-	"          The ARGUMENTs to pass to the standard input of the PROGRAM to execute. If this\n"
-	"          option is not specified, the standard input of this program will be inherited.\n\n"
+	"    -I, --stdinp <FILE>\n"
+	"          Use FILE as the standard input stream of the specified PROGRAM.\n\n"
+	"    -O, --stdout <FILE>\n"
+	"          Use FILE as the standard output stream of the specified PROGRAM.\n\n"
 	"    -V, --version\n"
 	"          Display the version and license information of this program and exit.\n\n"
 	"    -v, --verbose\n"
-	"          Show what action is being performed. Note that error messages will always be\n"
-	"          printed to the standard error stream, even when this option is not specified.\n\n"
-	"You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.\n"
+	"          Show what action is being performed. Note that error messages will always be printed\n"
+	"          to the standard error stream, even when this option is not specified.\n\n"
+	"Metadata:\n"
+	"    Written by Kolade Ayomide.\n\n"
+	"    " RUN " is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.\n\n"
+	"Reporting bugs:\n"
+	"    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.\n"
 };
 
 //+=============================================================================================================+
@@ -82,22 +83,20 @@ static const char RunInfo[] = {
 //| Dynamic array of environment variables.                                                                     |
 //+=============================================================================================================+
 struct RunEnv {
-	struct {
-		//+=============================================================================================+
-		//| The array.                                                                                  |
-		//+=============================================================================================+
-		char **Ptr;
+	//+=====================================================================================================+
+	//| The array.                                                                                          |
+	//+=====================================================================================================+
+	char **Ptr;
 
-		//+=============================================================================================+
-		//| The amount of items stored in Ptr.                                                          |
-		//+=============================================================================================+
-		size_t Len;
+	//+=====================================================================================================+
+	//| The amount of strings in Ptr.                                                                       |
+	//+=====================================================================================================+
+	size_t Len;
 
-		//+=============================================================================================+
-		//| The amount of memory allocated to Ptr.                                                      |
-		//+=============================================================================================+
-		size_t Cap;
-	} Arg, Opt;
+	//+=====================================================================================================+
+	//| The amount of memory allocated to Ptr.                                                              |
+	//+=====================================================================================================+
+	size_t Cap;
 };
 
 //+=============================================================================================================+
@@ -110,14 +109,24 @@ struct RunOpt {
 	struct { const char *Opt; const char *Arg; } Cwd;
 
 	//+=====================================================================================================+
-	//| '--stdin' / '-s'.                                                                                   |
+	//| '--stdinp' / '-I'.                                                                                  |
 	//+=====================================================================================================+
-	struct { const char *Opt; const char *Arg; } Stdin;
+	struct { const char *Opt; const char *Arg; } Stdinp;
+
+	//+=====================================================================================================+
+	//| '--stderr' / '-E'.                                                                                  |
+	//+=====================================================================================================+
+	struct { const char *Opt; const char *Arg; } Stderr;
+
+	//+=====================================================================================================+
+	//| '--stdout' / '-O'.                                                                                  |
+	//+=====================================================================================================+
+	struct { const char *Opt; const char *Arg; } Stdout;
 
 	//+=====================================================================================================+
 	//| '--from-path' / '-f'.                                                                               |
 	//+=====================================================================================================+
-	unsigned short int FromPath;
+	unsigned short int Path;
 
 	//+=====================================================================================================+
 	//| '--help' / '-h'.                                                                                    |
@@ -130,14 +139,9 @@ struct RunOpt {
 	unsigned short int Info;
 
 	//+=====================================================================================================+
-	//| '--no-output' / '-n'.                                                                               |
-	//+=====================================================================================================+
-	unsigned char NoOutput;
-
-	//+=====================================================================================================+
 	//| '--verbose' / '-v'.                                                                                 |
 	//+=====================================================================================================+
-	unsigned char Verbose;
+	unsigned short int Verbose;
 };
 
 //+=============================================================================================================+
@@ -145,16 +149,16 @@ struct RunOpt {
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * Argv:                                                                                                     |
+//| - Argv:                                                                                                     |
 //|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
 //|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
-//| * Argc:                                                                                                     |
+//| - Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
@@ -165,7 +169,7 @@ struct RunOpt {
 //+=============================================================================================================+
 //| Refer to ../Source/Run.c.                                                                                   |
 //+=============================================================================================================+
-int RunMain(struct BifrostHeap *Heap, int Argc, char *Argv[]);
+int RunMain(struct BifrostHeap Stack[], int Argc, char *Argv[]);
 
 //+=============================================================================================================+
 //| INCLUDE GUARD.                                                                                              |

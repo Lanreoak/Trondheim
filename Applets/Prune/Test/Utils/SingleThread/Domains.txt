@@ -21,6 +21,8 @@
 #| GPL-3.0-or-later.                                                                                            |
 #+==============================================================================================================+
 unreal-engine.com
+*.paymENTNOTificationnow.blogspot.com
+*.paymENTNOTificationnow.blogSPOT.COM
 uunreal-engine.com
 *.unreal-engine.com
 *.uunreal-engine.com

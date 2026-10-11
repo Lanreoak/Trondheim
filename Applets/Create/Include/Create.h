@@ -31,47 +31,52 @@
 //| Usage information.                                                                                          |
 //+=============================================================================================================+
 static const char CreateHelp[] = {
-	CREATE " - Create new FILEs.\n\n"
-	"Usage:\n"
+	CREATE " - " TRONDHEIM_VERSION "\n\n"
+	"Description:\n"
 	"    " CREATE " OPTION... FILE...\n\n"
+	"    " CREATE " is a system utility for creating new files with precise control over the filetype,\n"
+	"    permissions and ownership.\n\n"
 	"Options:\n"
 	"    -b, --backup <SUFFIX>\n"
-	"          Create a backup of the specified file if it already exists. The existing FILE\n"
-	"          will be renamed by attaching SUFFIX to the original file name.\n\n"
+	"          Create a backup of the specified FILE if it already exists. The existing FILE will be\n"
+	"          renamed by attaching SUFFIX to the original file name.\n\n"
 	"    -c, --clobber\n"
-	"          Overwrite existing FILEs without prompting the user.\n\n"
+	"          Overwrite the specified FILE without prompting the user.\n\n"
 	"    -d, --device-number <MAJOR,MINOR>\n"
-	"          Create the specified FILE with the MAJOR and MINOR device numbers. This option\n"
-	"          must also be specified when '--filetype:block' or '--filetype:char' is specified.\n\n"
+	"          Create the specified FILE with the MAJOR and MINOR device numbers. This option must\n"
+	"          also be specified when '--filetype:block' or '--filetype:char' is specified.\n\n"
 	"    -f, --filetype <FILETYPE>\n"
-	"          Specify the FILETYPE to create each FILE with. Where FILETYPE is either of;\n"
-	"          block     -- Create the new FILE as a block device.\n"
-	"          char      -- Create the new FILE as a character device file.\n"
-	"          directory -- Create the new FILE as a directory.\n"
-	"          fifo      -- Create the new FILE as a named pipe (FIFO).\n"
-	"          hardlink  -- Create the new FILE as a hard link.\n"
-	"          regular   -- Create the new FILE as a regular file.\n"
-	"          symlink   -- Create the new FILE as a symbolic link.\n\n"
+	"          Create new FILEs of the specified FILETYPE, where FILETYPE is either of:\n"
+	"          block     -- block device.\n"
+	"          char      -- character device file.\n"
+	"          directory -- directory.\n"
+	"          fifo      -- named pipe (FIFO).\n"
+	"          hardlink  -- hard link.\n"
+	"          regular   -- regular file.\n"
+	"          symlink   -- symbolic link.\n\n"
 	"    -h, --help\n"
 	"          Display this help message and exit.\n\n"
 	"    -i, --interactive\n"
 	"          Display an interactive prompt before overwriting any existing FILE.\n\n"
 	"    -m, --mode <MODE>\n"
-	"          Specify the file permission bits to create the new FILEs with.\n\n"
+	"          Create the new FILEs with the specified file permission bits.\n\n"
 	"    -o, --owner <UID:GID>\n"
-	"          Specify the user id and group id to create the new FILEs with.\n\n"
+	"          Create the new FILEs with the specified user ID and group ID.\n\n"
 	"    -p, --parent\n"
-	"          Iteratively create the missing parent directories of any specified FILE before\n"
-	"          creating the FILE.\n\n"
+	"          Create the missing dirname components of the specified FILEs.\n\n"
 	"    -t, --target <TARGET>\n"
-	"          Create the specified FILE by linking it with TARGET. This option must also be\n"
-	"          specified when the '--filetype:hardlink' or '--filetype:symlink' is specified.\n\n"
+	"          Create the specified FILEs as links to TARGET. This option must also be specified when\n"
+	"          '--filetype:hardlink' or '--filetype:symlink' is specified.\n\n"
 	"    -V, --version\n"
 	"          Display the version and license information of this program and exit.\n\n"
 	"    -v, --verbose\n"
-	"          Show what action is being performed. Note that error messages will always be\n"
-	"          printed to the standard error stream, even when this option is not specified.\n\n"
-	"You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.\n"
+	"          Show what action is being performed. Note that error messages will always be printed\n"
+	"          to the standard error stream, even when this option is not specified.\n\n"
+	"Metadata:\n"
+	"    Written by Kolade Ayomide.\n\n"
+	"    " CREATE " is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.\n\n"
+	"Reporting bugs:\n"
+	"    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.\n"
 };
 
 //+=============================================================================================================+
@@ -156,16 +161,16 @@ struct CreateOpt {
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * Argv:                                                                                                     |
+//| - Argv:                                                                                                     |
 //|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
 //|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
-//| * Argc:                                                                                                     |
+//| - Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
@@ -176,7 +181,7 @@ struct CreateOpt {
 //+=============================================================================================================+
 //| Refer to ../Source/Create.c.                                                                                |
 //+=============================================================================================================+
-int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]);
+int CreateMain(struct BifrostHeap Stack[], int Argc, char *Argv[]);
 
 //+=============================================================================================================+
 //| INCLUDE GUARD.                                                                                              |

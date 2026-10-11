@@ -21,45 +21,51 @@ First, clone this repo with git and change the current working directory to that
 
 Build the build tool.
 
-	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 Build.c -o Cake Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c \
-		-I Lib/Bifrost/Include/ -I Lib/Apollo/Include/
+	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 -flto Cake.c -I Lib/Apollo/Include -I Lib/Bifrost/Include \
+		Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c -o Cake
 
 Then build Trondheim.
 
-	./Cake --target x86_64-linux     # Build static binaries for x86-64 Linux.
-	./Cake --target x86_64-windows   # Or cross compile static binaries for x86-64 Windows.
-	./Cake --target aarch64-android  # Or cross compile static binaries for aarch64 Android.
-	./Cake --target aarch64-linux    # Or cross compile static binaries for aarch64 Linux.
+	./Cake --jobs $(nproc) --target x86_64-linux     # Build static binaries for x86-64 Linux.
+	./Cake --jobs $(nproc) --target aarch64-android  # Or cross compile static binaries for aarch64 Android.
+	./Cake --jobs $(nproc) --target aarch64-linux    # Or cross compile static binaries for aarch64 Linux.
+
+The output binaries will be stored in Build/<PLATFORM>/<TARGET> i.e., The output path for "x86_64-linux" is
+Build/Linux/x86_64.
 
 +=============+
 | USAGE GUIDE |
 +=============+
 
-Prune - Remove redundant wildcard domain names from INPUT.
+Prune - v2026.10.12
 
-Usage:
-    Prune OPTION... INPUT OUTPUT
+Description:
+    Prune [OPTION...] [--] INPUT OUTPUT
+
+    Prune is a system utility for validating, de-duplicating and removing redundant entries from
+    the specified INPUT wildcard domain name blacklist or whitelist file.
+
+    Because your typical wildcard domain blacklist or whitelist file, is aggregated from multiple
+    hostfile sources, there are usually several redundant (and invalid) entries. For example, a
+    list that contains *.example.com, *.testing.example.com, *.subdomain.testing.example.com...
+    The subdomain entries are redundant since the base domainname, *.example.com already exists in
+    the list.
+
+    Upon processing of INPUT, three files will be created in the specified OUTPUT directory:
+          Prune.txt         -- INPUT with all the invalid and redundant (sub)domains removed.
+          Prune.Removed.txt -- The redundant (sub)domain names removed from INPUT.
+          Prune.Invalid.txt -- The invalid domain names removed from INPUT.
 
 Options:
-    -b, --backup <SUFFIX>
-          Create a backup of the specified OUTPUT file if it already exists. The existing
-          file will be renamed by attaching SUFFIX to the original file name.
-
-    -c, --clobber
-          Overwrite the specified OUTPUT file without prompting the user.
-
     -h, --help
           Display this help message and exit.
 
-    -i, --interactive
-          Display an interactive prompt before overwriting the specified OUTPUT file.
-
     -n, --no-limit
-          By default, the maximum number of bytes read from the INPUT file is capped at
-          128 MiB. This option removes that limit.
+          By default, the maximum number of bytes read from the INPUT file is capped at 128 MiB,
+          this option removes that limit.
 
     -p, --parent
-          Iteratively create the missing parent directories of the specified OUTPUT file.
+          Create the missing dirname components of the specified OUTPUT directory.
 
     -t, --threads <COUNT>
           Spawn COUNT worker threads for processing the domain names.
@@ -68,10 +74,20 @@ Options:
           Display the version and license information of this program and exit.
 
     -v, --verbose
-          Show what action is being performed. Note that error messages will always be
-          printed to the standard error stream, even when this option is not specified.
+          Show what action is being performed. Note that error messages will always be printed
+          to the standard error stream, even when this option is not specified.
 
-You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+Metadata:
+    Written by Kolade Ayomide.
+
+    Prune is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.
+
+Reporting bugs:
+    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+
++============+
+| EXIT CODES |
++============+
 
 +-----------+---------------------------------------------------------------------------------------------------+
 | Exit code | Description                                                                                       |
@@ -102,15 +118,9 @@ Prune has been tested on the following operating systems and corresponding archi
 			"x86_64",
 		},
 	},
-	{
-		.OS = "Windows",
-		.Architecture = {
-			"x86_64",
-		},
-	},
 }
 
-Note that Prune will work on any POSIX compliant system even if it is not included in this list.
+Prune should work on all POSIX compliant systems, even if there isn't an explicit build target in Cake.
 
 +=========+
 | LICENSE |

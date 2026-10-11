@@ -28,39 +28,31 @@
 #include <limits.h>
 #include <string.h>
 #include <sys/stat.h>
-
-#if defined(_WIN32)
-	#if !defined(WIN32_LEAN_AND_MEAN)
-		#define WIN32_LEAN_AND_MEAN (1)
-	#endif
-	#include <windows.h>
-#else
-	#include <sys/sysmacros.h>
-#endif
+#include <sys/sysmacros.h>
 
 #include "Create.h"
 
 //+=============================================================================================================+
 //| --filetype flags.                                                                                           |
 //+=============================================================================================================+
-enum { FT_BLOCKDEV, FT_CHARDEV, FT_DIRECTORY, FT_FIFO, FT_HARDLINK, FT_REGULAR, FT_SYMLINK };
+enum { CREATE_FT_BLOCKDEV, CREATE_FT_CHARDEV, CREATE_FT_DIRECTORY, CREATE_FT_FIFO, CREATE_FT_HARDLINK, CREATE_FT_REGULAR, CREATE_FT_SYMLINK };
 
 //+=============================================================================================================+
 //| Parse --device-number argument.                                                                             |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * UserOpt:                                                                                                  |
+//| - UserOpt:                                                                                                  |
 //|   The structure containing the user specified options. UserOpt must be passed in as a non-NULL pointer.     |
 //|                                                                                                             |
-//| * Parsed:                                                                                                   |
+//| - Parsed:                                                                                                   |
 //|   The integer to store the parsed digits into. Parsed must be passed in as a non-NULL pointer.              |
 //|                                                                                                             |
-//| * Ptr:                                                                                                      |
-//|   The argument to parse. Ptr must be passed in as a non-NULL pointer to a modifiable, NULL terminated       |
-//|   string.                                                                                                   |
+//| - Ptr:                                                                                                      |
+//|   The string containing the digits to parse. Ptr must be passed in as a non-NULL pointer to a non-empty,    |
+//|   modifiable, NUL terminated string.                                                                        |
 //|                                                                                                             |
-//| * Len:                                                                                                      |
+//| - Len:                                                                                                      |
 //|   The amount of bytes to parse in Ptr.                                                                      |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
@@ -92,21 +84,82 @@ static int CreateParseDevice__(struct CreateOpt *UserOpt, uintmax_t *Parsed, cha
 }
 
 //+=============================================================================================================+
+//| Parse --filetype argument.                                                                                  |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| - Parsed:                                                                                                   |
+//|   The integer to store the parsed digits into. Parsed must be passed in as a non-NULL pointer.              |
+//|                                                                                                             |
+//| - Ptr:                                                                                                      |
+//|   The string containing the digits to parse. Ptr must be passed in as a non-NULL pointer to a non-empty,    |
+//|   modifiable, NUL terminated string.                                                                        |
+//|                                                                                                             |
+//| - Len:                                                                                                      |
+//|   The amount of bytes to parse in Ptr.                                                                      |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return 0 on success, and on errors, this function will return a negative number that     |
+//| corresponds to the detected error, i.e., -errno.                                                            |
+//+=============================================================================================================+
+static int CreateParseType__(uintmax_t *Parsed, char *Ptr, size_t Len) {
+	struct { const char *Arg; size_t Val; } Map[] = {
+		{
+			.Arg = "block",
+			.Val = CREATE_FT_BLOCKDEV,
+		},
+		{
+			.Arg = "char",
+			.Val = CREATE_FT_CHARDEV,
+		},
+		{
+			.Arg = "directory",
+			.Val = CREATE_FT_DIRECTORY,
+		},
+		{
+			.Arg = "fifo",
+			.Val = CREATE_FT_FIFO,
+		},
+		{
+			.Arg = "hardlink",
+			.Val = CREATE_FT_HARDLINK,
+		},
+		{
+			.Arg = "regular",
+			.Val = CREATE_FT_REGULAR,
+		},
+		{
+			.Arg = "symlink",
+			.Val = CREATE_FT_SYMLINK,
+		},
+	};
+
+	for (size_t Index = 0; Index < sizeof(Map) / sizeof(Map[0]); Index += 1) {
+		if (Len == strlen(Map[Index].Arg) && memcmp(Ptr, Map[Index].Arg, Len) == 0) {
+			return *Parsed = Map[Index].Val, 0;
+		}
+	}
+
+	return -EINVAL;
+}
+
+//+=============================================================================================================+
 //| Parse --owner argument.                                                                                     |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * UserOpt:                                                                                                  |
+//| - UserOpt:                                                                                                  |
 //|   The structure containing the user specified options. UserOpt must be passed in as a non-NULL pointer.     |
 //|                                                                                                             |
-//| * Parsed:                                                                                                   |
+//| - Parsed:                                                                                                   |
 //|   The integer to store the parsed digits into. Parsed must be passed in as a non-NULL pointer.              |
 //|                                                                                                             |
-//| * Ptr:                                                                                                      |
-//|   The argument to parse. Ptr must be passed in as a non-NULL pointer to a modifiable, NULL terminated       |
-//|   string.                                                                                                   |
+//| - Ptr:                                                                                                      |
+//|   The string containing the digits to parse. Ptr must be passed in as a non-NULL pointer to a non-empty,    |
+//|   modifiable, NUL terminated string.                                                                        |
 //|                                                                                                             |
-//| * Len:                                                                                                      |
+//| - Len:                                                                                                      |
 //|   The amount of bytes to parse in Ptr.                                                                      |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
@@ -138,410 +191,315 @@ static int CreateParseOwner__(struct CreateOpt *UserOpt, uintmax_t *Parsed, char
 }
 
 //+=============================================================================================================+
-//| Parse --filetype argument.                                                                                  |
-//+=============================================================================================================+
-//| PARAMETERS                                                                                                  |
-//+=============================================================================================================+
-//| * Parsed:                                                                                                   |
-//|   The integer to store the parsed digits into. Parsed must be passed in as a non-NULL pointer.              |
-//|                                                                                                             |
-//| * Ptr:                                                                                                      |
-//|   The argument to parse. Ptr must be passed in as a non-NULL pointer to a modifiable, NULL terminated       |
-//|   string.                                                                                                   |
-//|                                                                                                             |
-//| * Len:                                                                                                      |
-//|   The amount of bytes to parse in Ptr.                                                                      |
-//+=============================================================================================================+
-//| RETURN VALUE                                                                                                |
-//+=============================================================================================================+
-//| This function will return 0 on success, and on errors, this function will return a negative number that     |
-//| corresponds to the detected error, i.e., -errno.                                                            |
-//+=============================================================================================================+
-static int CreateParseType__(uintmax_t *Parsed, char *Ptr, size_t Len) {
-	struct { const char *Arg; size_t Val; } Map[] = {
-		{
-			.Arg = "block",
-			.Val = FT_BLOCKDEV,
-		},
-		{
-			.Arg = "char",
-			.Val = FT_CHARDEV,
-		},
-		{
-			.Arg = "directory",
-			.Val = FT_DIRECTORY,
-		},
-		{
-			.Arg = "fifo",
-			.Val = FT_FIFO,
-		},
-		{
-			.Arg = "hardlink",
-			.Val = FT_HARDLINK,
-		},
-		{
-			.Arg = "regular",
-			.Val = FT_REGULAR,
-		},
-		{
-			.Arg = "symlink",
-			.Val = FT_SYMLINK,
-		},
-	};
-
-	for (size_t Index = 0; Index < sizeof(Map) / sizeof(Map[0]); Index += 1) {
-		if (Len == strlen(Map[Index].Arg) && memcmp(Ptr, Map[Index].Arg, Len) == 0) {
-			*Parsed = Map[Index].Val;
-			return 0;
-		}
-	}
-
-	return -EINVAL;
-}
-
-//+=============================================================================================================+
 //| Remove or backup an existing target file.                                                                   |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * Path:                                                                                                     |
-//|   The filepath of the file to process. Path must be passed in as a non-NULL pointer to a non-empty, NUL     |
+//| - DirFd:                                                                                                    |
+//|   The file descriptor of the target directory. DirFd must refer to a valid file descriptor opened with      |
+//|   the relevant open flags. DirFd must be closed by the caller.                                              |
+//|                                                                                                             |
+//| - Path:                                                                                                     |
+//|   The filepath of the file to create. Path must be passed in as a non-NULL pointer to a non-empty NUL       |
 //|   terminated string.                                                                                        |
 //|                                                                                                             |
-//| * Stat:                                                                                                     |
-//|   The stat structure to store information about the specified file information into. Stat must be passed    |
-//|   in as a non-NULL pointer.                                                                                 |
+//| - Renamed:                                                                                                  |
+//|   The integer to use in tracking backup file creation. Renamed must be passed in as a non-NULL pointer.     |
 //|                                                                                                             |
-//| * Renamed:                                                                                                  |
-//|   The integer to use in tracking the creation of backup files. Renamed must be passed in as a non-NULL      |
-//|   pointer.                                                                                                  |
-//|                                                                                                             |
-//| * UserOpt:                                                                                                  |
-//|   The structure containing the user specified options. UserOpt must be passed in as a non-NULL pointer.     |
-//+=============================================================================================================+
-//| RETURN VALUE                                                                                                |
-//+=============================================================================================================+
-//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
-//+=============================================================================================================+
-static int CreateClobber__(struct BifrostHeap *Heap, const char *Path, struct stat *Stat, int *Renamed, struct CreateOpt *UserOpt) {
-#if defined(_WIN32)
-	int Error = stat(Path, Stat);
-#else
-	int Error = lstat(Path, Stat);
-#endif
-
-	if (Error < 0) {
-		return TRONDHEIM_EXIT_SUCCESS;
-	}
-
-	if (UserOpt->Interactive != NULL) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Do you want to overwrite '%s'? ", CREATE, Path), Error = BifrostRead((Heap->Len = 0, Heap), 0, STDIN_FILENO, BIFROST_IO_READLINE);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Not replacing '%s'. Failed to read from the standard input: %s.\n", CREATE, Path, strerror(-Error));
-			return TRONDHEIM_EXIT_FAILURE;
-		}
-
-		if (Heap->Len != 1 && (Heap->Len != 2 || BifrostToLower(Heap->Ptr[0]) != 'y')) {
-			if (UserOpt->Verbose == 1) {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Not replacing '%s'.\n", CREATE, Path);
-			}
-
-			return TRONDHEIM_EXIT_USERERR;
-		}
-	}
-
-	if (UserOpt->Backup.Opt != NULL) {
-		Error = BifrostHeapAppend((Heap->Len = 0, Heap), "%s%s", Path, UserOpt->Backup.Arg);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to construct '%s' backup filepath: %s.\n", CREATE, Path, strerror(-Error));
-			return TRONDHEIM_EXIT_FAILURE;
-		}
-
-		if (rename(Path, Heap->Ptr) < 0) {
-			if (errno == ENOENT) {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to rename '%s' to '%s%s': Race condition detected.\n", CREATE, Path, Path, UserOpt->Backup.Arg);
-				return TRONDHEIM_EXIT_RACEERR;
-			}
-			else {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to rename '%s' to '%s%s': %s.\n", CREATE, Path, Path, UserOpt->Backup.Arg, strerror(errno));
-				return TRONDHEIM_EXIT_FAILURE;
-			}
-		}
-
-		*Renamed = 1;
-	}
-
-	if (UserOpt->Backup.Opt == NULL && (UserOpt->Interactive != NULL || UserOpt->Clobber != NULL)) {
-		Error = ((((Stat->st_mode & S_IFMT) == S_IFDIR) ? rmdir(Path) : unlink(Path)) < 0) ? -errno : 0;
-
-		if (Error < 0) {
-			if (Error == -ENOENT || Error == -EISDIR || Error == -ENOTDIR) {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to overwrite '%s': Race condition detected.\n", CREATE, Path);
-				return TRONDHEIM_EXIT_RACEERR;
-			}
-			else {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to overwrite '%s': %s.\n", CREATE, Path, strerror(-Error));
-				return TRONDHEIM_EXIT_FAILURE;
-			}
-		}
-	}
-
-	return TRONDHEIM_EXIT_SUCCESS;
-}
-
-//+=============================================================================================================+
-//| Creates a new filesystem node of the specified type.                                                        |
-//+=============================================================================================================+
-//| PARAMETERS                                                                                                  |
-//+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
-//|                                                                                                             |
-//| * Path:                                                                                                     |
-//|   The filepath of the file to create. Path must be passed in as a non-NULL pointer to a non-empty, NUL      |
-//|   terminated string.                                                                                        |
-//|                                                                                                             |
-//| * Stat:                                                                                                     |
-//|   The stat structure to store information about the specified file information into. Stat must be passed    |
-//|   in as a non-NULL pointer.                                                                                 |
-//|                                                                                                             |
-//| * Renamed:                                                                                                  |
-//|   The integer to use in tracking the creation of backup files. Renamed must be passed in as a non-NULL      |
-//|   pointer.                                                                                                  |
-//|                                                                                                             |
-//| * Type:                                                                                                     |
-//|   The string in which to store the filetype of the newly created file. Type must be passed in as a          |
-//|   non-NULL pointer.                                                                                         |
-//|                                                                                                             |
-//| * UserOpt:                                                                                                  |
-//|   The structure containing the user specified options. UserOpt must be passed in as a non-NULL pointer.     |
-//+=============================================================================================================+
-//| RETURN VALUE                                                                                                |
-//+=============================================================================================================+
-//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
-//+=============================================================================================================+
-static int CreateFile__(struct BifrostHeap *Heap, const char *Path, struct stat *Stat, int *Renamed, const char **Type, struct CreateOpt *UserOpt) {
-	int Error = CreateClobber__(Heap, Path, Stat, Renamed, UserOpt);
-
-	if (Error != TRONDHEIM_EXIT_SUCCESS) {
-		return Error;
-	}
-
-	if (UserOpt->Parent == 1) {
-		Error = (int)BifrostCreateDirname(Heap, Path, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
-
-		if (Error < 0 && Error != -EEXIST) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create target directory for '%s': %s.\n", CREATE, Path, strerror(-Error));
-			return TRONDHEIM_EXIT_FAILURE;
-		}
-	}
-
-	switch (UserOpt->Type.Val) {
-		case FT_BLOCKDEV:
-		#if defined(_WIN32)
-			Error = -ENOSYS;
-		#else
-			Error = (mknod(Path, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH | S_IFBLK, makedev(UserOpt->Device.Major, UserOpt->Device.Minor)) < 0) ? -errno : 0;
-		#endif
-			*Type = "block device file";
-			break;
-
-		case FT_CHARDEV:
-		#if defined(_WIN32)
-			Error = -ENOSYS;
-		#else
-			Error = (mknod(Path, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH | S_IFCHR, makedev(UserOpt->Device.Major, UserOpt->Device.Minor)) < 0) ? -errno : 0;
-		#endif
-			*Type = "character device file";
-			break;
-
-		case FT_DIRECTORY:
-		#if defined(_WIN32)
-			Error = (mkdir(Path) < 0) ? -errno : 0;
-		#else
-			Error = (mkdir(Path, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) < 0) ? -errno : 0;
-		#endif
-			*Type = "directory";
-			break;
-
-		case FT_FIFO:
-		#if defined(_WIN32)
-			Error = -ENOSYS;
-		#else
-			Error = (mknod(Path, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH | S_IFIFO, 0) < 0) ? -errno : 0;
-		#endif
-			*Type = "named pipe";
-			break;
-
-		case FT_SYMLINK:
-		#if defined(_WIN32)
-			Error = -ENOSYS;
-		#else
-			Error = (symlink(UserOpt->Target.Arg, Path) < 0) ? -errno : 0;
-		#endif
-			*Type = "symbolic link";
-			break;
-
-		case FT_HARDLINK:
-		#if defined(_WIN32)
-			Error = (CreateHardLinkA(Path, UserOpt->Target.Arg, NULL) == 0) ? -BifrostMapError(GetLastError()) : 0;
-		#else
-			Error = (link(UserOpt->Target.Arg, Path) < 0) ? -errno : 0;
-		#endif
-			*Type = "hard link";
-			break;
-
-		case FT_REGULAR:
-			Error = open(Path, O_WRONLY | O_MSLOP | O_CREAT | O_TRUNC | O_EXCL, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH), Error = (Error < 0) ? -errno : ((void)close(Error), 0);
-			*Type = "regular file";
-			break;
-	}
-
-	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create %s '%s': %s.\n", CREATE, *Type, Path, strerror(-Error));
-		return TRONDHEIM_EXIT_FAILURE;
-	}
-
-	if (UserOpt->Owner.Opt != NULL) {
-	#if defined(_WIN32)
-		// Unreachable.
-	#else
-		if (lchown(Path, (uid_t)UserOpt->Owner.Uid, (gid_t)UserOpt->Owner.Gid) < 0) {
-			if (errno == ENOENT) {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to set file owner '%s' for %s '%s': Race condition detected.\n", CREATE, UserOpt->Owner.Arg, *Type, Path);
-				return TRONDHEIM_EXIT_RACEERR;
-			}
-			else {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to set file owner '%s' for %s '%s': %s.\n", CREATE, UserOpt->Owner.Arg, *Type, Path, strerror(errno));
-				return TRONDHEIM_EXIT_FAILURE;
-			}
-		}
-	#endif
-	}
-
-	if (UserOpt->Mode.Opt != NULL) {
-	#if defined(_WIN32)
-		// Unreachable.
-	#else
-		if (fchmodat(AT_FDCWD, Path, (mode_t)UserOpt->Mode.Val, AT_SYMLINK_NOFOLLOW) < 0) {
-			if (errno == ENOENT) {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to set mode '%s' for %s '%s': Race condition detected.\n", CREATE, UserOpt->Mode.Arg, *Type, Path);
-				return TRONDHEIM_EXIT_RACEERR;
-			}
-			else {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to set mode '%s' for %s '%s': %s.\n", CREATE, UserOpt->Mode.Arg, *Type, Path, strerror(errno));
-				return TRONDHEIM_EXIT_FAILURE;
-			}
-		}
-	#endif
-	}
-
-	return TRONDHEIM_EXIT_SUCCESS;
-}
-
-//+=============================================================================================================+
-//| Creates a new filesystem node of the specified type.                                                        |
-//+=============================================================================================================+
-//| PARAMETERS                                                                                                  |
-//+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
-//|                                                                                                             |
-//| * Ptr:                                                                                                      |
-//|   The array containing the files to create. Ptr must be passed in as a non-NULL pointer, to an array        |
-//|   of NUL terminated strings.                                                                                |
-//|                                                                                                             |
-//| * Len:                                                                                                      |
-//|   The total number of objects stored in Ptr.                                                                |
-//|                                                                                                             |
-//| * UserOpt:                                                                                                  |
+//| - UserOpt:                                                                                                  |
 //|   The structure containing the user specified options.                                                      |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int Create__(struct BifrostHeap *Heap, char *Ptr[], size_t Len, struct CreateOpt UserOpt) {
-	if (UserOpt.Type.Opt == NULL) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '--filetype' option was not specified.\n", CREATE);
+static int CreateClobber__(struct BifrostHeap Stack[], int DirFd, const char *Path, int *Renamed, struct CreateOpt UserOpt) {
+	int Error = BifrostBasename(&Stack[1], Path);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to extract '%s' basename: %s.\n", CREATE, Path, strerror(-Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	if (BIFROST_OS_WINDOWS == 1) {
-		if (UserOpt.Type.Val == FT_BLOCKDEV || UserOpt.Type.Val == FT_CHARDEV || UserOpt.Type.Val == FT_FIFO || UserOpt.Type.Val == FT_SYMLINK) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '%s:%s' directive is not supported on Windows.\n", CREATE, UserOpt.Type.Opt, UserOpt.Type.Arg);
-			return TRONDHEIM_EXIT_HOSTERR;
+	struct stat Stat = { 0 };
+
+	if (fstatat(DirFd, Stack[1].Ptr, &Stat, AT_SYMLINK_NOFOLLOW) < 0) {
+		return TRONDHEIM_EXIT_SUCCESS;
+	}
+
+	if (UserOpt.Interactive != NULL) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Do you want to overwrite '%s'? ", CREATE, Path), Error = BifrostRead((Stack[0].Len = 0, &Stack[0]), 0, STDIN_FILENO, BIFROST_IO_READLINE);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Not replacing '%s'. Failed to read from the standard input: %s.\n", CREATE, Path, strerror(-Error));
+			return TRONDHEIM_EXIT_FAILURE;
 		}
 
-		if (UserOpt.Mode.Opt != NULL) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '%s' option is not supported on Windows.\n", CREATE, UserOpt.Mode.Opt);
-			return TRONDHEIM_EXIT_HOSTERR;
-		}
+		if (Stack[0].Len != 1 && (Stack[0].Len != 2 || BifrostToLower(Stack[0].Ptr[0]) != 'y')) {
+			if (UserOpt.Verbose == 1) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Not replacing '%s'.\n", CREATE, Path);
+			}
 
-		if (UserOpt.Owner.Opt != NULL) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '%s' option is not supported on Windows.\n", CREATE, UserOpt.Owner.Opt);
-			return TRONDHEIM_EXIT_HOSTERR;
+			return TRONDHEIM_EXIT_USERERR;
 		}
 	}
 
-	if (UserOpt.Type.Val == FT_BLOCKDEV || UserOpt.Type.Val == FT_CHARDEV) {
+	if (UserOpt.Backup.Opt != NULL) {
+		Error = BifrostHeapAppend((Stack[0].Len = 0, &Stack[0]), "%s%s", Stack[1].Ptr, UserOpt.Backup.Arg);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to construct '%s' backup filepath: %s.\n", CREATE, Path, strerror(-Error));
+			return TRONDHEIM_EXIT_FAILURE;
+		}
+
+		if (renameat(DirFd, Stack[1].Ptr, DirFd, Stack[0].Ptr) < 0) {
+			if (errno == ENOENT) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to rename '%s' to '%s%s': Race condition detected.\n", CREATE, Path, Path, UserOpt.Backup.Arg);
+				return TRONDHEIM_EXIT_RACEERR;
+			}
+			else {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to rename '%s' to '%s%s': %s.\n", CREATE, Path, Path, UserOpt.Backup.Arg, strerror(errno));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+		}
+
+		return *Renamed = 1, TRONDHEIM_EXIT_SUCCESS;
+	}
+
+	if (UserOpt.Interactive != NULL || UserOpt.Clobber != NULL) {
+		if (unlinkat(DirFd, Stack[1].Ptr, ((Stat.st_mode & S_IFMT) == S_IFDIR) ? AT_REMOVEDIR : 0) < 0) {
+			if (errno == ENOENT || errno == EISDIR || errno == ENOTDIR) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to overwrite '%s': Race condition detected.\n", CREATE, Path);
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+			else {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to overwrite '%s': %s.\n", CREATE, Path, strerror(errno));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+		}
+	}
+
+	return TRONDHEIM_EXIT_SUCCESS;
+}
+
+//+=============================================================================================================+
+//| Creates a new filesystem node of the specified type.                                                        |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
+//|                                                                                                             |
+//| - DirFd:                                                                                                    |
+//|   The file descriptor of the target directory. DirFd must refer to a valid file descriptor opened with      |
+//|   the relevant open flags. DirFd must be closed by the caller.                                              |
+//|                                                                                                             |
+//| - Path:                                                                                                     |
+//|   The filepath of the file to create. Path must be passed in as a non-NULL pointer to a non-empty NUL       |
+//|   terminated string.                                                                                        |
+//|                                                                                                             |
+//| - Renamed:                                                                                                  |
+//|   The integer to use in tracking backup file creation. Renamed must be passed in as a non-NULL pointer.     |
+//|                                                                                                             |
+//| - Type:                                                                                                     |
+//|   The string in which to store the filetype of the newly created file. Type must be passed in as a          |
+//|   non-NULL pointer.                                                                                         |
+//|                                                                                                             |
+//| - UserOpt:                                                                                                  |
+//|   The structure containing the user specified options.                                                      |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
+//+=============================================================================================================+
+static int CreateFile__(struct BifrostHeap Stack[], int DirFd, const char *Path, int *Renamed, const char **Type, struct CreateOpt UserOpt) {
+	int Error = CreateClobber__(Stack, DirFd, Path, Renamed, UserOpt);
+
+	if (Error != TRONDHEIM_EXIT_SUCCESS) {
+		return Error;
+	}
+
+	switch (UserOpt.Type.Val) {
+		case CREATE_FT_BLOCKDEV:
+			Error = (mknodat(DirFd, Stack[1].Ptr, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH | S_IFBLK, makedev(UserOpt.Device.Major, UserOpt.Device.Minor)) < 0) ? -errno : 0;
+			*Type = "block device file";
+			break;
+
+		case CREATE_FT_CHARDEV:
+			Error = (mknodat(DirFd, Stack[1].Ptr, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH | S_IFCHR, makedev(UserOpt.Device.Major, UserOpt.Device.Minor)) < 0) ? -errno : 0;
+			*Type = "character device file";
+			break;
+
+		case CREATE_FT_DIRECTORY:
+			Error = (mkdirat(DirFd, Stack[1].Ptr, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) < 0) ? -errno : 0;
+			*Type = "directory";
+			break;
+
+		case CREATE_FT_FIFO:
+			Error = (mknodat(DirFd, Stack[1].Ptr, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH | S_IFIFO, 0) < 0) ? -errno : 0;
+			*Type = "named pipe";
+			break;
+
+		case CREATE_FT_SYMLINK:
+			Error = (symlinkat(UserOpt.Target.Arg, DirFd, Stack[1].Ptr) < 0) ? -errno : 0;
+			*Type = "symbolic link";
+			break;
+
+		case CREATE_FT_HARDLINK:
+			Error = (linkat(AT_FDCWD, UserOpt.Target.Arg, DirFd, Stack[1].Ptr, 0) < 0) ? -errno : 0;
+			*Type = "hard link";
+			break;
+
+		case CREATE_FT_REGULAR:
+			Error = openat(DirFd, Stack[1].Ptr, O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH), Error = (Error < 0) ? -errno : ((void)close(Error), 0);
+			*Type = "regular file";
+			break;
+	}
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create %s '%s': %s.\n", CREATE, *Type, Path, strerror(-Error));
+		return TRONDHEIM_EXIT_FAILURE;
+	}
+
+	if (UserOpt.Owner.Opt != NULL) {
+		if (fchownat(DirFd, Stack[1].Ptr, (uid_t)UserOpt.Owner.Uid, (gid_t)UserOpt.Owner.Gid, AT_SYMLINK_NOFOLLOW) < 0) {
+			if (errno == ENOENT) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set file owner '%s' for %s '%s': Race condition detected.\n", CREATE, UserOpt.Owner.Arg, *Type, Path);
+				return TRONDHEIM_EXIT_RACEERR;
+			}
+			else {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set file owner '%s' for %s '%s': %s.\n", CREATE, UserOpt.Owner.Arg, *Type, Path, strerror(errno));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+		}
+	}
+
+	if (UserOpt.Mode.Opt != NULL) {
+		if (fchmodat(DirFd, Stack[1].Ptr, (mode_t)UserOpt.Mode.Val, AT_SYMLINK_NOFOLLOW) < 0) {
+			if (errno == ENOENT) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set mode '%s' for %s '%s': Race condition detected.\n", CREATE, UserOpt.Mode.Arg, *Type, Path);
+				return TRONDHEIM_EXIT_RACEERR;
+			}
+			else {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set mode '%s' for %s '%s': %s.\n", CREATE, UserOpt.Mode.Arg, *Type, Path, strerror(errno));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+		}
+	}
+
+	return TRONDHEIM_EXIT_SUCCESS;
+}
+
+//+=============================================================================================================+
+//| Creates a new filesystem node of the specified type.                                                        |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
+//|                                                                                                             |
+//| - Ptr:                                                                                                      |
+//|   The array containing the files to create. Ptr must be passed in as a non-NULL pointer, to an array        |
+//|   of NUL terminated strings.                                                                                |
+//|                                                                                                             |
+//| - Len:                                                                                                      |
+//|   The total number of objects stored in Ptr.                                                                |
+//|                                                                                                             |
+//| - UserOpt:                                                                                                  |
+//|   The structure containing the user specified options.                                                      |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
+//+=============================================================================================================+
+static int Create__(struct BifrostHeap Stack[], char *Ptr[], size_t Len, struct CreateOpt UserOpt) {
+	if (UserOpt.Type.Opt == NULL) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: The '--filetype' option was not specified.\n", CREATE);
+		return TRONDHEIM_EXIT_FAILURE;
+	}
+
+	if (UserOpt.Type.Val == CREATE_FT_BLOCKDEV || UserOpt.Type.Val == CREATE_FT_CHARDEV) {
 		if (UserOpt.Device.Opt == NULL) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '%s:%s' directive requires the '--device-number' option to be specified.\n", CREATE, UserOpt.Type.Opt, UserOpt.Type.Arg);
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: The '%s:%s' directive requires the '--device-number' option to be specified.\n", CREATE, UserOpt.Type.Opt, UserOpt.Type.Arg);
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
 		if (Len > 1) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unexpected argument '%s'. The '%s:%s' directive can only be specified with a single FILE.\n", CREATE, Ptr[1], UserOpt.Type.Opt, UserOpt.Type.Arg);
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Unexpected argument '%s'. The '%s:%s' directive can only be specified with a single FILE.\n", CREATE, Ptr[1], UserOpt.Type.Opt, UserOpt.Type.Arg);
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 	else {
 		if (UserOpt.Device.Opt != NULL) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '%s' option cannot be specified with the '%s:%s' directive.\n", CREATE, UserOpt.Device.Opt, UserOpt.Type.Opt, UserOpt.Type.Arg);
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: The '%s' option cannot be specified with the '%s:%s' directive.\n", CREATE, UserOpt.Device.Opt, UserOpt.Type.Opt, UserOpt.Type.Arg);
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 
-	if (UserOpt.Type.Val == FT_HARDLINK || UserOpt.Type.Val == FT_SYMLINK) {
+	if (UserOpt.Type.Val == CREATE_FT_HARDLINK || UserOpt.Type.Val == CREATE_FT_SYMLINK) {
 		if (UserOpt.Target.Opt == NULL) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '%s:%s' directive requires the '--target' option to be specified.\n", CREATE, UserOpt.Type.Opt, UserOpt.Type.Arg);
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: The '%s:%s' directive requires the '--target' option to be specified.\n", CREATE, UserOpt.Type.Opt, UserOpt.Type.Arg);
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 	else {
 		if (UserOpt.Target.Opt != NULL) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '%s' option cannot be specified with the '%s:%s' directive.\n", CREATE, UserOpt.Target.Opt, UserOpt.Type.Opt, UserOpt.Type.Arg);
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: The '%s' option cannot be specified with the '%s:%s' directive.\n", CREATE, UserOpt.Target.Opt, UserOpt.Type.Opt, UserOpt.Type.Arg);
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 
-	struct stat Stat = { 0 }; const char *Path = NULL; const char *Type = NULL; int Error = 0; int Renamed = 0; int ExitCode = TRONDHEIM_EXIT_SUCCESS;
+	const char *Path = NULL; const char *Type = NULL; int DirFd = 0; int Error = 0; int Renamed = 0; int ExitCode = TRONDHEIM_EXIT_SUCCESS;
 
 	for (size_t Index = 0; Index < Len; Index += 1) {
-		Path = Ptr[Index], Error = CreateFile__(Heap, Path, &Stat, (Renamed = 0, &Renamed), &Type, &UserOpt);
+		Error = BifrostDirname(&Stack[1], Path = Ptr[Index]);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to extract '%s' dirname: %s.\n", CREATE, Path, strerror(-Error));
+			ExitCode = TRONDHEIM_EXIT_FAILURE; continue;
+		}
+
+		if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
+			Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
+		}
+
+		if (UserOpt.Parent == 1) {
+			Error = BifrostCreateDir(&Stack[0], Stack[1].Ptr, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH, BIFROST_PATH_CREATEALL);
+
+			if (Error < 0 && Error != -EEXIST) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create target directory '%s': %s.\n", CREATE, Stack[1].Ptr, strerror(-Error));
+				ExitCode = TRONDHEIM_EXIT_FAILURE; continue;
+			}
+		}
+
+		DirFd = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0, 0);
+
+		if (DirFd < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open target directory '%s': '%s'.\n", CREATE, Stack[1].Ptr, strerror(-DirFd));
+			ExitCode = TRONDHEIM_EXIT_FAILURE; continue;
+		}
+
+		Error = CreateFile__(Stack, DirFd, Path, (Renamed = 0, &Renamed), &Type, UserOpt), close(DirFd);
 
 		if (Error != TRONDHEIM_EXIT_SUCCESS) {
-			ExitCode = Error;
-			continue;
+			ExitCode = Error; continue;
 		}
 
 		if (UserOpt.Verbose == 1) {
 			if (Renamed == 1) {
-				(void)BifrostHeapWrite(Heap, STDOUT_FILENO, 0, "%s: Created %s '%s' (Backup: '%s%s').\n", CREATE, Type, Path, Path, UserOpt.Backup.Arg);
+				(void)BifrostHeapWrite(&Stack[0], STDOUT_FILENO, 0, "%s: Created %s '%s' (Backup: '%s%s').\n", CREATE, Type, Path, Path, UserOpt.Backup.Arg);
 			}
 			else {
-				(void)BifrostHeapWrite(Heap, STDOUT_FILENO, 0, "%s: Created %s '%s'.\n", CREATE, Type, Path);
+				(void)BifrostHeapWrite(&Stack[0], STDOUT_FILENO, 0, "%s: Created %s '%s'.\n", CREATE, Type, Path);
 			}
 		}
 	}
@@ -554,23 +512,23 @@ static int Create__(struct BifrostHeap *Heap, char *Ptr[], size_t Len, struct Cr
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * Argv:                                                                                                     |
+//| - Argv:                                                                                                     |
 //|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
 //|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
-//| * Argc:                                                                                                     |
+//| - Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
+int CreateMain(struct BifrostHeap Stack[], int Argc, char *Argv[]) {
 	struct ApolloOpt OptList[] = {
 		{
 			.LngOpt = "--backup",
@@ -651,7 +609,7 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 	struct CreateOpt UserOpt = { 0 };
 
-	for (uintmax_t Parsed = 0; /* ( x _ x ) */; /* ( x _ x) */) {
+	for (uintmax_t Parsed = 0; /* (* ~ *) */; /* ( * .*) */) {
 		switch (ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) {
 			case 0:
 				break;
@@ -660,23 +618,23 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				goto ResumeFunction;
 
 			case APOLLO_EXIT_INVLNGOPT:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", CREATE, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", CREATE, OptRes.Option);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_INVSHTOPT:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", CREATE, &OptRes.Option[1]);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", CREATE, &OptRes.Option[1]);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_MISOPTARG:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", CREATE, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", CREATE, OptRes.Option);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_INVOPTARG:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", CREATE, OptRes.Option, OptRes.OptArg);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", CREATE, OptRes.Option, OptRes.OptArg);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			default:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", CREATE);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", CREATE);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 
@@ -687,7 +645,7 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Backup.Opt, UserOpt.Backup.Arg);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Backup.Opt, UserOpt.Backup.Arg);
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'c':
@@ -696,12 +654,12 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s' and '%s' are mutually exclusive options.\n", CREATE, UserOpt.Interactive, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s' and '%s' are mutually exclusive options.\n", CREATE, UserOpt.Interactive, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'd':
 				if (UserOpt.Device.Opt != NULL && strcmp(UserOpt.Device.Arg, OptRes.OptArg) != 0) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Device.Opt, UserOpt.Device.Arg);
+					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Device.Opt, UserOpt.Device.Arg);
 					return TRONDHEIM_EXIT_FAILURE;
 				}
 
@@ -712,12 +670,12 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", CREATE, OptRes.Option, OptRes.OptArg, strerror(-Error));
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", CREATE, OptRes.Option, OptRes.OptArg, strerror(-Error));
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'f':
 				if (UserOpt.Type.Opt != NULL && strcmp(UserOpt.Type.Arg, OptRes.OptArg) != 0) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Type.Opt, UserOpt.Type.Arg);
+					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Type.Opt, UserOpt.Type.Arg);
 					return TRONDHEIM_EXIT_FAILURE;
 				}
 
@@ -728,7 +686,7 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", CREATE, OptRes.Option, OptRes.OptArg, strerror(-Error));
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", CREATE, OptRes.Option, OptRes.OptArg, strerror(-Error));
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'h':
@@ -741,12 +699,12 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s' and '%s' are mutually exclusive options.\n", CREATE, UserOpt.Clobber, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s' and '%s' are mutually exclusive options.\n", CREATE, UserOpt.Clobber, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'm':
 				if (UserOpt.Mode.Opt != NULL && strcmp(UserOpt.Mode.Arg, OptRes.OptArg) != 0) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Mode.Opt, UserOpt.Mode.Arg);
+					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Mode.Opt, UserOpt.Mode.Arg);
 					return TRONDHEIM_EXIT_FAILURE;
 				}
 
@@ -757,12 +715,12 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", CREATE, OptRes.Option, OptRes.OptArg, strerror(-Error));
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", CREATE, OptRes.Option, OptRes.OptArg, strerror(-Error));
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'o':
 				if (UserOpt.Owner.Opt != NULL && strcmp(UserOpt.Owner.Arg, OptRes.OptArg) != 0) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Owner.Opt, UserOpt.Owner.Arg);
+					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Owner.Opt, UserOpt.Owner.Arg);
 					return TRONDHEIM_EXIT_FAILURE;
 				}
 
@@ -773,7 +731,7 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", CREATE, OptRes.Option, OptRes.OptArg, strerror(-Error));
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", CREATE, OptRes.Option, OptRes.OptArg, strerror(-Error));
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'p':
@@ -786,7 +744,7 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Target.Opt, UserOpt.Target.Arg);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", CREATE, OptRes.Option, OptRes.OptArg, UserOpt.Target.Opt, UserOpt.Target.Arg);
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'V':
@@ -798,7 +756,7 @@ int CreateMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				break;
 
 			default:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered option '%s'.\n", CREATE, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered option '%s'.\n", CREATE, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
@@ -815,9 +773,9 @@ ResumeFunction:
 	}
 
 	if (OptRes.PosLen == 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: No FILE argument was specified.\n", CREATE);
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: No FILE argument was specified.\n", CREATE);
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	return Create__(Heap, OptRes.PosArg, OptRes.PosLen, UserOpt);
+	return Create__(Stack, OptRes.PosArg, OptRes.PosLen, UserOpt);
 }

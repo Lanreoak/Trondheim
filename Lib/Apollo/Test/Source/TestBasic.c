@@ -20,27 +20,46 @@
 #include <stdlib.h>
 #include <string.h>
 
-#if defined(_WIN32)
-	#define BIN "./Build/Basic.exe"
-	#define TAIL "\r\n"
-#else
-	#define BIN "./Build/Basic"
-	#define TAIL "\n"
-#endif
+#define TAIL "\n"
 
-static void RunTest__(struct BifrostHeap *Heap) {
-	(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0,
+static void RunTest__(struct BifrostHeap Stack[]) {
+	(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0,
 		"+===============================================================================================================+\n"
 		"| Running ApolloParseOpt() basic tests.                                                                         |\n"
 		"+===============================================================================================================+\n"
 	);
 
+	int Error = BifrostExecPath(&Stack[0]);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to resolve current executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
+
+	Error = BifrostDirname(&Stack[1], Stack[0].Ptr);
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[1], STDERR_FILENO, 0, "Failed to extract '%s' basename: %s.\n", Stack[0].Ptr, strerror(-Error));
+		return;
+	}
+
+	if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
+		Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
+	}
+
+	Error = BifrostHeapAppend(&Stack[1], "%s%s", BIFROST_PATHSEP, "Basic");
+
+	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to append test executable filepath: %s.\n", strerror(-Error));
+		return;
+	}
+
 	//+=====================================================================================================+
 	//| Basic --help.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -53,8 +72,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --/help.                                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -67,8 +86,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --/.                                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -81,8 +100,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic -/.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-/", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -95,8 +114,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --.                                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", NULL },
 		NULL,
 		NULL,
 		"",
@@ -109,8 +128,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --never-matched=ersta.                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--never-matched=ersta", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--never-matched=ersta", NULL },
 		NULL,
 		NULL,
 		"",
@@ -123,8 +142,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --never-matched=ersta.                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-nersta", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-nersta", NULL },
 		NULL,
 		NULL,
 		"",
@@ -137,8 +156,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --never-matched.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--never-matched", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--never-matched", NULL },
 		NULL,
 		NULL,
 		"",
@@ -151,8 +170,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --never-matched.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-n", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-n", NULL },
 		NULL,
 		NULL,
 		"",
@@ -165,8 +184,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --/never-matched.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/never-matched", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/never-matched", NULL },
 		NULL,
 		NULL,
 		"",
@@ -179,8 +198,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --/never-matched.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-/n", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-/n", NULL },
 		NULL,
 		NULL,
 		"",
@@ -193,8 +212,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --tower=sd.                                                                                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--tower=sd", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--tower=sd", NULL },
 		NULL,
 		NULL,
 		"",
@@ -207,8 +226,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --heling=s.                                                                                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--heling=s", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--heling=s", NULL },
 		NULL,
 		NULL,
 		"",
@@ -221,8 +240,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help -kppow -y12 -\xFF.                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "-kppow", "-y12", "-\xFF", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "-kppow", "-y12", "-\xFF", NULL },
 		NULL,
 		NULL,
 		"",
@@ -238,8 +257,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help -kppow -y12 -kkd=k\xFF.                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "-kppow", "-y12", "-kkd=k\xFF", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "-kppow", "-y12", "-kkd=k\xFF", NULL },
 		NULL,
 		NULL,
 		"",
@@ -259,62 +278,62 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	{
 		struct TestUnicode { char **Inp; const char *Out; } Args[] = {
 			{
-				.Inp = (char *[]) { BIN, "-}", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-}", NULL },
 				.Out = "Basic: Invalid option -- '}'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-€", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-€", NULL },
 				.Out = "Basic: Invalid option -- '€'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-߿", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-߿", NULL },
 				.Out = "Basic: Invalid option -- '߿'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-ࠀ", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-ࠀ", NULL },
 				.Out = "Basic: Invalid option -- 'ࠀ'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-က", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-က", NULL },
 				.Out = "Basic: Invalid option -- 'က'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-쿿", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-쿿", NULL },
 				.Out = "Basic: Invalid option -- '쿿'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-퀀", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-퀀", NULL },
 				.Out = "Basic: Invalid option -- '퀀'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-ퟀ", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-ퟀ", NULL },
 				.Out = "Basic: Invalid option -- 'ퟀ'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-\uE000", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-\uE000", NULL },
 				.Out = "Basic: Invalid option -- '\uE000'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-\uFFFF", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-\uFFFF", NULL },
 				.Out = "Basic: Invalid option -- '\uFFFF'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-𐀀", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-𐀀", NULL },
 				.Out = "Basic: Invalid option -- '𐀀'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-𘚟", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-𘚟", NULL },
 				.Out = "Basic: Invalid option -- '𘚟'" TAIL,
 			},
 			{
-				.Inp = (char *[]) { BIN, "-■", NULL },
+				.Inp = (char *[]) { Stack[1].Ptr, "-■", NULL },
 				.Out = "Basic: Invalid option -- '■'" TAIL,
 			},
 		};
 
 		for (size_t Index = 0; Index < sizeof(Args) / sizeof(Args[0]); Index += 1) {
 			BifrostTestBin(
-				Heap,
+				&Stack[0],
 				Args[Index].Inp,
 				NULL,
 				NULL,
@@ -331,8 +350,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| -- broken_symlink_copy.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-y=-23", "--help=--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-y=-23", "--help=--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -352,8 +371,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| broken_symlink_copy.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-y=-23", "-d=testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-y=-23", "-d=testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -373,8 +392,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| broken_symlink_copy.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-y=-23", "-d-testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-y=-23", "-d-testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -394,8 +413,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help -kppow -y --disable --testing=1212 -kdp23 -- broken_symlink_copy.                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "-kppow", "-y", "--disable", "--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "-kppow", "-y", "--disable", "--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -410,8 +429,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help -kdp23 --testing -- broken_symlink_copy.                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "-kdp23", "--testing", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "-kdp23", "--testing", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -427,8 +446,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help -kdp23 --/testing -- broken_symlink_copy.                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help", "-/kdp23", "--/testing", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/help", "-/kdp23", "--/testing", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -441,8 +460,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help -/kdp23 --/testing -- broken_symlink_copy.                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--/help", "-/kdp", "--/testing", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--/help", "-/kdp", "--/testing", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -455,8 +474,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help -p12 -p 1445 -p=56675 -y=-23 --testing= 1212 -kdp23 -- broken_symlink_copy.            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "-p12", "-p", "1445", "-p=56675", "-y=-23", "--testing=", "1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "-p12", "-p", "1445", "-p=56675", "-y=-23", "--testing=", "1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -473,8 +492,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help -p12 -p 1445 -p=56675 -y=-23 -y= 1212 -kdp23 -- broken_symlink_copy.                   |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "-p12", "-p", "1445", "-p=56675", "-y=-23", "-y=", "1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "-p12", "-p", "1445", "-p=56675", "-y=-23", "-y=", "1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -491,8 +510,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help -p12 -p 1445 -p=56675 -y=-23 -kdy= 1212 -kdp23 -- broken_symlink_copy.                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "-p12", "-p", "1445", "-p=56675", "-y=-23", "-kdy=", "1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "-p12", "-p", "1445", "-p=56675", "-y=-23", "-kdy=", "1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -511,8 +530,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic test_string --help --testing -1212 -kdp23 -- broken_symlink_copy.                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "test_string", "--help", "--testing", "-1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "test_string", "--help", "--testing", "-1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -525,8 +544,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help --testing1212 -kdp23 -- broken_symlink_copy.                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "--testing1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "--testing1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -539,8 +558,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help --testing-1212 -kdp23 -- broken_symlink_copy.                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", "--testing-1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", "--testing-1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -554,8 +573,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| -kdp23 -- broken_symlink_copy.                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-- ", "-y=-23", "--help", "--testing=1212", "-kdp23", "--" "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-- ", "-y=-23", "--help", "--testing=1212", "-kdp23", "--" "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -574,8 +593,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| -kdp23 -- broken_symlink_copy.                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "- ", "-y=-23", "--help", "--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "- ", "-y=-23", "--help", "--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -594,8 +613,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| -- broken_symlink_copy.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-2p=56675", "-y=-23", "--help", "--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-2p=56675", "-y=-23", "--help", "--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -612,8 +631,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic.                                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, NULL },
 		NULL,
 		NULL,
 		"",
@@ -626,8 +645,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic test_string.                                                                                  |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "test_string", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "test_string", NULL },
 		NULL,
 		NULL,
 		"",
@@ -640,8 +659,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --help.                                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--help", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--help", NULL },
 		NULL,
 		NULL,
 		"",
@@ -655,8 +674,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//|  -- broken_symlink_copy.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-", "-y=-23", "--help", "--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-", "-y=-23", "--help", "--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -684,8 +703,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| broken_symlink_copy.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-y=-23", "--help", "peeking", "--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "test_string", "--help", "-kppow", "-p12", "-p", "1445", "-p=56675", "-y=-23", "--help", "peeking", "--testing=1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -713,8 +732,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| --/testing=1212 -/kdp23 -- broken_symlink_copy.                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "test_string", "--/help", "-kppow", "-/p12", "-/p", "1445", "-/p=56675", "-/y=-23", "--help", "peeking", "--/testing=1212", "-/kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "test_string", "--/help", "-kppow", "-/p12", "-/p", "1445", "-/p=56675", "-/y=-23", "--help", "peeking", "--/testing=1212", "-/kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -732,8 +751,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic -- --help --testing 1212 -kdp23 -- broken_symlink_copy.                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--", "--help", "--testing", "1212", "-kdp23", "--", "broken_symlink_copy", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--", "--help", "--testing", "1212", "-kdp23", "--", "broken_symlink_copy", NULL },
 		NULL,
 		NULL,
 		"",
@@ -751,8 +770,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --aruba 1212 --aruba=1223 --aruba --aruba --aruba=-12 --aruba.                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--aruba", "1212", "--aruba=1223", "--aruba", "--aruba", "--aruba=-12", "--aruba", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--aruba", "1212", "--aruba=1223", "--aruba", "--aruba", "--aruba=-12", "--aruba", NULL },
 		NULL,
 		NULL,
 		"",
@@ -770,8 +789,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic -e 1212 -e=1223 -e2323 -ee -e -e=-12 -e.                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "-e", "1212", "-e=1223", "-e2323", "-ee", "-e", "-e=-12", "-e", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "-e", "1212", "-e=1223", "-e2323", "-ee", "-e", "-e=-12", "-e", NULL },
 		NULL,
 		NULL,
 		"",
@@ -790,8 +809,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg .                                                                                 |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "", NULL },
 		NULL,
 		NULL,
 		"",
@@ -804,8 +823,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg a.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "a", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "a", NULL },
 		NULL,
 		NULL,
 		"",
@@ -818,8 +837,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg al.                                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "al", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "al", NULL },
 		NULL,
 		NULL,
 		"",
@@ -832,8 +851,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg alll.                                                                             |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "alll", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "alll", NULL },
 		NULL,
 		NULL,
 		"",
@@ -846,8 +865,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg stder.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "stder", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "stder", NULL },
 		NULL,
 		NULL,
 		"",
@@ -860,8 +879,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg stderrr.                                                                          |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "stderrr", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "stderrr", NULL },
 		NULL,
 		NULL,
 		"",
@@ -874,8 +893,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg stderr.                                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "stderr", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "stderr", NULL },
 		NULL,
 		NULL,
 		"",
@@ -888,8 +907,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg all,stderr.                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "all,stderr", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "all,stderr", NULL },
 		NULL,
 		NULL,
 		"",
@@ -903,8 +922,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg stderr,all.                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "stderr,all", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "stderr,all", NULL },
 		NULL,
 		NULL,
 		"",
@@ -918,8 +937,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg stderr,all,.                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "stderr,all,", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "stderr,all,", NULL },
 		NULL,
 		NULL,
 		"",
@@ -933,8 +952,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg stderr,all,unknown.                                                               |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "stderr,all,unknown", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "stderr,all,unknown", NULL },
 		NULL,
 		NULL,
 		"",
@@ -948,8 +967,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg stderr,,all,unknown.                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "stderr,,all,unknown", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "stderr,,all,unknown", NULL },
 		NULL,
 		NULL,
 		"",
@@ -962,8 +981,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg stderr,all, --parse-arg stdout --parse-arg=all,stderr,stdout.                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "stderr,all", "--parse-arg", "stdout", "--parse-arg=all,stderr,stdout", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "stderr,all", "--parse-arg", "stdout", "--parse-arg=all,stderr,stdout", NULL },
 		NULL,
 		NULL,
 		"",
@@ -981,8 +1000,8 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	//| Basic --parse-arg stdout,stderr,stderr,stdout,all,all,all,.                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
-		Heap,
-		(char *[]) { BIN, "--parse-arg", "stdout,stderr,stderr,stdout,all,all,all,", NULL },
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "--parse-arg", "stdout,stderr,stderr,stdout,all,all,all,", NULL },
 		NULL,
 		NULL,
 		"",
@@ -999,6 +1018,24 @@ static void RunTest__(struct BifrostHeap *Heap) {
 }
 
 int main(void) {
-	struct BifrostHeap Heap = { 0 };
-	return RunTest__(&Heap), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), 0;
+	struct BifrostHeap Stack[] = {
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+		{
+			.Ptr = NULL,
+			.Len = 0,
+			.Cap = 0,
+		},
+	};
+
+	RunTest__(Stack);
+
+	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
+		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+	}
+
+	return 0;
 }

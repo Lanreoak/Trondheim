@@ -4,7 +4,7 @@
   ██║  ██╔═██╗██║ ██║██║ ██║██║ ██║██╔═██║██╔═══╝  ██║  ██║╚═╝██║
   ██║  ██║ ██║██████║██║ ██║█████╔╝██║ ██║██████╗██████╗██║   ██║
   ╚═╝  ╚═╝ ╚═╝╚═════╝╚═╝ ╚═╝╚════╝ ╚═╝ ╚═╝╚═════╝╚═════╝╚═╝   ╚═╝
-                                                      v2026.08.26
+                                                      v2026.10.12
 +===========+
 | TRONDHEIM |
 +===========+
@@ -21,50 +21,62 @@ First, clone this repo with git and change the current working directory to that
 
 Build the build tool.
 
-	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 Build.c -o Cake Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c \
-		-I Lib/Bifrost/Include/ -I Lib/Apollo/Include/
+	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 -flto Cake.c -I Lib/Apollo/Include -I Lib/Bifrost/Include \
+		Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c -o Cake
 
 Then build Trondheim.
 
-	./Cake --target x86_64-linux     # Build static binaries for x86-64 Linux.
-	./Cake --target x86_64-windows   # Or cross compile static binaries for x86-64 Windows.
-	./Cake --target aarch64-android  # Or cross compile static binaries for aarch64 Android.
-	./Cake --target aarch64-linux    # Or cross compile static binaries for aarch64 Linux.
+	./Cake --jobs $(nproc) --target x86_64-linux     # Build static binaries for x86-64 Linux.
+	./Cake --jobs $(nproc) --target aarch64-android  # Or cross compile static binaries for aarch64 Android.
+	./Cake --jobs $(nproc) --target aarch64-linux    # Or cross compile static binaries for aarch64 Linux.
+
+The output binaries will be stored in Build/<PLATFORM>/<TARGET> i.e., The output path for "x86_64-linux" is
+Build/Linux/x86_64.
 
 +=============+
 | USAGE GUIDE |
 +=============+
 
-Trondheim - Execute a built-in PROGRAM with the given ARGUMENTs.
+Trondheim - v2026.10.12
 
-Usage:
+Description:
     Trondheim [--] PROGRAM [OPTION...] [ARGUMENT...]
-    Trondheim [OPTION <DIRECTORY>]
-    PROGRAM [OPTION...] [ARGUMENT...]
+
+    Trondheim is a multi-call binary. Create symbolic (or hard) links to Trondheim for each built-in
+    PROGRAM, and Trondheim will act like whatever it was invoked as. Use 'Trondheim PROGRAM --help'
+    to learn about any built-in PROGRAM.
 
 Options:
     -h, --help
           Display this help message and exit.
 
     -I, --install <DIRECTORY>
-          Create links for all available built-in PROGRAMs in the specified DIRECTORY.
-          DIRECTORY will be created (iteratively), if it does not already exist.
+          Create symbolic links for all available built-in PROGRAMs in the specified DIRECTORY.
 
     -l, --list
           List all available built-in PROGRAMs.
+
+    -p, --parent
+          Create the missing dirname components of the specified DIRECTORY.
 
     -V, --version
           Display the version and license information of this program and exit.
 
     -v, --verbose
-          Show what action is being performed. Note that error messages will always be
-          printed to the standard error stream, even when this option is not specified.
+          Show what action is being performed. Note that error messages will always be printed
+          to the standard error stream, even when this option is not specified.
 
-Create symbolic (or hard) links to Trondheim for each built-in PROGRAM, and Trondheim
-will act like whatever it was invoked as. Use 'Trondheim PROGRAM --help' to learn
-about any built-in PROGRAM.
+Metadata:
+    Written by Kolade Ayomide.
 
-You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+    Trondheim is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.
+
+Reporting bugs:
+    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+
++============+
+| EXIT CODES |
++============+
 
 +-----------+---------------------------------------------------------------------------------------------------+
 | Exit code | Description                                                                                       |
@@ -74,54 +86,24 @@ You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondh
 | 3         | Command line errors (Invalid Input, syntax errors...).                                            |
 +-----------+---------------------------------------------------------------------------------------------------+
 
-+===================+
-| BUILT-IN PROGRAMS |
-+===================+
++=========+
+| SUPPORT |
++=========+
 
-Trondheim currently contains the following built-in programs:
+Trondheim has been tested on the following operating systems and corresponding architectures:
 
 {
 	{
-		.ProgramName = "Create",
-		.Description = "System utility for creating new files",
-		.Repository  = "https://codeberg.org/Lanre/Trondheim/src/branch/master/Applets/Create",
-		.BuildTarget = {
-			"aarch64-android",
-			"aarch64-linux",
-			"x86_64-linux",
-			"x86_64-windows",
+		.OS = "Android",
+		.Arch = {
+			"aarch64",
 		},
 	},
 	{
-		.ProgramName = "Prune",
-		.Description = "System utility for validating and de-duplicating wildcard domain blacklists / whitelists",
-		.Repository  = "https://codeberg.org/Lanre/Trondheim/src/branch/master/Applets/Prune",
-		.BuildTarget = {
-			"aarch64-android",
-			"aarch64-linux",
-			"x86_64-linux",
-			"x86_64-windows",
-		},
-	},
-	{
-		.ProgramName = "Run",
-		.Description = "System utility for managing the execution of other programs / utilities",
-		.Repository  = "https://codeberg.org/Lanre/Trondheim/src/branch/master/Applets/Run",
-		.BuildTarget = {
-			"aarch64-android",
-			"aarch64-linux",
-			"x86_64-linux",
-			"x86_64-windows",
-		},
-	},
-	{
-		.ProgramName = "Swapfile",
-		.Description = "Swapfile is a system utility for creating and setting up swapfiles",
-		.Repository  = "https://codeberg.org/Lanre/Trondheim/src/branch/master/Applets/Swapfile",
-		.BuildTarget = {
-			"aarch64-android",
-			"aarch64-linux",
-			"x86_64-linux",
+		.OS = "Linux",
+		.Arch = {
+			"aarch64",
+			"x86_64",
 		},
 	},
 }

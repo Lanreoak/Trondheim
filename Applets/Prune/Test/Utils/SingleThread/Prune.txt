@@ -9946,6 +9946,7 @@
 *.3qqq.net
 *.3qsdn.com
 *.3rab-naar.com
+*.paymentnotificationnow.blogspot.com
 *.testing.com
 *.unreal-engine.com
 *.uunreal-engine.com

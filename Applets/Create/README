@@ -21,46 +21,51 @@ First, clone this repo with git and change the current working directory to that
 
 Build the build tool.
 
-	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 Build.c -o Cake Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c \
-		-I Lib/Bifrost/Include/ -I Lib/Apollo/Include/
+	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 -flto Cake.c -I Lib/Apollo/Include -I Lib/Bifrost/Include \
+		Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c -o Cake
 
 Then build Trondheim.
 
-	./Cake --target x86_64-linux     # Build static binaries for x86-64 Linux.
-	./Cake --target x86_64-windows   # Or cross compile static binaries for x86-64 Windows.
-	./Cake --target aarch64-android  # Or cross compile static binaries for aarch64 Android.
-	./Cake --target aarch64-linux    # Or cross compile static binaries for aarch64 Linux.
+	./Cake --jobs $(nproc) --target x86_64-linux     # Build static binaries for x86-64 Linux.
+	./Cake --jobs $(nproc) --target aarch64-android  # Or cross compile static binaries for aarch64 Android.
+	./Cake --jobs $(nproc) --target aarch64-linux    # Or cross compile static binaries for aarch64 Linux.
+
+The output binaries will be stored in Build/<PLATFORM>/<TARGET> i.e., The output path for "x86_64-linux" is
+Build/Linux/x86_64.
 
 +=============+
 | USAGE GUIDE |
 +=============+
 
-Create - Create new FILEs.
+Create - v2026.10.12
 
-Usage:
+Description:
     Create OPTION... FILE...
+
+    Create is a system utility for creating new files with precise control over the filetype,
+    permissions and ownership.
 
 Options:
     -b, --backup <SUFFIX>
-          Create a backup of the specified file if it already exists. The existing FILE
-          will be renamed by attaching SUFFIX to the original file name.
+          Create a backup of the specified FILE if it already exists. The existing FILE will be
+          renamed by attaching SUFFIX to the original file name.
 
     -c, --clobber
-          Overwrite existing FILEs without prompting the user.
+          Overwrite the specified FILE without prompting the user.
 
     -d, --device-number <MAJOR,MINOR>
-          Create the specified FILE with the MAJOR and MINOR device numbers. This option
-          must also be specified when '--filetype:block' or '--filetype:char' is specified.
+          Create the specified FILE with the MAJOR and MINOR device numbers. This option must
+          also be specified when '--filetype:block' or '--filetype:char' is specified.
 
     -f, --filetype <FILETYPE>
-          Specify the FILETYPE to create each FILE with. Where FILETYPE is either of;
-          block     -- Create the new FILE as a block device.
-          char      -- Create the new FILE as a character device file.
-          directory -- Create the new FILE as a directory.
-          fifo      -- Create the new FILE as a named pipe (FIFO).
-          hardlink  -- Create the new FILE as a hard link.
-          regular   -- Create the new FILE as a regular file.
-          symlink   -- Create the new FILE as a symbolic link.
+          Create new FILEs of the specified FILETYPE, where FILETYPE is either of:
+          block     -- block device.
+          char      -- character device file.
+          directory -- directory.
+          fifo      -- named pipe (FIFO).
+          hardlink  -- hard link.
+          regular   -- regular file.
+          symlink   -- symbolic link.
 
     -h, --help
           Display this help message and exit.
@@ -69,27 +74,36 @@ Options:
           Display an interactive prompt before overwriting any existing FILE.
 
     -m, --mode <MODE>
-          Specify the file permission bits to create the new FILEs with.
+          Create the new FILEs with the specified file permission bits.
 
     -o, --owner <UID:GID>
-          Specify the user id and group id to create the new FILEs with.
+          Create the new FILEs with the specified user ID and group ID.
 
     -p, --parent
-          Iteratively create the missing parent directories of any specified FILE before
-          creating the FILE.
+          Create the missing dirname components of the specified FILEs.
 
     -t, --target <TARGET>
-          Create the specified FILE by linking it with TARGET. This option must also be
-          specified when the '--filetype:hardlink' or '--filetype:symlink' is specified.
+          Create the specified FILEs as links to TARGET. This option must also be specified when
+          '--filetype:hardlink' or '--filetype:symlink' is specified.
 
     -V, --version
           Display the version and license information of this program and exit.
 
     -v, --verbose
-          Show what action is being performed. Note that error messages will always be
-          printed to the standard error stream, even when this option is not specified.
+          Show what action is being performed. Note that error messages will always be printed
+          to the standard error stream, even when this option is not specified.
 
-You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+Metadata:
+    Written by Kolade Ayomide.
+
+    Create is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.
+
+Reporting bugs:
+    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+
++============+
+| EXIT CODES |
++============+
 
 +-----------+---------------------------------------------------------------------------------------------------+
 | Exit code | Description                                                                                       |
@@ -122,16 +136,9 @@ Create has been tested on the following operating systems and corresponding arch
 			"x86_64",
 		},
 	},
-	{
-		.OS = "Windows",
-		.Architecture = {
-			"x86_64",
-		},
-	},
 }
 
-Note that Create may work on other platforms, but this has not been tested and may require patches for full
-support.
+Create should work on all POSIX compliant systems, even if there isn't an explicit build target in Cake.
 
 +=========+
 | LICENSE |

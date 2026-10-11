@@ -23,65 +23,30 @@
 	#define _GNU_SOURCE (1)
 #endif
 
-#if !defined(_WIN32)
-	#include <errno.h>
-	#include <fcntl.h>
-	#include <limits.h>
-	#include <string.h>
-	#include <strings.h>
-	#include <sys/file.h>
-	#include <sys/stat.h>
-	#include <sys/swap.h>
-#endif
+#include <errno.h>
+#include <fcntl.h>
+#include <limits.h>
+#include <string.h>
+#include <strings.h>
+#include <sys/file.h>
+#include <sys/stat.h>
+#include <sys/swap.h>
 
 #include "Swapfile.h"
-
-#if defined(_WIN32)
-
-//+=============================================================================================================+
-//| Main function / entry point for Swapfile.                                                                   |
-//+=============================================================================================================+
-//| PARAMETERS                                                                                                  |
-//+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
-//|                                                                                                             |
-//| * Argv:                                                                                                     |
-//|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
-//|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
-//|                                                                                                             |
-//| * Argc:                                                                                                     |
-//|   The total number of objects stored in Argv.                                                               |
-//+=============================================================================================================+
-//| RETURN VALUE                                                                                                |
-//+=============================================================================================================+
-//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
-//+=============================================================================================================+
-int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
-	(void)Argc, (void)Argv, BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: Unsupported device.\n", SWAPFILE);
-	return TRONDHEIM_EXIT_HOSTERR;
-}
-
-//+=============================================================================================================+
-//| #if !defined(_WIN32).                                                                                       |
-//+=============================================================================================================+
-#else
 
 //+=============================================================================================================+
 //| Parse --size argument.                                                                                      |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Parsed:                                                                                                   |
+//| - Parsed:                                                                                                   |
 //|   The integer to store the parsed digits into. Parsed must be passed in as a non-NULL pointer.              |
 //|                                                                                                             |
-//| * Ptr:                                                                                                      |
+//| - Ptr:                                                                                                      |
 //|   The string containing the digits to parse. Ptr must be passed in as a non-NULL pointer to a non-empty,    |
 //|   modifiable, NUL terminated string.                                                                        |
 //|                                                                                                             |
-//| * Len:                                                                                                      |
+//| - Len:                                                                                                      |
 //|   The amount of bytes to parse in Ptr.                                                                      |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
@@ -121,48 +86,54 @@ ParseError:
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * Path:                                                                                                     |
-//|   The file to remove. Path must be passed in as a non-NULL pointer to a non-empty, NUL terminated string.   |
+//| - DirFd:                                                                                                    |
+//|   The file descriptor of the target directory. DirFd must refer to a valid file descriptor opened with      |
+//|   the relevant open flags. DirFd must be closed by the caller.                                              |
 //|                                                                                                             |
-//| * Renamed:                                                                                                  |
+//| - Path:                                                                                                     |
+//|   The filepath of the swapfile to create. Path must be passed in as a non-NULL pointer to a non-empty       |
+//|   NUL terminated string.                                                                                    |
+//|                                                                                                             |
+//| - Renamed:                                                                                                  |
 //|   The integer to use in tracking backup file creation. Renamed must be passed in as a non-NULL pointer.     |
 //|                                                                                                             |
-//| * UserOpt:                                                                                                  |
+//| - UserOpt:                                                                                                  |
 //|   The structure containing the user specified options.                                                      |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int SwapfileClobber__(struct BifrostHeap *Heap, const char *Path, int *Renamed, struct SwapfileOpt UserOpt) {
-	struct stat Stat = { 0 };
-
-#if defined(_WIN32)
-	int Error = stat(Path, &Stat);
-#else
-	int Error = lstat(Path, &Stat);
-#endif
+static int SwapfileClobber__(struct BifrostHeap Stack[], int DirFd, const char *Path, int *Renamed, struct SwapfileOpt UserOpt) {
+	int Error = BifrostBasename(&Stack[1], Path);
 
 	if (Error < 0) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to extract '%s' basename: %s.\n", SWAPFILE, Path, strerror(-Error));
+		return TRONDHEIM_EXIT_FAILURE;
+	}
+
+	struct stat Stat = { 0 };
+
+	if (fstatat(DirFd, Stack[1].Ptr, &Stat, AT_SYMLINK_NOFOLLOW) < 0) {
 		return TRONDHEIM_EXIT_SUCCESS;
 	}
 
 	if (UserOpt.Interactive != NULL) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Do you want to overwrite '%s'? ", SWAPFILE, Path), Error = BifrostRead((Heap->Len = 0, Heap), 0, STDIN_FILENO, BIFROST_IO_READLINE);
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Do you want to overwrite '%s'? ", SWAPFILE, Path), Error = BifrostRead((Stack[0].Len = 0, &Stack[0]), 0, STDIN_FILENO, BIFROST_IO_READLINE);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Not replacing '%s'. Failed to read from the standard input: %s.\n", SWAPFILE, Path, strerror(-Error));
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Not replacing '%s'. Failed to read from the standard input: %s.\n", SWAPFILE, Path, strerror(-Error));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
-		if (Heap->Len != 1 && (Heap->Len != 2 || BifrostToLower(Heap->Ptr[0]) != 'y')) {
+		if (Stack[0].Len != 1 && (Stack[0].Len != 2 || BifrostToLower(Stack[0].Ptr[0]) != 'y')) {
 			if (UserOpt.Verbose == 1) {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Not replacing '%s'.\n", SWAPFILE, Path);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Not replacing '%s'.\n", SWAPFILE, Path);
 			}
 
 			return TRONDHEIM_EXIT_USERERR;
@@ -170,37 +141,35 @@ static int SwapfileClobber__(struct BifrostHeap *Heap, const char *Path, int *Re
 	}
 
 	if (UserOpt.Backup.Opt != NULL) {
-		Error = BifrostHeapAppend((Heap->Len = 0, Heap), "%s%s", Path, UserOpt.Backup.Arg);
+		Error = BifrostHeapAppend((Stack[0].Len = 0, &Stack[0]), "%s%s", Stack[1].Ptr, UserOpt.Backup.Arg);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to construct '%s' backup filepath: %s.\n", SWAPFILE, Path, strerror(-Error));
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to construct '%s' backup filepath: %s.\n", SWAPFILE, Path, strerror(-Error));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
-		if (rename(Path, Heap->Ptr) < 0) {
+		if (renameat(DirFd, Stack[1].Ptr, DirFd, Stack[0].Ptr) < 0) {
 			if (errno == ENOENT) {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to rename '%s' to '%s%s': Race condition detected.\n", SWAPFILE, Path, Path, UserOpt.Backup.Arg);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to rename '%s' to '%s%s': Race condition detected.\n", SWAPFILE, Path, Path, UserOpt.Backup.Arg);
 				return TRONDHEIM_EXIT_RACEERR;
 			}
 			else {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to rename '%s' to '%s%s': %s.\n", SWAPFILE, Path, Path, UserOpt.Backup.Arg, strerror(errno));
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to rename '%s' to '%s%s': %s.\n", SWAPFILE, Path, Path, UserOpt.Backup.Arg, strerror(errno));
 				return TRONDHEIM_EXIT_FAILURE;
 			}
 		}
 
-		*Renamed = 1;
+		return *Renamed = 1, TRONDHEIM_EXIT_SUCCESS;
 	}
 
-	if (UserOpt.Backup.Opt == NULL && (UserOpt.Interactive != NULL || UserOpt.Clobber != NULL)) {
-		Error = ((((Stat.st_mode & S_IFMT) == S_IFDIR) ? rmdir(Path) : unlink(Path)) < 0) ? -errno : 0;
-
-		if (Error < 0) {
-			if (Error == -ENOENT || Error == -EISDIR || Error == -ENOTDIR) {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to overwrite '%s': Race condition detected.\n", SWAPFILE, Path);
+	if (UserOpt.Interactive != NULL || UserOpt.Clobber != NULL) {
+		if (unlinkat(DirFd, Stack[1].Ptr, ((Stat.st_mode & S_IFMT) == S_IFDIR) ? AT_REMOVEDIR : 0) < 0) {
+			if (errno == ENOENT || errno == EISDIR || errno == ENOTDIR) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to overwrite '%s': Race condition detected.\n", SWAPFILE, Path);
 				return TRONDHEIM_EXIT_RACEERR;
 			}
 			else {
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to overwrite '%s': %s.\n", SWAPFILE, Path, strerror(-Error));
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to overwrite '%s': %s.\n", SWAPFILE, Path, strerror(errno));
 				return TRONDHEIM_EXIT_FAILURE;
 			}
 		}
@@ -210,21 +179,22 @@ static int SwapfileClobber__(struct BifrostHeap *Heap, const char *Path, int *Re
 }
 
 //+=============================================================================================================+
-//| Set the user specified size and writes the swap header to the File.                                         |
+//| Sets the required size and writes the swap header to the user specified file.                               |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Path:                                                                                                     |
-//|   The file path of the opened file. Path must be passed in as a non-NULL pointer to a non-empty, NUL        |
-//|   terminated string.                                                                                        |
+//| - File:                                                                                                     |
+//|   The file descriptor of the opened file. File must refer to a file already opened with the relevant        |
+//|   open flags.                                                                                               |
 //|                                                                                                             |
-//| * File:                                                                                                     |
-//|   The file descriptor of the opened file. File must refer to a file already opened for writing.             |
+//| - Path:                                                                                                     |
+//|   The filepath of the swapfile to create. Path must be passed in as a non-NULL pointer to a non-empty       |
+//|   NUL terminated string.                                                                                    |
 //|                                                                                                             |
-//| * PageSize:                                                                                                 |
-//|   The pagesize of the host device.                                                                          |
+//| - PageSize:                                                                                                 |
+//|   The memory pagesize of the host machine.                                                                  |
 //|                                                                                                             |
-//| * UserOpt:                                                                                                  |
+//| - UserOpt:                                                                                                  |
 //|   The structure containing the user specified options.                                                      |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
@@ -232,7 +202,7 @@ static int SwapfileClobber__(struct BifrostHeap *Heap, const char *Path, int *Re
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-static int SwapfileCreateSwapfile__(const char *Path, int File, long int PageSize, struct SwapfileOpt UserOpt) {
+static int SwapfileCreateSwapfile__(int File, const char *Path, long int PageSize, struct SwapfileOpt UserOpt) {
 	if (flock(File, LOCK_EX | LOCK_NB) < 0 || fchown(File, 0, 0) < 0) {
 		return -errno;
 	}
@@ -247,20 +217,15 @@ static int SwapfileCreateSwapfile__(const char *Path, int File, long int PageSiz
 	else {
 		char Zeroes[BIFROST_BUFSIZE] = { 0 };
 
-		for (size_t Size = 0; /* ( x _ x ) */; Size += BIFROST_BUFSIZE) {
+		for (size_t Size = UserOpt.Size.Val; Size > 0; Size -= BIFROST_BUFSIZE) {
 			Error = BifrostWrite(Zeroes, BIFROST_BUFSIZE, File, 0);
 
 			if (Error < 0) {
 				return Error;
 			}
-
-			if (Size > UserOpt.Size.Val) {
-				break;
-			}
 		}
 	}
 
-	// Write swap Header.
 	{
 		if (lseek(File, 1024, SEEK_SET) < 0) {
 			return -errno;
@@ -311,69 +276,60 @@ static int SwapfileCreateSwapfile__(const char *Path, int File, long int PageSiz
 }
 
 //+=============================================================================================================+
-//| Create a new swapfile of the user specified file size.                                                      |
+//| Creates a new swapfile of the user specified size.                                                          |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * Path:                                                                                                     |
+//| - DirFd:                                                                                                    |
+//|   The file descriptor of the swapfile directory. DirFd must refer to a valid file descriptor opened with    |
+//|   the relevant open flags. DirFd must be closed by the caller.                                              |
+//|                                                                                                             |
+//| - Path:                                                                                                     |
 //|   The filepath of the swapfile to create. Path must be passed in as a non-NULL pointer to a non-empty       |
 //|   NUL terminated string.                                                                                    |
 //|                                                                                                             |
-//| * UserOpt:                                                                                                  |
+//| - PageSize:                                                                                                 |
+//|   The memory pagesize of the host machine.                                                                  |
+//|                                                                                                             |
+//| - UserOpt:                                                                                                  |
 //|   The structure containing the user specified options.                                                      |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int Swapfile__(struct BifrostHeap *Heap, const char *Path, struct SwapfileOpt UserOpt) {
-	long int PageSize = sysconf(_SC_PAGESIZE); PageSize = (PageSize <= 0) ? 4096 : PageSize;
-
-	if (UserOpt.Size.Val < 100 * 1024 * 1024 || ((long int)UserOpt.Size.Val / PageSize) < 10) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", SWAPFILE, UserOpt.Size.Opt, UserOpt.Size.Arg, strerror(ERANGE));
-		return TRONDHEIM_EXIT_FAILURE;
-	}
-
-	int Renamed = 0; int Error = SwapfileClobber__(Heap, Path, &Renamed, UserOpt);
+static int Swapfile__(struct BifrostHeap Stack[], int DirFd, const char *Path, long int PageSize, struct SwapfileOpt UserOpt) {
+	int Renamed = 0; int Error = SwapfileClobber__(Stack, DirFd, Path, &Renamed, UserOpt);
 
 	if (Error != TRONDHEIM_EXIT_SUCCESS) {
 		return Error;
 	}
 
-	if (UserOpt.Parent == 1) {
-		Error = (int)BifrostCreateDirname(Heap, Path, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
-
-		if (Error < 0 && Error != -EEXIST) {
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create target directory: %s.\n", SWAPFILE, strerror(-Error));
-			return TRONDHEIM_EXIT_FAILURE;
-		}
-	}
-
-	int File = open(Path, O_WRONLY | O_MSLOP | O_CREAT | O_TRUNC | O_EXCL, S_IRUSR | S_IWUSR);
+	int File = BifrostOpenat(&Stack[0], DirFd, Stack[1].Ptr, O_WRONLY | O_CREAT | O_TRUNC | O_EXCL, S_IRUSR | S_IWUSR, 0);
 
 	if (File < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create empty file '%s': %s.\n", SWAPFILE, Path, strerror(errno));
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create empty file '%s': %s.\n", SWAPFILE, Path, strerror(-File));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	Error = SwapfileCreateSwapfile__(Path, File, PageSize, UserOpt), (void)close(File);
+	Error = SwapfileCreateSwapfile__(File, Path, PageSize, UserOpt), (void)close(File);
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to create swapfile '%s': %s.\n", SWAPFILE, Path, strerror(-Error));
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create swapfile '%s': %s.\n", SWAPFILE, Path, strerror(-Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
 	if (UserOpt.Verbose == 1) {
 		if (Renamed == 1) {
-			(void)BifrostHeapWrite(Heap, STDOUT_FILENO, 0, "%s: Created swapfile '%s' (Backup: '%s%s'), size = %zu MiB.\n", SWAPFILE, Path, Path, UserOpt.Backup.Arg, UserOpt.Size.Val / 1024 / 1024);
+			(void)BifrostHeapWrite(&Stack[0], STDOUT_FILENO, 0, "%s: Created swapfile '%s' (Backup: '%s%s'), size = %zu MiB.\n", SWAPFILE, Path, Path, UserOpt.Backup.Arg, UserOpt.Size.Val / 1024 / 1024);
 		}
 		else {
-			(void)BifrostHeapWrite(Heap, STDOUT_FILENO, 0, "%s: Created swapfile '%s', size = %zu MiB.\n", SWAPFILE, Path, UserOpt.Size.Val / 1024 / 1024);
+			(void)BifrostHeapWrite(&Stack[0], STDOUT_FILENO, 0, "%s: Created swapfile '%s', size = %zu MiB.\n", SWAPFILE, Path, UserOpt.Size.Val / 1024 / 1024);
 		}
 	}
 
@@ -385,23 +341,23 @@ static int Swapfile__(struct BifrostHeap *Heap, const char *Path, struct Swapfil
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
-//|   The memory to use in this function. Heap must be passed in as a non-NULL pointer and Heap->Cap must be    |
-//|   0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by the    |
-//|   caller.                                                                                                   |
+//| - Stack:                                                                                                    |
+//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
+//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
+//|   and Stack[..].Ptr must be freed by the caller.                                                            |
 //|                                                                                                             |
-//| * Argv:                                                                                                     |
+//| - Argv:                                                                                                     |
 //|   The array containing the command line arguments to parse. Argv must be passed in as a non-NULL pointer    |
 //|   to a NULL terminated array of modifiable, NUL terminated strings.                                         |
 //|                                                                                                             |
-//| * Argc:                                                                                                     |
+//| - Argc:                                                                                                     |
 //|   The total number of objects stored in Argv.                                                               |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
+int SwapfileMain(struct BifrostHeap Stack[], int Argc, char *Argv[]) {
 	struct ApolloOpt OptList[] = {
 		{
 			.LngOpt = "--backup",
@@ -470,7 +426,7 @@ int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 	struct SwapfileOpt UserOpt = { 0 };
 
-	for (uintmax_t Parsed = 0; /* ( x _ x ) */; /* ( x _ x) */) {
+	for (uintmax_t Parsed = 0; /* (* ~ *) */; /* ( * .*) */) {
 		switch (ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) {
 			case 0:
 				break;
@@ -479,23 +435,23 @@ int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				goto ResumeFunction;
 
 			case APOLLO_EXIT_INVLNGOPT:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", SWAPFILE, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Unrecognized option '%s'.\n", SWAPFILE, OptRes.Option);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_INVSHTOPT:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", SWAPFILE, &OptRes.Option[1]);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Invalid option -- '%s'.\n", SWAPFILE, &OptRes.Option[1]);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_MISOPTARG:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", SWAPFILE, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: An argument is required for '%s' but none was supplied.\n", SWAPFILE, OptRes.Option);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_INVOPTARG:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", SWAPFILE, OptRes.Option, OptRes.OptArg);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: '%s' does not accept any arguments but '%s' was supplied.\n", SWAPFILE, OptRes.Option, OptRes.OptArg);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			default:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", SWAPFILE);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Fatal error: API precondition violation detected.\n", SWAPFILE);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 
@@ -506,7 +462,7 @@ int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, UserOpt.Backup.Opt, UserOpt.Backup.Arg);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, UserOpt.Backup.Opt, UserOpt.Backup.Arg);
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'c':
@@ -515,7 +471,7 @@ int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s' and '%s' are mutually exclusive options.\n", SWAPFILE, UserOpt.Interactive, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s' and '%s' are mutually exclusive options.\n", SWAPFILE, UserOpt.Interactive, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'h':
@@ -528,7 +484,7 @@ int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s' and '%s' are mutually exclusive options.\n", SWAPFILE, UserOpt.Clobber, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s' and '%s' are mutually exclusive options.\n", SWAPFILE, UserOpt.Clobber, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'p':
@@ -537,7 +493,7 @@ int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 			case 'P':
 				if (UserOpt.Priority.Opt != NULL && strcmp(UserOpt.Priority.Arg, OptRes.OptArg) != 0) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, UserOpt.Priority.Opt, UserOpt.Priority.Arg);
+					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, UserOpt.Priority.Opt, UserOpt.Priority.Arg);
 					return TRONDHEIM_EXIT_FAILURE;
 				}
 
@@ -548,7 +504,7 @@ int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, strerror(-Error));
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, strerror(-Error));
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'S':
@@ -557,7 +513,7 @@ int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 
 			case 's':
 				if (UserOpt.Size.Opt != NULL && strcmp(UserOpt.Size.Arg, OptRes.OptArg) != 0) {
-					(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, UserOpt.Size.Opt, UserOpt.Size.Arg);
+					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, UserOpt.Size.Opt, UserOpt.Size.Arg);
 					return TRONDHEIM_EXIT_FAILURE;
 				}
 
@@ -568,7 +524,7 @@ int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 					break;
 				}
 
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, strerror(-Error));
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", SWAPFILE, OptRes.Option, OptRes.OptArg, strerror(-Error));
 				return TRONDHEIM_EXIT_FAILURE;
 
 			case 'V':
@@ -580,7 +536,7 @@ int SwapfileMain(struct BifrostHeap *Heap, int Argc, char *Argv[]) {
 				break;
 
 			default:
-				(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered option '%s'.\n", SWAPFILE, OptRes.Option);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Fatal error: Unhandled registered option '%s'.\n", SWAPFILE, OptRes.Option);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
@@ -598,24 +554,53 @@ ResumeFunction:
 
 	switch (OptRes.PosLen) {
 		case 0:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: Missing FILE argument.\n", SWAPFILE);
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: No FILE argument was specified.\n", SWAPFILE);
 			return TRONDHEIM_EXIT_FAILURE;
 
 		case 1:
-			if (UserOpt.Size.Arg != 0) {
-				return Swapfile__(Heap, OptRes.PosArg[0], UserOpt);
+			if (UserOpt.Size.Arg == NULL) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: The '--size' option was not specified.\n", SWAPFILE);
+				return TRONDHEIM_EXIT_FAILURE;
 			}
 
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Cannot proceed: The '--size' option was not specified.\n", SWAPFILE);
-			return TRONDHEIM_EXIT_FAILURE;
+			long int PageSize = sysconf(_SC_PAGESIZE); PageSize = (PageSize <= 0) ? 4096 : PageSize;
+
+			if (UserOpt.Size.Val < 100 * 1024 * 1024 || ((long int)UserOpt.Size.Val / PageSize) < 10) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", SWAPFILE, UserOpt.Size.Opt, UserOpt.Size.Arg, strerror(ERANGE));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+
+			const char *Path = OptRes.PosArg[0]; Error = BifrostDirname(&Stack[1], Path);
+
+			if (Error < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to extract '%s' dirname: %s.\n", SWAPFILE, Path, strerror(-Error));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+
+			if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
+				Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
+			}
+
+			if (UserOpt.Parent == 1) {
+				Error = BifrostCreateDir(&Stack[0], Stack[1].Ptr, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH, BIFROST_PATH_CREATEALL);
+
+				if (Error < 0 && Error != -EEXIST) {
+					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create target directory '%s': %s.\n", SWAPFILE, Stack[1].Ptr, strerror(-Error));
+					return TRONDHEIM_EXIT_FAILURE;
+				}
+			}
+
+			int DirFd = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0, 0);
+
+			if (DirFd < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open target directory '%s': %s.\n", SWAPFILE, Stack[1].Ptr, strerror(-DirFd));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+
+			return Error = Swapfile__(Stack, DirFd, Path, PageSize, UserOpt), close(DirFd), Error;
 
 		default:
-			(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Unexpected argument '%s'.\n", SWAPFILE, OptRes.PosArg[1]);
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Unexpected argument '%s'.\n", SWAPFILE, OptRes.PosArg[1]);
 			return TRONDHEIM_EXIT_FAILURE;
 	}
 }
-
-//+=============================================================================================================+
-//| _WIN32.                                                                                                     |
-//+=============================================================================================================+
-#endif
