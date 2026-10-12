@@ -218,7 +218,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		NULL,
 		NULL,
 		"",
-		"Run: Failed to spawn child process '': Invalid argument." TAIL,
+		"Run: Failed to open '': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -232,7 +232,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		NULL,
 		NULL,
 		"",
-		"Run: Failed to spawn child process '': Invalid argument." TAIL,
+		"Run: Failed to open '': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -330,7 +330,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		NULL,
 		NULL,
 		"",
-		"Run: Failed to wait for child process 'ls': No such file or directory." TAIL,
+		"Run: Failed to open 'ls': No such file or directory." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -484,7 +484,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		NULL,
 		NULL,
 		"",
-		"ls: cannot access 's': No such file or directory" TAIL,
+		"Run: Failed to open 'ls': No such file or directory." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -504,11 +504,53 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Run --cwd /usr/bin ls cat.                                                                          |
+	//| Run --cwd /usr/bin --cwd /usr/bin /bin/ls s.                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
-		(char *[]) { Stack[1].Ptr, RUN, "--cwd", "/usr/bin", "ls", "cat", NULL },
+		(char *[]) { Stack[1].Ptr, RUN, "--cwd", "/usr/bin", "-d/usr/bin", "/bin/ls", "s", NULL },
+		NULL,
+		NULL,
+		"",
+		"/bin/ls: cannot access 's': No such file or directory" TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run --cwd /usr/bin --cwd /usr/bin -f ls s.                                                          |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--cwd", "/usr/bin", "-d/usr/bin", "-f", "ls", "s", NULL },
+		(char *[]) { "PATH=/usr/bin", "LANG=en_US.UTF-8", NULL },
+		NULL,
+		"",
+		"/usr/bin/ls: cannot access 's': No such file or directory" TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run --cwd /usr/bin --cwd /usr/bin /bin/ls cat.                                                      |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--cwd", "/usr/bin", "-d/usr/bin", "/bin/ls", "cat", NULL },
+		NULL,
+		NULL,
+		"",
+		"",
+		"cat" TAIL,
+		TRONDHEIM_EXIT_SUCCESS
+	);
+
+	//+=====================================================================================================+
+	//| Run --cwd /usr/bin --cwd /usr/bin -f ls cat.                                                        |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--cwd", "/usr/bin", "-d/usr/bin", "-f", "ls", "cat", NULL },
 		NULL,
 		NULL,
 		"",
@@ -570,7 +612,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		NULL,
 		NULL,
 		"",
-		"Run: Failed to find binary '/bin/env' in PATH: No such file or directory." TAIL,
+		"Run: Failed to find '/bin/env' in PATH: No such file or directory." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);

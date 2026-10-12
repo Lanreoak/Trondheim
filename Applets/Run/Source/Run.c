@@ -273,8 +273,33 @@ static int Run__(struct BifrostHeap Stack[], char *Argv[], char *Envp[], struct 
 		Error = RunSearchPath__(Stack, Argv[0]);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to find binary '%s' in PATH: %s.\n", RUN, Argv[0], strerror(-Error));
-			return TRONDHEIM_EXIT_FAILURE;
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to find '%s' in PATH: %s.\n", RUN, Argv[0], strerror(-Error));
+			return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
+		}
+
+		Argv[0] = Stack[1].Ptr;
+	}
+
+	if (Argv[0][0] != BIFROST_PATHSEP[0]) {
+		int BinFd = BifrostOpen(&Stack[0], Argv[0], O_RDONLY | O_NONBLOCK, 0, 0);
+
+		if (BinFd < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open '%s': %s.\n", RUN, Argv[0], strerror(-BinFd));
+			return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
+		}
+
+		Error = BifrostGetPath(&Stack[0], BinFd), close(BinFd);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to resolve '%s': %s.\n", RUN, Argv[0], strerror(-Error));
+			return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
+		}
+
+		Error = BifrostHeapAppend((Stack[1].Len = 0, &Stack[1]), "%s", Stack[0].Ptr);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[1], STDERR_FILENO, 0, "%s: Failed to allocate memory for '%s': %s.\n", RUN, Stack[0].Ptr, strerror(-Error));
+			return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
 		}
 
 		Argv[0] = Stack[1].Ptr;
