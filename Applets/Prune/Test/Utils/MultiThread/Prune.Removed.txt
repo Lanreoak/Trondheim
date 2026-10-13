@@ -4496,7 +4496,7 @@
 *.hellhounds713.ddnsking.com
 *.grace.ddnsking.com
 *.m.adtiming.com
-.**.testing.com
+*.testing.com
 *.touch.media-serving.com
 *.download.caihong.com
 *.maypinnoidianhat.daocatdongphuong.com
@@ -6278,7 +6278,7 @@
 *.deskbabes.itheidiot.com
 *.nudeasiangirls.itheidiot.com
 *.go.mbnot.com
-moc.enigne-laernuu*.paymentnotificationnow.blogspot.com
+*.paymentnotificationnow.blogspot.com
 *.live.newsvot.com
 *.live-eu.newsvot.com
 *.partner.mediawallahscript.com
