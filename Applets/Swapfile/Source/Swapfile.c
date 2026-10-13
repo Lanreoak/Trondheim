@@ -117,6 +117,10 @@ static int SwapfileClobber__(struct BifrostHeap Stack[], int DirFd, const char *
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
+	if (UserOpt.Interactive == NULL && UserOpt.Backup.Opt == NULL && UserOpt.Clobber == NULL) {
+		return TRONDHEIM_EXIT_SUCCESS;
+	}
+
 	struct stat Stat = { 0 };
 
 	if (fstatat(DirFd, Stack[1].Ptr, &Stat, AT_SYMLINK_NOFOLLOW) < 0) {
