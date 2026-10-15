@@ -24,7 +24,6 @@ _Prune() {
 		--help
 		--no-limit
 		--parent
-		--threads
 		--verbose
 		--version"
 

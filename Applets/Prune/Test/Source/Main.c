@@ -23,11 +23,8 @@
 #include "Prune.h"
 
 #define TAIL "\n"
-#define MT_DOMAINS "Applets/Prune/Test/Utils/MultiThread/Domains.txt"
-#define MT_RESULTS "Applets/Prune/Test/Utils/MultiThread"
-
-#define ST_DOMAINS "Applets/Prune/Test/Utils/SingleThread/Domains.txt"
-#define ST_RESULTS "Applets/Prune/Test/Utils/SingleThread"
+#define DOMAINS "Applets/Prune/Test/Utils/Domains.txt"
+#define RESULTS "Applets/Prune/Test/Utils"
 
 static void PruneReadHelper__(struct BifrostHeap *Heap, const char *Path) {
 	int File = BifrostOpen(Heap, Path, O_RDONLY | O_NONBLOCK, 0, 0);
@@ -302,175 +299,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Prune --/threads 655361222323232323232323.                                                          |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "-/t=655361222323232323232323", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Cannot proceed: No INPUT argument was specified." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads 2040m.                                                                              |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "--threads", "2040m", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Failed to parse directive '--threads:2040m': Invalid argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads " 2040m".                                                                           |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "--threads= 2040m", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Failed to parse directive '--threads: 2040m': Invalid argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads "2040 ".                                                                            |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "--threads=2040 ", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Failed to parse directive '--threads:2040 ': Invalid argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads=-2040.                                                                              |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "--threads=-2040", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Failed to parse directive '--threads:-2040': Numerical result out of range." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads 0.                                                                                  |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "-t", "0", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Failed to parse directive '-t:0': Numerical result out of range." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads 1001.                                                                               |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "--threads", "1001", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Failed to parse directive '--threads:1001': Numerical result out of range." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads 65536122.                                                                           |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "--threads", "65536122", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Failed to parse directive '--threads:65536122': Numerical result out of range." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads 655361222323232323232323.                                                           |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "-t=655361222323232323232323", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Failed to parse directive '-t:655361222323232323232323': Numerical result out of range." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads "20 40".                                                                            |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "--threads", "20 40", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Failed to parse directive '--threads:20 40': Invalid argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads " ".                                                                                |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "--threads", " ", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: Failed to parse directive '--threads: ': Invalid argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads "".                                                                                 |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, PRUNE, "--threads=", NULL },
-		NULL,
-		NULL,
-		"",
-		"Prune: An argument is required for '--threads' but none was supplied." TAIL,
-		"",
-		TRONDHEIM_EXIT_CLERROR
-	);
-
-	//+=====================================================================================================+
-	//| Prune --threads 8 CannotExist.txt PruneOutput/Does/Not/Exist.                                       |
+	//| Prune CannotExist.txt PruneOutput/Does/Not/Exist.                                                   |
 	//+=====================================================================================================+
 	{
 		char Output[] = "PruneOutput/Does/Not/Exist";
@@ -485,7 +314,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { Stack[1].Ptr, PRUNE, "--threads", "8", "CannotExist.txt", Output, NULL },
+			(char *[]) { Stack[1].Ptr, PRUNE, "CannotExist.txt", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -503,7 +332,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	}
 
 	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose PruneOutput/Does/Not/Exist.                                            |
+	//| Prune <DOMAINS> --verbose PruneOutput/Does/Not/Exist.                                               |
 	//+=====================================================================================================+
 	{
 		char Output[] = "PruneOutput/Does/Not/Exist";
@@ -518,7 +347,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { Stack[1].Ptr, PRUNE, ST_DOMAINS, "-v", Output, NULL },
+			(char *[]) { Stack[1].Ptr, PRUNE, DOMAINS, "-v", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -536,7 +365,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	}
 
 	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose PruneOutput/Does/Not/Exist --parent.                                   |
+	//| Prune <DOMAINS> --verbose PruneOutput/Does/Not/Exist --parent.                                      |
 	//+=====================================================================================================+
 	{
 		char Output[] = "PruneOutput/Does/Not/Exist";
@@ -551,27 +380,27 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 
 		struct { const char *Exp; const char *Act; } Result[] = {
 			{
-				.Exp = ST_RESULTS "/Prune.txt",
+				.Exp = RESULTS "/Prune.txt",
 				.Act = "PruneOutput/Does/Not/Exist/Prune.txt",
 			},
 			{
-				.Exp = ST_RESULTS "/Prune.Invalid.txt",
+				.Exp = RESULTS "/Prune.Invalid.txt",
 				.Act = "PruneOutput/Does/Not/Exist/Prune.Invalid.txt",
 			},
 			{
-				.Exp = ST_RESULTS "/Prune.Removed.txt",
+				.Exp = RESULTS "/Prune.Removed.txt",
 				.Act = "PruneOutput/Does/Not/Exist/Prune.Removed.txt",
 			},
 		};
 
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { Stack[1].Ptr, PRUNE, ST_DOMAINS, "--verbose", Output, "--parent", NULL },
+			(char *[]) { Stack[1].Ptr, PRUNE, DOMAINS, "--verbose", Output, "--parent", NULL },
 			NULL,
 			NULL,
 			"",
 			"",
-			"Prune: Input: '10046', Invalid: '49', Duplicates: '44', Output: '9953', WorkerThreads: '0'." TAIL,
+			"Prune: Input: '312995', Invalid: '415', Removed: '10351', Output: '302229'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
@@ -593,7 +422,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	}
 
 	//+=====================================================================================================+
-	//| Prune <ST_DOMAINS> --verbose PruneOutput.                                                           |
+	//| Prune <DOMAINS> --verbose PruneOutput.                                                              |
 	//+=====================================================================================================+
 	{
 		char Output[] = "PruneOutput";
@@ -608,108 +437,27 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 
 		struct { const char *Exp; const char *Act; } Result[] = {
 			{
-				.Exp = ST_RESULTS "/Prune.txt",
+				.Exp = RESULTS "/Prune.txt",
 				.Act = "PruneOutput/Prune.txt",
 			},
 			{
-				.Exp = ST_RESULTS "/Prune.Invalid.txt",
+				.Exp = RESULTS "/Prune.Invalid.txt",
 				.Act = "PruneOutput/Prune.Invalid.txt",
 			},
 			{
-				.Exp = ST_RESULTS "/Prune.Removed.txt",
-				.Act = "PruneOutput/Prune.Removed.txt",
-			},
-		};
-
-		{
-			BifrostTestBin(
-				&Stack[0],
-				(char *[]) { Stack[1].Ptr, PRUNE, ST_DOMAINS, "-v", Output, NULL },
-				NULL,
-				NULL,
-				"",
-				"",
-				"Prune: Input: '10046', Invalid: '49', Duplicates: '44', Output: '9953', WorkerThreads: '0'." TAIL,
-				TRONDHEIM_EXIT_SUCCESS
-			);
-
-			for (size_t Index = 0; Index < sizeof(Result) / sizeof(Result[0]); Index += 1) {
-				PruneReadHelper__(&Stack[0], Result[Index].Exp), PruneReadHelper__(&Stack[2], Result[Index].Act);
-
-				if (Stack[0].Len != Stack[2].Len || memcmp(Stack[0].Ptr, Stack[2].Ptr, Stack[0].Len) != 0) {
-					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "'%s' and '%s' do not match.\n", Result[Index].Exp, Result[Index].Act);
-					return;
-				}
-			}
-		}
-
-		{
-			BifrostTestBin(
-				&Stack[0],
-				(char *[]) { Stack[1].Ptr, PRUNE, ST_DOMAINS, "-v", Output, "--threads", "8", NULL },
-				NULL,
-				NULL,
-				"",
-				"",
-				"Prune: Input: '10046', Invalid: '49', Duplicates: '44', Output: '9953', WorkerThreads: '8'." TAIL,
-				TRONDHEIM_EXIT_SUCCESS
-			);
-
-			for (size_t Index = 0; Index < sizeof(Result) / sizeof(Result[0]); Index += 1) {
-				PruneReadHelper__(&Stack[0], Result[Index].Exp), PruneReadHelper__(&Stack[2], Result[Index].Act);
-
-				if (Stack[0].Len != Stack[2].Len || memcmp(Stack[0].Ptr, Stack[2].Ptr, Stack[0].Len) != 0) {
-					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "'%s' and '%s' do not match.\n", Result[Index].Exp, Result[Index].Act);
-					return;
-				}
-			}
-		}
-
-		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
-	}
-
-	//+=====================================================================================================+
-	//| Prune <MT_DOMAINS> --verbose PruneOutput.                                                           |
-	//+=====================================================================================================+
-	{
-		char Output[] = "PruneOutput";
-		char Remove[] = "PruneOutput";
-
-		Error = BifrostRemove(&Stack[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0 && Error != -ENOENT) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to remove test directory '%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
-
-		struct { const char *Exp; const char *Act; } Result[] = {
-			{
-				.Exp = MT_RESULTS "/Prune.txt",
-				.Act = "PruneOutput/Prune.txt",
-			},
-			{
-				.Exp = MT_RESULTS "/Prune.Invalid.txt",
-				.Act = "PruneOutput/Prune.Invalid.txt",
-			},
-			{
-				.Exp = MT_RESULTS "/Prune.Removed.txt",
+				.Exp = RESULTS "/Prune.Removed.txt",
 				.Act = "PruneOutput/Prune.Removed.txt",
 			},
 		};
 
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { Stack[1].Ptr, PRUNE, MT_DOMAINS, "-vt128", Output, NULL },
+			(char *[]) { Stack[1].Ptr, PRUNE, DOMAINS, "-v", Output, NULL },
 			NULL,
 			NULL,
 			"",
 			"",
-			"Prune: Input: '312995', Invalid: '417', Duplicates: '10349', Output: '302229', WorkerThreads: '128'." TAIL,
+			"Prune: Input: '312995', Invalid: '415', Removed: '10351', Output: '302229'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 

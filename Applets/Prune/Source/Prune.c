@@ -29,7 +29,22 @@
 //+=============================================================================================================+
 //| Limits.                                                                                                     |
 //+=============================================================================================================+
-enum { PRUNE_MAX_DOMAIN = (255), PRUNE_MAX_LABEL = (63), PRUNE_MAX_READ = (128 * 1024 * 1024), PRUNE_MAX_THREAD = (1000) };
+#if 1
+	//+=====================================================================================================+
+	//| Hostname limit. See RFC 2181, section 11.                                                           |
+	//+=====================================================================================================+
+	#define PRUNE_MAX_DOMAIN (255)
+
+	//+=====================================================================================================+
+	//| Label limit. See RFC 2181, section 11.                                                              |
+	//+=====================================================================================================+
+	#define PRUNE_MAX_LABEL (63)
+
+	//+=====================================================================================================+
+	//| Read limit.                                                                                         |
+	//+=====================================================================================================+
+	#define PRUNE_MAX_READ (128 * 1024 * 1024UL)
+#endif
 
 //+=============================================================================================================+
 //| Reverses the order of characters in Ptr.                                                                    |
@@ -46,7 +61,7 @@ enum { PRUNE_MAX_DOMAIN = (255), PRUNE_MAX_LABEL = (63), PRUNE_MAX_READ = (128 *
 //+=============================================================================================================+
 //| This function will return the processed string.                                                             |
 //+=============================================================================================================+
-static char *PruneProcessDomain__(char *Ptr, size_t Len) {
+static char *PruneStrnRev__(char *Ptr, size_t Len) {
 	char Tmp = '\0';
 
 	for (size_t Cursor = 0; Cursor < Len / 2; Cursor += 1) {
@@ -61,40 +76,37 @@ static char *PruneProcessDomain__(char *Ptr, size_t Len) {
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * S1:                                                                                                       |
-//|   The string to compare against S2. S1 must be passed in as a non-NULL pointer to a NUL terminated string.  |
+//| * P1:                                                                                                       |
+//|   The string to compare against P2. P1 must be passed in as a non-NULL pointer to a PruneSlice.             |
 //|                                                                                                             |
-//| * S2:                                                                                                       |
-//|   The string to compare against S1. S2 must be passed in as a non-NULL pointer to a NUL terminated string.  |
+//| * P2:                                                                                                       |
+//|   The string to compare against P1. P2 must be passed in as a non-NULL pointer to a PruneSlice.             |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return an int, following memcmp(3) semantics for ordering.                               |
 //+=============================================================================================================+
-static int PruneQsortHelper__(const void *S1, const void *S2) {
-	const unsigned char *S1__ = *(const unsigned char **)S1;
-	const unsigned char *S2__ = *(const unsigned char **)S2;
+static int PruneQsortHelper__(const void *P1, const void *P2) {
+	struct PruneSlice S1 = *(struct PruneSlice *)P1;
+	struct PruneSlice S2 = *(struct PruneSlice *)P2;
 
-	unsigned char S1Len = S1__[0];
-	unsigned char S2Len = S2__[0];
-
-	if (S1Len == 0 || S2Len == 0) {
-		return S2Len - S1Len;
+	if (S1.Len < 0 || S2.Len < 0) {
+		return (int)(((S2.Len < 0) ? 0 : S2.Len) - ((S1.Len < 0) ? 0 : S1.Len));
 	}
 
-	for (int Len = (S1Len > S2Len) ? S2Len : S1Len, Diff = 0; Len > 0; Len -= 1) {
-		Diff = (S1__ += 1)[0] - (S2__ += 1)[0];
+	for (long long int Len = (S1.Len > S2.Len) ? S2.Len : S1.Len, Diff = 0; Len > 0; Len -= 1, S1.Ptr += 1, S2.Ptr += 1) {
+		Diff = (unsigned char)S1.Ptr[0] - (unsigned char)S2.Ptr[0];
 
 		if (Diff != 0) {
-			return Diff;
+			return (int)Diff;
 		}
 	}
 
-	return S1Len - S2Len;
+	return (int)(S1.Len - S2.Len);
 }
 
 //+=============================================================================================================+
-//| Counts and returns the number of domain names in Stack[1].Ptr.                                              |
+//| Counts the number of domain names in Stack[1].Ptr.                                                          |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -104,21 +116,21 @@ static int PruneQsortHelper__(const void *S1, const void *S2) {
 //|                                                                                                             |
 //| - Valid:                                                                                                    |
 //|   The structure to store the number of valid domain names into. Valid must be passed in as a non-NULL       |
-//|   pointer to a zero-allocated PruneArray structure.                                                         |
+//|   pointer.                                                                                                  |
 //|                                                                                                             |
 //| - Inval:                                                                                                    |
 //|   The structure to store the number of invalid domain names into. Inval must be passed in as a non-NULL     |
-//|   pointer to a zero-allocated PruneArray structure.                                                         |
+//|   pointer.                                                                                                  |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
-//| This function will return the number of (valid and invalid) domain names in Stack[1].Ptr.                   |
+//| This function has no return value. Valid and Inval are modified directly.                                   |
 //+=============================================================================================================+
-static size_t PruneCountDomains__(struct BifrostHeap Stack[], struct PruneArray *Valid, struct PruneArray *Inval) {
+static void PruneCountDomains__(struct BifrostHeap Stack[], struct PruneArray *Valid, struct PruneArray *Inval) {
 	struct BifrostToken Line = { 0 };
 	struct BifrostToken Host = { 0 };
 
-	for (size_t Index = 0; BifrostSplit(&Line, Stack[1].Ptr, Stack[1].Len, "\n") == 0; /* ( * .*) */) {
+	for (size_t Index = Valid->Cap = Inval->Cap = 0; BifrostSplit(&Line, Stack[1].Ptr, Stack[1].Len, "\n") == 0; /* ( * .*) */) {
 		if (Line.Len != 0 && Line.Ptr[Line.Len - 1] == '\r') {
 			Line.Len -= 1;
 		}
@@ -127,12 +139,20 @@ static size_t PruneCountDomains__(struct BifrostHeap Stack[], struct PruneArray 
 			continue;
 		}
 
-		if (Line.Len < 3 || Line.Len > PRUNE_MAX_DOMAIN || Line.Ptr[0] != '*' || Line.Ptr[1] != '.') {
+		if (Line.Len > PRUNE_MAX_DOMAIN) {
 			goto ResumeParsing;
 		}
 
-		for (Host.Ind = 2; BifrostSplit(&Host, Line.Ptr, Line.Len, ".") == 0; /* ( * .*) */) {
+		for (Host.Ind = 0; BifrostSplit(&Host, Line.Ptr, Line.Len, ".") == 0; /* ( * .*) */) {
 			if (Host.Len == 0 || Host.Len > PRUNE_MAX_LABEL || Host.Ptr[0] == '-' || Host.Ptr[Host.Len - 1] == '-') {
+				goto ResumeParsing;
+			}
+
+			if (Host.Ptr[0] == '*') {
+				if (Host.Ind == 2 && Host.Ind < Line.Len) {
+					continue;
+				}
+
 				goto ResumeParsing;
 			}
 
@@ -143,17 +163,15 @@ static size_t PruneCountDomains__(struct BifrostHeap Stack[], struct PruneArray 
 			}
 		}
 
-		Valid->Len += 1; continue;
+		Valid->Cap += 1; continue;
 
 	ResumeParsing:
-		Inval->Len += 1;
+		Inval->Cap += 1;
 	}
-
-	return (Valid->Cap = Valid->Len) + (Inval->Cap = Inval->Len);
 }
 
 //+=============================================================================================================+
-//| Encodes and collects all the valid domain names in Stack[1].Ptr.                                            |
+//| Collects all the valid and invalid domain names in Stack[1].Ptr.                                            |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -163,21 +181,21 @@ static size_t PruneCountDomains__(struct BifrostHeap Stack[], struct PruneArray 
 //|                                                                                                             |
 //| - Valid:                                                                                                    |
 //|   The structure to store the valid domain names into. Valid must be passed in as a non-NULL pointer to      |
-//|   an allocated PruneArray structure.                                                                        |
+//|   memory allocated using the result of PruneCountDomains__().                                               |
 //|                                                                                                             |
 //| - Inval:                                                                                                    |
-//|   The structure to store the invalid domain names into. Inval must be passed in as a non-NULL pointer to    |
-//|   an allocated PruneArray structure.                                                                        |
+//|   The structure to store the invalid domain names into. Inval must be passed in as a non-NULL pointer       |
+//|   to memory allocated using the result of PruneCountDomains__().                                            |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
-//| This function has no return value.                                                                          |
+//| This function has no return value. Valid and Inval are modified directly.                                   |
 //+=============================================================================================================+
 static void PruneCollectDomains__(struct BifrostHeap Stack[], struct PruneArray *Valid, struct PruneArray *Inval) {
 	struct BifrostToken Line = { 0 };
 	struct BifrostToken Host = { 0 };
 
-	for (size_t Index = Inval->Len = Inval->Cap = 0, Cursor = 0; BifrostSplit(&Line, Stack[1].Ptr, Stack[1].Len, "\n") == 0; /* ( * .*) */) {
+	for (size_t Index = Valid->Len = Inval->Len = 0, Cursor = 0; BifrostSplit(&Line, Stack[1].Ptr, Stack[1].Len, "\n") == 0; /* ( * .*) */) {
 		if (Line.Len != 0 && Line.Ptr[Line.Len - 1] == '\r') {
 			Line.Len -= 1;
 		}
@@ -186,12 +204,20 @@ static void PruneCollectDomains__(struct BifrostHeap Stack[], struct PruneArray 
 			continue;
 		}
 
-		if (Line.Len < 3 || Line.Len > PRUNE_MAX_DOMAIN || Line.Ptr[0] != '*' || Line.Ptr[1] != '.') {
+		if (Line.Len > PRUNE_MAX_DOMAIN) {
 			goto ResumeParsing;
 		}
 
-		for (Host.Ind = 2; BifrostSplit(&Host, Line.Ptr, Line.Len, ".") == 0; /* ( * .*) */) {
+		for (Host.Ind = 0; BifrostSplit(&Host, Line.Ptr, Line.Len, ".") == 0; /* ( * .*) */) {
 			if (Host.Len == 0 || Host.Len > PRUNE_MAX_LABEL || Host.Ptr[0] == '-' || Host.Ptr[Host.Len - 1] == '-') {
+				goto ResumeParsing;
+			}
+
+			if (Host.Ptr[0] == '*') {
+				if (Host.Ind == 2 && Host.Ind < Line.Len) {
+					continue;
+				}
+
 				goto ResumeParsing;
 			}
 
@@ -206,168 +232,57 @@ static void PruneCollectDomains__(struct BifrostHeap Stack[], struct PruneArray 
 			Line.Ptr[Cursor] = BifrostToLower(Line.Ptr[Cursor]);
 		}
 
-		Line.Ptr[Line.Len] = (char)Line.Len, Valid->Ptr[Valid->Len -= 1] = PruneProcessDomain__(Line.Ptr, Line.Len + 1);
-		continue;
+		if (Line.Ptr[0] == '*') {
+			Valid->Ptr[Valid->Len].Len = (long long int)Line.Len - 1, Valid->Ptr[Valid->Len].Ptr = PruneStrnRev__(Line.Ptr + 1, Line.Len - 1);
+		}
+		else {
+			Valid->Ptr[Valid->Len].Len = (long long int)Line.Len + 1, Valid->Ptr[Valid->Len].Ptr = PruneStrnRev__(Line.Ptr, Line.Len), Line.Ptr[Line.Len] = '.';
+		}
+
+		Valid->Len += 1; continue;
 
 	ResumeParsing:
-		Line.Ptr[Line.Len] = '\0', Inval->Ptr[Inval->Len] = Line.Ptr, Inval->Cap += Line.Len, Inval->Len += 1;
+		Inval->Ptr[Inval->Len].Len = (long long int)Line.Len, Inval->Ptr[Inval->Len].Ptr = Line.Ptr, Inval->Len += 1;
 	}
 
-	qsort(Valid->Ptr, Valid->Len = Valid->Cap, sizeof(Valid->Ptr[0]), PruneQsortHelper__);
+	qsort(Valid->Ptr, Valid->Len, sizeof(Valid->Ptr[0]), PruneQsortHelper__);
 }
 
 //+=============================================================================================================+
-//| Efficiently removes redundant wildcard (sub)domain names from Ptr.                                          |
+//| Efficiently removes redundant wildcard (sub)domain names from Valid.                                        |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| - Ptr:                                                                                                      |
-//|   The array containing the domain names to process. Ptr must be passed in as a non-NULL pointer.            |
-//|                                                                                                             |
-//| - Len:                                                                                                      |
-//|   The total number of domain names stored in Ptr.                                                           |
-//+=============================================================================================================+
-//| RETURN VALUE                                                                                                |
-//+=============================================================================================================+
-//| This function will return the number of domains names "removed" from Ptr.                                   |
-//+=============================================================================================================+
-static size_t PruneRemoveDuplicates__(char *Ptr[], size_t Len) {
-	struct BifrostSlice Outer = { 0 };
-	struct BifrostSlice Inner = { 0 };
-
-	size_t Removed = 0;
-
-	for (size_t OuterIndex = 0, InnerIndex = 0, Min = 0; OuterIndex < Len; OuterIndex += 1) {
-		Outer.Len = (unsigned char)Ptr[OuterIndex][0];
-
-		if (Outer.Len == 0) {
-			continue;
-		}
-
-		Outer.Ptr = &Ptr[OuterIndex][1];
-
-		for (InnerIndex = OuterIndex + 1; InnerIndex < Len; InnerIndex += 1) {
-			Inner.Len = (unsigned char)Ptr[InnerIndex][0];
-
-			if (Inner.Len == 0) {
-				continue;
-			}
-
-			Inner.Ptr = &Ptr[InnerIndex][1], Min = (Inner.Len < Outer.Len) ? Inner.Len : Outer.Len;
-
-			if (Outer.Ptr[Min - 2] == Inner.Ptr[Min - 2] && Outer.Ptr[Min - 3] == Inner.Ptr[Min - 3] && memcmp(Outer.Ptr, Inner.Ptr, Min - 3) == 0) {
-				Ptr[InnerIndex][0] = 0, Removed += 1;
-			}
-		}
-	}
-
-	return Removed;
-}
-
-//+=============================================================================================================+
-//| Helper function that provides domain name processing for pthread_create(3).                                 |
-//+=============================================================================================================+
-//| PARAMETERS                                                                                                  |
-//+=============================================================================================================+
-//| - Arg:                                                                                                      |
-//|   The structure containing the information about the current thread. Arg must be passed in as a non-NULL    |
-//|   pointer.                                                                                                  |
-//+=============================================================================================================+
-//| RETURN VALUE                                                                                                |
-//+=============================================================================================================+
-//| This function will return a pointer to an PruneWorker structure.                                            |
-//+=============================================================================================================+
-static void *PruneWorkerHelper__(void *Arg) {
-	for (struct PruneWorker *Thread = Arg; Thread->Ptr != NULL; /* ( * .*) */) {
-		Thread->Removed = PruneRemoveDuplicates__(Thread->Ptr, Thread->Len), pthread_barrier_wait(Thread->Barrier), pthread_barrier_wait(Thread->Barrier);
-	}
-
-	return Arg;
-}
-
-//+=============================================================================================================+
-//| Processes wildcard domain names in chunks across multiple threads.                                          |
-//+=============================================================================================================+
-//| PARAMETERS                                                                                                  |
-//+=============================================================================================================+
-//| - Stack:                                                                                                    |
-//|   The memory to use in this function. Stack must be passed in as an array of BifrostHeap structures in      |
-//|   which the following are conserved: Stack[..] must be non-NULL, Stack[..].Cap must be 0 or < PTRDIFF_MAX   |
-//|   and Stack[..].Ptr must be freed by the caller.                                                            |
-//|                                                                                                             |
 //| - Valid:                                                                                                    |
-//|   The structure containing the domain names to process. Valid must be passed in as a non-NULL pointer to    |
-//|   an allocated PruneArray structure.                                                                        |
-//|                                                                                                             |
-//| - UserOpt:                                                                                                  |
-//|   The structure containing the user specified options.                                                      |
+//|   The structure containing the valid domain names. Valid must be passed in as a non-NULL pointer.           |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
-//| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
+//| This function has no return value. Valid is modified directly.                                              |
 //+=============================================================================================================+
-static int PruneWorkerDispatch__(struct BifrostHeap Stack[], struct PruneWorker Worker[], struct PruneArray *Valid, struct PruneOpt UserOpt) {
-	pthread_barrier_t Barrier = { 0 };
-	int Error = pthread_barrier_init(&Barrier, NULL, (unsigned int)UserOpt.Thread.Val + 1);
+static inline void PruneRemoveDuplicates__(struct PruneArray *Valid) {
+	struct PruneSlice Outer = { 0 };
+	struct PruneSlice Inner = { 0 };
 
-	if (Error != 0) {
-		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create thread barrier: %s.\n", PRUNE, strerror(Error));
-		return TRONDHEIM_EXIT_FAILURE;
-	}
+	for (size_t OuterIndex = 0, InnerIndex = 0, Max = Valid->Len; OuterIndex < Max; /* ( * .*) */) {
+		for (Outer = Valid->Ptr[OuterIndex], InnerIndex = OuterIndex + 1; InnerIndex < Max; InnerIndex += 1) {
+			Inner = Valid->Ptr[InnerIndex];
 
-	size_t Len = Valid->Len / UserOpt.Thread.Val;
-	size_t Rem = Valid->Len % UserOpt.Thread.Val;
-
-	for (size_t Index = 0; Index < UserOpt.Thread.Val; Index += 1) {
-		Worker[Index].Ptr = &Valid->Ptr[Len * Index];
-		Worker[Index].Len = (Index + 1 == UserOpt.Thread.Val) ? Len + Rem : Len;
-		Worker[Index].Barrier = &Barrier;
-
-		Error = pthread_create(&Worker[Index].Id, NULL, PruneWorkerHelper__, &Worker[Index]);
-
-		if (Error != 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to spawn thread '%zu': %s.\n", PRUNE, Index, strerror(Error));
-			exit(Error);
-		}
-	}
-
-	for (size_t Index = 0, Removed = 0; /* (* ~ *) */; /* ( * .*) */) {
-		(void)pthread_barrier_wait(&Barrier);
-
-		for (Index = 0, Removed = 0; Index < UserOpt.Thread.Val; Index += 1) {
-			Removed += Worker[Index].Removed;
-		}
-
-		if (Removed == 0) {
-			for (Index = 0; Index < UserOpt.Thread.Val; Index += 1) {
-				Worker[Index].Ptr = NULL;
+			if (Outer.Len > Inner.Len || Outer.Ptr[Outer.Len - 1] != Inner.Ptr[Outer.Len - 1] || Outer.Ptr[Outer.Len - 2] != Inner.Ptr[Outer.Len - 2] || memcmp(Outer.Ptr, Inner.Ptr, (size_t)Outer.Len - 2) != 0) {
+				break;
 			}
 
-			(void)pthread_barrier_wait(&Barrier);
-
-			for (Index = 0; Index < UserOpt.Thread.Val; Index += 1) {
-				(void)pthread_join(Worker[Index].Id, NULL);
-			}
-
-			return pthread_barrier_destroy(&Barrier), TRONDHEIM_EXIT_SUCCESS;
+			Valid->Ptr[InnerIndex].Len = -Inner.Len, Valid->Len -= 1;
 		}
 
-		qsort(Valid->Ptr, Valid->Len, sizeof(Valid->Ptr[0]), PruneQsortHelper__), Valid->Len -= Removed;
-
-		Len = Valid->Len / UserOpt.Thread.Val;
-		Rem = Valid->Len % UserOpt.Thread.Val;
-
-		for (Index = 0; Index < UserOpt.Thread.Val; Index += 1) {
-			Worker[Index].Ptr = &Valid->Ptr[Len * Index];
-			Worker[Index].Len = (Index + 1 == UserOpt.Thread.Val) ? Len + Rem : Len;
-		}
-
-		(void)pthread_barrier_wait(&Barrier);
+		OuterIndex = InnerIndex;
 	}
+
+	(Valid->Cap > Valid->Len) ? qsort(Valid->Ptr, Valid->Cap, sizeof(Valid->Ptr[0]), PruneQsortHelper__): (void)0;
 }
 
 //+=============================================================================================================+
-//| Decodes and writes all the domains names into the specified output directory.                               |
+//| Writes all the domains names into the specified output directory.                                           |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -402,37 +317,21 @@ static int PrunePostProcess__(struct BifrostHeap Stack[], int DirFd, const char 
 	int Error = 0;
 
 	{
-		int InvFd = BifrostOpenat(&Stack[0], DirFd, PRUNE_FILE_INVALID, O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH, 0);
+		size_t New = 1; size_t Index = 0; size_t Len = 0;
 
-		if (InvFd < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open '%s' in '%s': %s.\n", PRUNE, PRUNE_FILE_INVALID, OutPath, strerror(-InvFd));
-			return TRONDHEIM_EXIT_FAILURE;
+		for (Stack[0].Len = 0; Index < Valid.Len; Index += 1) {
+			(void)PruneStrnRev__(Valid.Ptr[Index].Ptr, Len = (size_t)Valid.Ptr[Index].Len), New += (Len + 2);
 		}
-
-		size_t New = Inval.Cap + Inval.Len + 1;
 
 		if (New > Stack[0].Cap) {
 			Error = BifrostMemAlloc((void **)&Stack[0].Ptr, &Stack[0].Cap, 1, New, BIFROST_MEM_RALLOC);
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to reallocate memory: %s.\n", PRUNE, strerror(-Error));
-				return close(InvFd), TRONDHEIM_EXIT_FAILURE;
+				return TRONDHEIM_EXIT_FAILURE;
 			}
 		}
 
-		for (size_t Index = 0, Len = Stack[0].Len = 0; Index < Inval.Len; Index += 1) {
-			memcpy(&Stack[0].Ptr[Stack[0].Len], Inval.Ptr[Index], Len = strlen(Inval.Ptr[Index])), Stack[0].Ptr[Stack[0].Len += Len] = '\n', Stack[0].Len += 1;
-		}
-
-		Error = BifrostWrite(Stack[0].Ptr, Stack[0].Len, InvFd, 0), close(InvFd);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to write into '%s' in '%s': %s.\n", PRUNE, PRUNE_FILE_INVALID, OutPath, strerror(-Error));
-			return TRONDHEIM_EXIT_FAILURE;
-		}
-	}
-
-	{
 		int OutFd = BifrostOpenat(&Stack[0], DirFd, PRUNE_FILE_OUTPUT, O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH, 0);
 
 		if (OutFd < 0) {
@@ -440,25 +339,10 @@ static int PrunePostProcess__(struct BifrostHeap Stack[], int DirFd, const char 
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
-		for (size_t Index = 0, Len = Stack[0].Len = 0; Index < Valid.Len; Index += 1) {
-			PruneProcessDomain__(&Valid.Ptr[Index][1], Len = (unsigned char)Valid.Ptr[Index][0]), Stack[0].Len += (Len + 1);
-		}
-
-		size_t New = Stack[0].Len + 1;
-
-		if (New > Stack[0].Cap) {
-			Error = BifrostMemAlloc((void **)&Stack[0].Ptr, &Stack[0].Cap, 1, New, BIFROST_MEM_RALLOC);
-
-			if (Error < 0) {
-				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to reallocate memory: %s.\n", PRUNE, strerror(-Error));
-				return close(OutFd), TRONDHEIM_EXIT_FAILURE;
-			}
-		}
-
 		qsort(Valid.Ptr, Valid.Len, sizeof(Valid.Ptr[0]), PruneQsortHelper__);
 
-		for (size_t Index = 0, Len = Stack[0].Len = 0; Index < Valid.Len; Index += 1) {
-			memcpy(&Stack[0].Ptr[Stack[0].Len], &Valid.Ptr[Index][1], Len = (unsigned char)Valid.Ptr[Index][0]), Stack[0].Ptr[Stack[0].Len += Len] = '\n', Stack[0].Len += 1, Valid.Ptr[Index][0] = '\0';
+		for (Index = Stack[0].Len = 0; Index < Valid.Len; Index += 1) {
+			Stack[0].Ptr[Stack[0].Len] = '*', memcpy(&Stack[0].Ptr[Stack[0].Len += 1], Valid.Ptr[Index].Ptr, Len = (size_t)Valid.Ptr[Index].Len), Stack[0].Ptr[Stack[0].Len += Len] = '\n', Stack[0].Len += 1;
 		}
 
 		Error = BifrostWrite(Stack[0].Ptr, Stack[0].Len, OutFd, 0), close(OutFd);
@@ -470,6 +354,21 @@ static int PrunePostProcess__(struct BifrostHeap Stack[], int DirFd, const char 
 	}
 
 	{
+		size_t New = 1; size_t Index = Valid.Len; size_t Len = 0;
+
+		for (Stack[0].Len = 0; Index < Valid.Cap; Index += 1) {
+			(void)PruneStrnRev__(Valid.Ptr[Index].Ptr, Len = (size_t)(Valid.Ptr[Index].Len = -Valid.Ptr[Index].Len)), New += (Len + 2);
+		}
+
+		if (New > Stack[0].Cap) {
+			Error = BifrostMemAlloc((void **)&Stack[0].Ptr, &Stack[0].Cap, 1, New, BIFROST_MEM_RALLOC);
+
+			if (Error < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to reallocate memory: %s.\n", PRUNE, strerror(-Error));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+		}
+
 		int RemFd = BifrostOpenat(&Stack[0], DirFd, PRUNE_FILE_REMOVED, O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH, 0);
 
 		if (RemFd < 0) {
@@ -477,23 +376,10 @@ static int PrunePostProcess__(struct BifrostHeap Stack[], int DirFd, const char 
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
-		for (size_t Index = Valid.Len, Len = Stack[0].Len = 0; Index < Valid.Cap; Index += 1) {
-			PruneProcessDomain__(&Valid.Ptr[Index][1], Len = strlen(&Valid.Ptr[Index][1])), Stack[0].Len += (Len + 1);
-		}
+		qsort(&Valid.Ptr[Valid.Len], Valid.Cap - Valid.Len, sizeof(Valid.Ptr[0]), PruneQsortHelper__);
 
-		size_t New = Stack[0].Len + 1;
-
-		if (New > Stack[0].Cap) {
-			Error = BifrostMemAlloc((void **)&Stack[0].Ptr, &Stack[0].Cap, 1, New, BIFROST_MEM_RALLOC);
-
-			if (Error < 0) {
-				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to reallocate memory: %s.\n", PRUNE, strerror(-Error));
-				return close(RemFd), TRONDHEIM_EXIT_FAILURE;
-			}
-		}
-
-		for (size_t Index = Valid.Len, Len = Stack[0].Len = 0; Index < Valid.Cap; Index += 1) {
-			memcpy(&Stack[0].Ptr[Stack[0].Len], &Valid.Ptr[Index][1], Len = strlen(&Valid.Ptr[Index][1])), Stack[0].Ptr[Stack[0].Len += Len] = '\n', Stack[0].Len += 1;
+		for (Index = Valid.Len, Stack[0].Len = 0; Index < Valid.Cap; Index += 1) {
+			Stack[0].Ptr[Stack[0].Len] = '*', memcpy(&Stack[0].Ptr[Stack[0].Len += 1], Valid.Ptr[Index].Ptr, Len = (size_t)Valid.Ptr[Index].Len), Stack[0].Ptr[Stack[0].Len += Len] = '\n', Stack[0].Len += 1;
 		}
 
 		Error = BifrostWrite(Stack[0].Ptr, Stack[0].Len, RemFd, 0), close(RemFd);
@@ -504,14 +390,43 @@ static int PrunePostProcess__(struct BifrostHeap Stack[], int DirFd, const char 
 		}
 	}
 
+	{
+		size_t Len = 1; size_t Index = 0;
+
+		for (Stack[0].Len = 0; Index < Inval.Len; Index += 1) {
+			Len += (size_t)(Inval.Ptr[Index].Len + 1);
+		}
+
+		if (Len > Stack[0].Cap) {
+			Error = BifrostMemAlloc((void **)&Stack[0].Ptr, &Stack[0].Cap, 1, Len, BIFROST_MEM_RALLOC);
+
+			if (Error < 0) {
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to reallocate memory: %s.\n", PRUNE, strerror(-Error));
+				return TRONDHEIM_EXIT_FAILURE;
+			}
+		}
+
+		int InvFd = BifrostOpenat(&Stack[0], DirFd, PRUNE_FILE_INVALID, O_WRONLY | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH, 0);
+
+		if (InvFd < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open '%s' in '%s': %s.\n", PRUNE, PRUNE_FILE_INVALID, OutPath, strerror(-InvFd));
+			return TRONDHEIM_EXIT_FAILURE;
+		}
+
+		for (Index = Stack[0].Len = 0; Index < Inval.Len; Index += 1) {
+			memcpy(&Stack[0].Ptr[Stack[0].Len], Inval.Ptr[Index].Ptr, Len = (size_t)Inval.Ptr[Index].Len), Stack[0].Ptr[Stack[0].Len += Len] = '\n', Stack[0].Len += 1;
+		}
+
+		Error = BifrostWrite(Stack[0].Ptr, Stack[0].Len, InvFd, 0), close(InvFd);
+
+		if (Error < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to write into '%s' in '%s': %s.\n", PRUNE, PRUNE_FILE_INVALID, OutPath, strerror(-Error));
+			return TRONDHEIM_EXIT_FAILURE;
+		}
+	}
+
 	if (UserOpt.Verbose == 1) {
-		(void)BifrostHeapWrite(
-			&Stack[0],
-			STDOUT_FILENO,
-			0,
-			"%s: Input: '%zu', Invalid: '%zu', Duplicates: '%zu', Output: '%zu', WorkerThreads: '%zu'.\n",
-			PRUNE, Valid.Cap + Inval.Len, Inval.Len, Valid.Cap - Valid.Len, Valid.Len, UserOpt.Thread.Val
-		);
+		(void)BifrostHeapWrite(&Stack[0], STDOUT_FILENO, 0, "%s: Input: '%zu', Invalid: '%zu', Removed: '%zu', Output: '%zu'.\n", PRUNE, Valid.Cap + Inval.Cap, Inval.Len, Valid.Cap - Valid.Len, Valid.Len);
 	}
 
 	return TRONDHEIM_EXIT_SUCCESS;
@@ -546,7 +461,7 @@ static int PrunePostProcess__(struct BifrostHeap Stack[], int DirFd, const char 
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
 static int Prune__(struct BifrostHeap Stack[], int DirFd, const char *InpPath, const char *OutPath, struct PruneOpt UserOpt) {
-	int InpFd = BifrostOpen(&Stack[0], InpPath, O_RDONLY | O_NONBLOCK, 0, 0);
+	int InpFd = BifrostOpen(&Stack[0], InpPath, O_RDONLY, 0, 0);
 
 	if (InpFd < 0) {
 		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open '%s': %s.\n", PRUNE, InpPath, strerror(-InpFd));
@@ -561,15 +476,16 @@ static int Prune__(struct BifrostHeap Stack[], int DirFd, const char *InpPath, c
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
+	if (UserOpt.Verbose == 1 && UserOpt.NoLimit == 0 && Stack[1].Len == PRUNE_MAX_READ) {
+		(void)BifrostHeapWrite(&Stack[0], STDOUT_FILENO, 0, "%s: Limited read bytes to '%zu'. Re-run with '--no-limit' to bypass.\n", PRUNE, PRUNE_MAX_READ);
+	}
+
 	struct PruneArray Valid = { 0 };
 	struct PruneArray Inval = { 0 };
 
-	size_t New = Stack[1].Len + 1 + BifrostAlignLen(PruneCountDomains__(Stack, &Valid, &Inval), sizeof(Valid.Ptr[0]), __alignof__(Valid.Ptr[0]));
+	PruneCountDomains__(Stack, &Valid, &Inval);
 
-	// Only spawn threads when the user explicitly requests it.
-	if (UserOpt.Thread.Val != 0 && Valid.Len > UserOpt.Thread.Val) {
-		New += BifrostAlignLen(UserOpt.Thread.Val, sizeof(struct PruneWorker), __alignof__(struct PruneWorker));
-	}
+	size_t New = Stack[1].Len + 1 + BifrostAlignLen(Valid.Cap, sizeof(Valid.Ptr[0]), __alignof__(Valid.Ptr[0])) + BifrostAlignLen(Inval.Cap, sizeof(Inval.Ptr[0]), __alignof__(Inval.Ptr[0]));
 
 	if (New > Stack[1].Cap) {
 		Error = BifrostMemAlloc((void **)&Stack[1].Ptr, &Stack[1].Cap, 1, New, BIFROST_MEM_RALLOC);
@@ -580,20 +496,10 @@ static int Prune__(struct BifrostHeap Stack[], int DirFd, const char *InpPath, c
 		}
 	}
 
-	Valid.Ptr = BifrostAlignPtr(&Stack[1].Ptr[Stack[1].Len + 1], __alignof__(Valid.Ptr[0])), Inval.Ptr = BifrostAlignPtr(&Valid.Ptr[Valid.Len], __alignof__(Inval.Ptr[0])), PruneCollectDomains__(Stack, &Valid, &Inval);
+	Valid.Ptr = BifrostAlignPtr(&Stack[1].Ptr[Stack[1].Len + 1], __alignof__(Valid.Ptr[0])), Inval.Ptr = BifrostAlignPtr(&Valid.Ptr[Valid.Cap], __alignof__(Inval.Ptr[0])), PruneCollectDomains__(Stack, &Valid, &Inval);
 
 	if (Valid.Len != 0) {
-		if (UserOpt.Thread.Val != 0 && Valid.Len > UserOpt.Thread.Val) {
-			Error = PruneWorkerDispatch__(Stack, BifrostAlignPtr(&Inval.Ptr[Inval.Len], __alignof__(struct PruneWorker)), &Valid, UserOpt);
-
-			if (Error != TRONDHEIM_EXIT_SUCCESS) {
-				return Error;
-			}
-		}
-		else {
-			size_t Removed = PruneRemoveDuplicates__(Valid.Ptr, Valid.Len);
-			qsort(Valid.Ptr, Valid.Len, sizeof(Valid.Ptr[0]), PruneQsortHelper__), Valid.Len -= Removed, UserOpt.Thread.Val = 0;
-		}
+		PruneRemoveDuplicates__(&Valid);
 	}
 
 	return PrunePostProcess__(Stack, DirFd, OutPath, Valid, Inval, UserOpt);
@@ -641,12 +547,6 @@ int PruneMain(struct BifrostHeap Stack[], int Argc, char *Argv[]) {
 			.HasArg = APOLLO_ARG_NOOPTARG,
 		},
 		{
-			.LngOpt = "--threads",
-			.ShtOpt = "-t",
-			.Ident  = 't',
-			.HasArg = APOLLO_ARG_REQUIRED,
-		},
-		{
 			.LngOpt = "--verbose",
 			.ShtOpt = "-v",
 			.Ident  = 'v',
@@ -660,12 +560,9 @@ int PruneMain(struct BifrostHeap Stack[], int Argc, char *Argv[]) {
 		},
 	};
 
-	struct ApolloOptRes OptRes = { 0 };
-	int Error = 0;
+	struct ApolloOptRes OptRes = { 0 }; struct PruneOpt UserOpt = { 0 };
 
-	struct PruneOpt UserOpt = { 0 };
-
-	for (uintmax_t Parsed = 0; /* (* ~ *) */; /* ( * .*) */) {
+	while (1) {
 		switch (ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) {
 			case 0:
 				break;
@@ -707,22 +604,6 @@ int PruneMain(struct BifrostHeap Stack[], int Argc, char *Argv[]) {
 				UserOpt.Parent = 1;
 				break;
 
-			case 't':
-				if (UserOpt.Thread.Opt != NULL && strcmp(UserOpt.Thread.Arg, OptRes.OptArg) != 0) {
-					(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: '%s:%s' conflicts with previous directive '%s:%s'.\n", PRUNE, OptRes.Option, OptRes.OptArg, UserOpt.Thread.Opt, UserOpt.Thread.Arg);
-					return TRONDHEIM_EXIT_FAILURE;
-				}
-
-				Error = BifrostParseInt(OptRes.OptArg, &Parsed, 1, PRUNE_MAX_THREAD, 10);
-
-				if (Error == 0) {
-					UserOpt.Thread.Opt = OptRes.Option, UserOpt.Thread.Arg = OptRes.OptArg, UserOpt.Thread.Val = (size_t)Parsed;
-					break;
-				}
-
-				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to parse directive '%s:%s': %s.\n", PRUNE, OptRes.Option, OptRes.OptArg, strerror(-Error));
-				return TRONDHEIM_EXIT_FAILURE;
-
 			case 'V':
 				UserOpt.Info = 1;
 				break;
@@ -757,8 +638,8 @@ ResumeFunction:
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: No OUTPUT argument was specified.\n", PRUNE);
 			return TRONDHEIM_EXIT_FAILURE;
 
-		case 2:
-			Error = BifrostCreateDir(&Stack[0], OptRes.PosArg[1], S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH, (UserOpt.Parent == 1) ? BIFROST_PATH_CREATEALL : 0);
+		case 2:;
+			int Error = BifrostCreateDir(&Stack[0], OptRes.PosArg[1], S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH, (UserOpt.Parent == 1) ? BIFROST_PATH_CREATEALL : 0);
 
 			if (Error < 0 && Error != -EEXIST) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create target directory '%s': %s.\n", PRUNE, OptRes.PosArg[1], strerror(-Error));
