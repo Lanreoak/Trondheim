@@ -1,27 +1,22 @@
- ████╗ ██████╗██████╗██╗    ██╗    ██████╗
-██╔═██╗██╔═██║██╔═██║██║    ██║    ██╔═██║
-██████║██████║██║ ██║██║    ██║    ██║ ██║
-██╔═██║██╔═══╝██║ ██║██║    ██║    ██║ ██║
-██║ ██║██║    ██████║██████╗██████╗██████║
-╚═╝ ╚═╝╚═╝    ╚═════╝╚═════╝╚═════╝╚═════╝
-                               v2026.10.03
 +========+
 | APOLLO |
 +========+
 
-Apollo is a fully featured, C99 compatible, zero dependency, zero allocation command-line argument parsing library
-with support for subcommands.
+Apollo is a fully featured, C99 compatible, zero dependency, zero allocation command-line argument parsing
+library with support for subcommands.
 
-Apollo supports parsing option arguments pairs in the form --option=argument, --option argument, --option, -o argument
--oargument, -o=argument, and so on. Apollo also supports an alternate option syntax that allows "commenting" options
-on the commandline;
+Apollo supports parsing option arguments pairs in the form --option=argument, --option argument, --option,
+-o argument -oargument, -o=argument, and so on.
 
-	ExampleProgram --help --/test --another-option -/th
+Apollo also supports an alternate option syntax that allows "commenting" options on the commandline:
 
-ExampleProgram will detect '--test', '-t' and '-h', but will not process them any further, beyond parsing them for errors
-(Invalid option, missing argument, unexpected argument...), effectively commenting them out.
+	ExampleProgram --help --/test --another-option -/ch
 
-Refer to Example/Source/{Basic, Special}.c for a quick overview of how to use this library.
+	Using this syntax, (Apollo running in) ExampleProgram will detect '--test', '-c' and '-h', but will
+	not process them any further, beyond parsing them for errors (Invalid option, missing argument,
+	unexpected argument...), effectively commenting them out.
+
+Refer to Example/Source/Basic.c and Example/Source/Special.c for a quick overview of how to use this library.
 
 +=========+
 | LICENSE |

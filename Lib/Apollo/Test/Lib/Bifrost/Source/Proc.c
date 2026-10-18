@@ -268,7 +268,7 @@ static int BifrostDuplicatePipes__(struct BifrostPipe__ *InpPipe, struct Bifrost
 //+=============================================================================================================+
 //| - Argv:                                                                                                     |
 //|   The command line of the program to execute. Argv must be passed in as a non-NULL pointer to a NULL        |
-//|   terminated array of NUL terminated strings.                                                               |
+//|   terminated array of NUL terminated strings. Argv[0] must contain an absolute filepath.                    |
 //|                                                                                                             |
 //| - Envp:                                                                                                     |
 //|   The environment of the program to execute. If Envp is passed in as NULL, the environment of the           |
@@ -301,7 +301,7 @@ static int BifrostDuplicatePipes__(struct BifrostPipe__ *InpPipe, struct Bifrost
 //| will return a negative number that corresponds to the detected error, i.e., -errno.                         |
 //+=============================================================================================================+
 int BifrostProcInit(char *Argv[], char *Envp[], const char *Cwd, struct BifrostStdio *Stdinp, struct BifrostStdio *Stderr, struct BifrostStdio *Stdout) {
-	if (Argv == NULL || Argv[0] == NULL || Argv[0][0] == '\0' || (Cwd != NULL && Cwd[0] == '\0') || BifrostValidate__(Stdinp, Stderr, Stdout) < 0) {
+	if (Argv == NULL || Argv[0] == NULL || Argv[0][0] != '/' || (Cwd != NULL && Cwd[0] == '\0') || BifrostValidate__(Stdinp, Stderr, Stdout) < 0) {
 		return -EINVAL;
 	}
 

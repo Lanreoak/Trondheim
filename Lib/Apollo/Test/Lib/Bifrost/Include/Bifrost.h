@@ -27,7 +27,7 @@
 //+=============================================================================================================+
 //| Release information. YYYYMMDD.                                                                              |
 //+=============================================================================================================+
-#define BIFROST_VERSION (20261003L)
+#define BIFROST_VERSION (20261018L)
 
 //+=============================================================================================================+
 //| Compiler attribute for format-string type checking.                                                         |
@@ -47,87 +47,87 @@
 //+=============================================================================================================+
 //| Flags for IO functions.                                                                                     |
 //+=============================================================================================================+
-enum {
+#if 1
 	//+=====================================================================================================+
 	//| Estimate the size of the specified file before reading from it.                                     |
 	//+=====================================================================================================+
-	BIFROST_IO_SIZEHINT = (1U << 0),
+	#define BIFROST_IO_SIZEHINT (1U << 0)
 
 	//+=====================================================================================================+
 	//| Perform an explicit fsync(2) on the specified file after writing into it.                           |
 	//+=====================================================================================================+
-	BIFROST_IO_SYNCDATA = (1U << 1),
+	#define BIFROST_IO_SYNCDATA (1U << 1)
 
 	//+=====================================================================================================+
 	//| Escape every control character encountered while writing into the specified file.                   |
 	//+=====================================================================================================+
-	BIFROST_IO_DBGPRINT = (1U << 2),
+	#define BIFROST_IO_DBGPRINT (1U << 2)
 
 	//+=====================================================================================================+
 	//| Preserve the contents of the provided BifrostHeap structure.                                        |
 	//+=====================================================================================================+
-	BIFROST_IO_PROTHEAP = (1U << 3),
+	#define BIFROST_IO_PROTHEAP (1U << 3)
 
 	//+=====================================================================================================+
 	//| Return on the first newline character encountered.                                                  |
 	//+=====================================================================================================+
-	BIFROST_IO_READLINE = (1U << 4),
-};
+	#define BIFROST_IO_READLINE (1U << 4)
+#endif
 
 //+=============================================================================================================+
 //| Flags for alloc functions.                                                                                  |
 //+=============================================================================================================+
-enum {
+#if 1
 	//+=====================================================================================================+
 	//| Zero the specified memory range before (de)allocating it.                                           |
 	//+=====================================================================================================+
-	BIFROST_MEM_ZEROED = (1U << 0),
+	#define BIFROST_MEM_ZEROED (1U << 0)
 
 	//+=====================================================================================================+
 	//| (Re)allocate memory using realloc(3) instead of malloc(3).                                          |
 	//+=====================================================================================================+
-	BIFROST_MEM_RALLOC = (1U << 1),
-};
+	#define BIFROST_MEM_RALLOC (1U << 1)
+#endif
 
 //+=============================================================================================================+
 //| Flags for path functions.                                                                                   |
 //+=============================================================================================================+
-enum {
+#if 1
 	//+=====================================================================================================+
 	//| Create all missing parent components of the specified directory.                                    |
 	//+=====================================================================================================+
-	BIFROST_PATH_CREATEALL = (1U << 0),
+	#define BIFROST_PATH_CREATEALL (1U << 0)
 
 	//+=====================================================================================================+
 	//| Delete the specified directory and all its contents.                                                |
 	//+=====================================================================================================+
-	BIFROST_PATH_REMOVEALL = (1U << 1),
+	#define BIFROST_PATH_REMOVEALL (1U << 1)
 
 	//+=====================================================================================================+
 	//| Only apply the specified operation on the dirname components of the specified filepath.             |
 	//+=====================================================================================================+
-	BIFROST_PATH_SKIPBNAME = (1U << 2),
-};
+	#define BIFROST_PATH_SKIPBNAME (1U << 2)
+#endif
 
 //+=============================================================================================================+
 //| Standard IO stream creation flags.                                                                          |
 //+=============================================================================================================+
-enum {
+#if 1
 	//+=====================================================================================================+
 	//| Create and redirect the specified standard stream to an anonymous non-blocking pipe.                |
 	//+=====================================================================================================+
-	BIFROST_STDIO_ASPIPE = (1U << 0),
+	#define BIFROST_STDIO_ASPIPE (1U << 0)
 
 	//+=====================================================================================================+
 	//| Inherit the specified standard stream from the parent process.                                      |
 	//+=====================================================================================================+
-	BIFROST_STDIO_PARENT = (1U << 1),
+	#define BIFROST_STDIO_PARENT (1U << 1)
 
 	//+=====================================================================================================+
 	//| Redirect the specified standard stream to the user provided file descriptor.                        |
 	//+=====================================================================================================+
-	BIFROST_STDIO_USERFD = (1U << 2),
-};
+	#define BIFROST_STDIO_USERFD (1U << 2)
+#endif
 
 //+=============================================================================================================+
 //| Dynamically allocated memory.                                                                               |
@@ -205,7 +205,7 @@ struct BifrostToken {
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| - Cap:                                                                                                      |
-//|   The amount of objects / elements required. Cap must be > 0 and < PTRDIFF_MAX.                             |
+//|   The amount of objects / elements required. Cap, (Cap * TypeSize) must be > 0 and < PTRDIFF_MAX.           |
 //|                                                                                                             |
 //| - TypeSize:                                                                                                 |
 //|   The size of the type of the required object, i.e., sizeof(T). TypeSize must be > 0 and < PTRDIFF_MAX.     |
@@ -337,7 +337,7 @@ int BifrostHeapWrite(struct BifrostHeap *Heap, int File, unsigned int Flag, cons
 //|   Fill the newly allocated memory range with zeroes.                                                        |
 //|                                                                                                             |
 //|   BIFROST_MEM_RALLOC                                                                                        |
-//|   (Re)allocate Ptr using realloc(3) instead of malloc(3).                                                   |
+//|   (Re)allocate memory for Ptr using realloc(3) instead of malloc(3).                                        |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
@@ -348,7 +348,7 @@ int BifrostHeapWrite(struct BifrostHeap *Heap, int File, unsigned int Flag, cons
 //+=============================================================================================================+
 //| Refer to ../Source/Memory.c.                                                                                |
 //+=============================================================================================================+
-int BifrostMemAlloc(void **Ptr, size_t *Cap, size_t TypeSize, size_t NewCap, unsigned int Flag);
+int BifrostMemAlloc(void *Ptr, size_t *Cap, size_t TypeSize, size_t NewCap, unsigned int Flag);
 
 //+=============================================================================================================+
 //| Deallocates Ptr.                                                                                            |
@@ -656,7 +656,7 @@ int BifrostRemove(struct BifrostHeap *Heap, const char *Path, unsigned int Flag)
 //+=============================================================================================================+
 //| - Argv:                                                                                                     |
 //|   The command line of the program to execute. Argv must be passed in as a non-NULL pointer to a NULL        |
-//|   terminated array of NUL terminated strings.                                                               |
+//|   terminated array of NUL terminated strings. Argv[0] must contain an absolute filepath.                    |
 //|                                                                                                             |
 //| - Envp:                                                                                                     |
 //|   The environment of the program to execute. If Envp is passed in as NULL, the environment of the           |
@@ -1007,7 +1007,7 @@ int BifrostSplit(struct BifrostToken *Token, char *Ptr, size_t Len, const char *
 //|                                                                                                             |
 //| - Argv:                                                                                                     |
 //|   The command line of the program to execute. Argv must be passed in as a non-NULL pointer to a NULL        |
-//|   terminated array of NUL terminated strings.                                                               |
+//|   terminated array of NUL terminated strings. Argv[0] must contain an absolute filepath.                    |
 //|                                                                                                             |
 //| - Envp:                                                                                                     |
 //|   The environment of the program to execute. If Envp is passed in as NULL, the environment of the parent    |
