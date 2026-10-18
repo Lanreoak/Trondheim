@@ -271,29 +271,29 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Create --device-number 0,1 --device-number 23,1.                                                    |
+	//| Create --device-number 0,1 --device-number 23:1.                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
-		(char *[]) { Stack[1].Ptr, CREATE, "--device-number", "0,1", "-d23,1", NULL },
+		(char *[]) { Stack[1].Ptr, CREATE, "--device-number", "0:1", "-d23:1", NULL },
 		NULL,
 		NULL,
 		"",
-		"Create: Cannot proceed: '-d:23,1' conflicts with previous directive '--device-number:0,1'." TAIL,
+		"Create: Cannot proceed: '-d:23:1' conflicts with previous directive '--device-number:0:1'." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
-	//| Create --device-number -1,11.                                                                       |
+	//| Create --device-number -1:11.                                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
-		(char *[]) { Stack[1].Ptr, CREATE, "--device-number=-1,11", NULL },
+		(char *[]) { Stack[1].Ptr, CREATE, "--device-number=-1:11", NULL },
 		NULL,
 		NULL,
 		"",
-		"Create: Failed to parse directive '--device-number:-1,11': Numerical result out of range." TAIL,
+		"Create: Failed to parse directive '--device-number:-1:11': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);

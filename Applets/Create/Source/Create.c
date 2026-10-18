@@ -98,16 +98,16 @@
 static int CreateParseDevice__(struct CreateOpt *UserOpt, uintmax_t *Parsed, char *Ptr, size_t Len) {
 	struct BifrostToken Token = { 0 }; int Error = -EINVAL;
 
-	if (BifrostSplit(&Token, Ptr, Len, ",") == 0) {
+	if (BifrostSplit(&Token, Ptr, Len, ":") == 0) {
 		char Tmp = Token.Ptr[Token.Len]; Token.Ptr[Token.Len] = '\0', Error = BifrostParseInt(Token.Ptr, Parsed, 0, UINT_MAX, 10), Token.Ptr[Token.Len] = Tmp;
 
 		if (Error == 0) {
 			UserOpt->Device.Major = (unsigned int)*Parsed;
 
-			if (BifrostSplit(&Token, Ptr, Len, ",") == 0) {
+			if (BifrostSplit(&Token, Ptr, Len, ":") == 0) {
 				Tmp = Token.Ptr[Token.Len], Token.Ptr[Token.Len] = '\0', Error = BifrostParseInt(Token.Ptr, Parsed, 0, UINT_MAX, 10), Token.Ptr[Token.Len] = Tmp;
 
-				if (Error == 0 && BifrostSplit(&Token, Ptr, Len, ",") < 0) {
+				if (Error == 0 && BifrostSplit(&Token, Ptr, Len, ":") < 0) {
 					UserOpt->Device.Minor = (unsigned int)*Parsed;
 					return 0;
 				}

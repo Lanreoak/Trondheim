@@ -42,7 +42,7 @@ static const char CreateHelp[] = {
 	"          renamed by attaching SUFFIX to the original file name.\n\n"
 	"    -c, --clobber\n"
 	"          Overwrite the specified FILE without prompting the user.\n\n"
-	"    -d, --device-number <MAJOR,MINOR>\n"
+	"    -d, --device-number <MAJOR:MINOR>\n"
 	"          Create the specified FILE with the MAJOR and MINOR device numbers. This option must\n"
 	"          also be specified when '--filetype:block' or '--filetype:char' is specified.\n\n"
 	"    -f, --filetype <FILETYPE>\n"
