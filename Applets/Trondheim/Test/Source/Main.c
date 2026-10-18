@@ -20,6 +20,7 @@
 #endif
 
 #include <errno.h>
+#include <fcntl.h>
 #include <string.h>
 
 #include "Create.h"
@@ -61,7 +62,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	}
 
 	//+=====================================================================================================+
-	//| Trondheim -- Create.                                                                                 |
+	//| Trondheim -- Create.                                                                                |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
@@ -75,7 +76,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim -- Create -- --help.                                                                       |
+	//| Trondheim -- Create -- --help.                                                                      |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
@@ -187,7 +188,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Trondeim --/help=sdsd.                                                                               |
+	//| Trondeim --/help=sdsd.                                                                              |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
@@ -621,7 +622,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim Create --help.                                                                             |
+	//| Trondheim Create --help.                                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
@@ -635,7 +636,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Trondheim -- Create --help.                                                                          |
+	//| Trondheim -- Create --help.                                                                         |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
@@ -659,9 +660,23 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			return;
 		}
 
+		int File = BifrostOpen(&Stack[0], Applet, O_RDONLY | O_DIRECTORY, 0, BIFROST_PATH_SKIPBNAME);
+
+		if (File < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-File));
+			return;
+		}
+
+		Error = BifrostGetPath(&Stack[2], File), close(File);
+
+		if (Error < 0 || (Error = BifrostHeapAppend(&Stack[2], "%s%s", BIFROST_PATHSEP, Applet)) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to get absolute filepath of '%s': %s.\n", Applet, strerror(-Error));
+			return;
+		}
+
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { Applet, "--help", NULL },
+			(char *[]) { Stack[2].Ptr, "--help", NULL },
 			NULL,
 			NULL,
 			"",
@@ -687,9 +702,23 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			return;
 		}
 
+		int File = BifrostOpen(&Stack[0], Applet, O_RDONLY | O_DIRECTORY, 0, BIFROST_PATH_SKIPBNAME);
+
+		if (File < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-File));
+			return;
+		}
+
+		Error = BifrostGetPath(&Stack[2], File), close(File);
+
+		if (Error < 0 || (Error = BifrostHeapAppend(&Stack[2], "%s%s", BIFROST_PATHSEP, Applet)) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to get absolute filepath of '%s': %s.\n", Applet, strerror(-Error));
+			return;
+		}
+
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { Applet, "--help", NULL },
+			(char *[]) { Stack[2].Ptr, "--help", NULL },
 			NULL,
 			NULL,
 			"",
@@ -715,9 +744,23 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			return;
 		}
 
+		int File = BifrostOpen(&Stack[0], Applet, O_RDONLY | O_DIRECTORY, 0, BIFROST_PATH_SKIPBNAME);
+
+		if (File < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-File));
+			return;
+		}
+
+		Error = BifrostGetPath(&Stack[2], File), close(File);
+
+		if (Error < 0 || (Error = BifrostHeapAppend(&Stack[2], "%s%s", BIFROST_PATHSEP, Applet)) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to get absolute filepath of '%s': %s.\n", Applet, strerror(-Error));
+			return;
+		}
+
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { Applet, "--help", NULL },
+			(char *[]) { Stack[2].Ptr, "--help", NULL },
 			NULL,
 			NULL,
 			"",
@@ -743,9 +786,23 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			return;
 		}
 
+		int File = BifrostOpen(&Stack[0], Applet, O_RDONLY | O_DIRECTORY, 0, BIFROST_PATH_SKIPBNAME);
+
+		if (File < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-File));
+			return;
+		}
+
+		Error = BifrostGetPath(&Stack[2], File), close(File);
+
+		if (Error < 0 || (Error = BifrostHeapAppend(&Stack[2], "%s%s", BIFROST_PATHSEP, Applet)) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to get absolute filepath of '%s': %s.\n", Applet, strerror(-Error));
+			return;
+		}
+
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { Applet, "--help", NULL },
+			(char *[]) { Stack[2].Ptr, "--help", NULL },
 			NULL,
 			NULL,
 			"",
@@ -796,9 +853,23 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
+		int File = BifrostOpen(&Stack[0], "TestFolder", O_RDONLY | O_DIRECTORY, 0, 0);
+
+		if (File < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open 'TestFolder': %s.\n", strerror(-File));
+			return;
+		}
+
+		Error = BifrostGetPath(&Stack[2], File), close(File);
+
+		if (Error < 0 || (Error = BifrostHeapAppend(&Stack[2], "%s%s", BIFROST_PATHSEP, CREATE)) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to get absolute filepath of 'TestFolder/Create': %s.\n", strerror(-Error));
+			return;
+		}
+
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { "TestFolder/Create", NULL },
+			(char *[]) { Stack[2].Ptr, NULL },
 			NULL,
 			NULL,
 			"",
