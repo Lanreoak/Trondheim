@@ -324,7 +324,7 @@ static int PrunePostProcess__(struct BifrostHeap Stack[], int DirFd, const char 
 		}
 
 		if (New > Stack[0].Cap) {
-			Error = BifrostMemAlloc((void **)&Stack[0].Ptr, &Stack[0].Cap, 1, New, BIFROST_MEM_RALLOC);
+			Error = BifrostMemAlloc(&Stack[0].Ptr, &Stack[0].Cap, 1, New, BIFROST_MEM_RALLOC);
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to reallocate memory: %s.\n", PRUNE, strerror(-Error));
@@ -361,7 +361,7 @@ static int PrunePostProcess__(struct BifrostHeap Stack[], int DirFd, const char 
 		}
 
 		if (New > Stack[0].Cap) {
-			Error = BifrostMemAlloc((void **)&Stack[0].Ptr, &Stack[0].Cap, 1, New, BIFROST_MEM_RALLOC);
+			Error = BifrostMemAlloc(&Stack[0].Ptr, &Stack[0].Cap, 1, New, BIFROST_MEM_RALLOC);
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to reallocate memory: %s.\n", PRUNE, strerror(-Error));
@@ -398,7 +398,7 @@ static int PrunePostProcess__(struct BifrostHeap Stack[], int DirFd, const char 
 		}
 
 		if (Len > Stack[0].Cap) {
-			Error = BifrostMemAlloc((void **)&Stack[0].Ptr, &Stack[0].Cap, 1, Len, BIFROST_MEM_RALLOC);
+			Error = BifrostMemAlloc(&Stack[0].Ptr, &Stack[0].Cap, 1, Len, BIFROST_MEM_RALLOC);
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to reallocate memory: %s.\n", PRUNE, strerror(-Error));
@@ -488,7 +488,7 @@ static int Prune__(struct BifrostHeap Stack[], int DirFd, const char *InpPath, c
 	size_t New = Stack[1].Len + 1 + BifrostAlignLen(Valid.Cap, sizeof(Valid.Ptr[0]), __alignof__(Valid.Ptr[0])) + BifrostAlignLen(Inval.Cap, sizeof(Inval.Ptr[0]), __alignof__(Inval.Ptr[0]));
 
 	if (New > Stack[1].Cap) {
-		Error = BifrostMemAlloc((void **)&Stack[1].Ptr, &Stack[1].Cap, 1, New, BIFROST_MEM_RALLOC);
+		Error = BifrostMemAlloc(&Stack[1].Ptr, &Stack[1].Cap, 1, New, BIFROST_MEM_RALLOC);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to reallocate memory: %s.\n", PRUNE, strerror(-Error));

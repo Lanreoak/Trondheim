@@ -68,7 +68,7 @@ static int RunParseEnv__(struct BifrostHeap Stack[], struct RunEnv Env[], struct
 
 	for (size_t Index = 0; Index < 2; Index += 1) {
 		if (Env[Index].Len + 1 > Env[Index].Cap) {
-			Error = BifrostMemAlloc((void **)&Env[Index].Ptr, &Env[Index].Cap, sizeof(Env[Index].Ptr[0]), (BIFROST_BUFSIZE > Env[Index].Len + 1) ? BIFROST_BUFSIZE : (Env[Index].Len + 1) * 2, BIFROST_MEM_RALLOC);
+			Error = BifrostMemAlloc(&Env[Index].Ptr, &Env[Index].Cap, sizeof(Env[Index].Ptr[0]), (BIFROST_BUFSIZE > Env[Index].Len + 1) ? BIFROST_BUFSIZE : (Env[Index].Len + 1) * 2, BIFROST_MEM_RALLOC);
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to allocate memory for directive '%s:%s': %s.\n", RUN, OptRes->Option, OptRes->OptArg, strerror(-Error));
