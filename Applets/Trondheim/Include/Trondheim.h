@@ -26,11 +26,11 @@
 //+=============================================================================================================+
 //| Version guards.                                                                                             |
 //+=============================================================================================================+
-#if (APOLLO_VERSION != 20261003L)
+#if (APOLLO_VERSION != 20261018L)
 	#error "Unsupported libApollo version detected."
 #endif
 
-#if (BIFROST_VERSION != 20261003L)
+#if (BIFROST_VERSION != 20261018L)
 	#error "Unsupported libBifrost version detected."
 #endif
 
@@ -38,7 +38,7 @@
 //| Program information.                                                                                        |
 //+=============================================================================================================+
 #define TRONDHEIM "Trondheim"
-#define TRONDHEIM_VERSION "v2026.10.12"
+#define TRONDHEIM_VERSION "v2026.10.18"
 
 //+=============================================================================================================+
 //| Usage information.                                                                                          |

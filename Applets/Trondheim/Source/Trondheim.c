@@ -352,7 +352,7 @@ ResumeFunction:
 	}
 
 	if (UserOpt.List == 1) {
-		(void)BifrostHeapAppend((Stack[0].Len = 0, &Stack[0]), "%s: Built-in programs (%d):\n", TRONDHEIM, TRONDHEIM_APPLET_MAX);
+		(void)BifrostHeapAppend((Stack[0].Len = 0, &Stack[0]), "%s: Built-in programs (%zu):\n", TRONDHEIM, TRONDHEIM_APPLET_MAX);
 
 		for (size_t Index = 0; Index < TRONDHEIM_APPLET_MAX; Index += 1) {
 			(void)BifrostHeapAppend(&Stack[0], "%s%s", Applets[Index].Name, (Index + 1 == TRONDHEIM_APPLET_MAX) ? ".\n" : ", ");
