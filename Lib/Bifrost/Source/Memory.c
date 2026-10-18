@@ -52,7 +52,7 @@ static int BifrostHeapFormat__(struct BifrostHeap *Heap, const char *Format, va_
 	size_t New = (size_t)Len + Heap->Len + 1;
 
 	if (New > Heap->Cap) {
-		int Error = BifrostMemAlloc((void **)&Heap->Ptr, &Heap->Cap, 1, (BIFROST_BUFSIZE > New) ? BIFROST_BUFSIZE : New, BIFROST_MEM_RALLOC);
+		int Error = BifrostMemAlloc(&Heap->Ptr, &Heap->Cap, 1, (BIFROST_BUFSIZE > New) ? BIFROST_BUFSIZE : New, BIFROST_MEM_RALLOC);
 
 		if (Error < 0) {
 			return Error;
@@ -87,7 +87,7 @@ static inline void BifrostZeroMemory__(void *Ptr, size_t Len) {
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
 //| - Cap:                                                                                                      |
-//|   The amount of objects / elements required. Cap must be > 0 and < PTRDIFF_MAX.                             |
+//|   The amount of objects / elements required. Cap, (Cap * TypeSize) must be > 0 and < PTRDIFF_MAX.           |
 //|                                                                                                             |
 //| - TypeSize:                                                                                                 |
 //|   The size of the type of the required object, i.e., sizeof(T). TypeSize must be > 0 and < PTRDIFF_MAX.     |
@@ -122,7 +122,7 @@ size_t BifrostAlignLen(size_t Cap, size_t TypeSize, size_t Align) {
 //| function.                                                                                                   |
 //+=============================================================================================================+
 void *BifrostAlignPtr(void *Ptr, size_t Align) {
-	return (void *)((((unsigned long long int)Ptr + Align - 1) / Align) * Align);
+	return &((char *)Ptr)[(Align - ((unsigned long long int)Ptr % Align)) % Align];
 }
 
 //+=============================================================================================================+
@@ -223,14 +223,16 @@ int BifrostHeapWrite(struct BifrostHeap *Heap, int File, unsigned int Flag, cons
 //|   Fill the newly allocated memory range with zeroes.                                                        |
 //|                                                                                                             |
 //|   BIFROST_MEM_RALLOC                                                                                        |
-//|   (Re)allocate Ptr using realloc(3) instead of malloc(3).                                                   |
+//|   (Re)allocate memory for Ptr using realloc(3) instead of malloc(3).                                        |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-int BifrostMemAlloc(void **Ptr, size_t *Cap, size_t TypeSize, size_t NewCap, unsigned int Flag) {
+int BifrostMemAlloc(void *Ptr__, size_t *Cap, size_t TypeSize, size_t NewCap, unsigned int Flag) {
+	void **Ptr = (void **)Ptr__;
+
 	if ((Flag & BIFROST_MEM_RALLOC) == BIFROST_MEM_RALLOC) {
 		if (Ptr == NULL || Cap == NULL || *Cap >= NewCap || NewCap == 0 || NewCap >= PTRDIFF_MAX || TypeSize == 0 || TypeSize >= PTRDIFF_MAX) {
 			return -EINVAL;
