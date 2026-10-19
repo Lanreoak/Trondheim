@@ -643,10 +643,7 @@ int CreateMain(struct BifrostHeap Stack[], int Argc, char *Argv[]) {
 		},
 	};
 
-	struct ApolloOptRes OptRes = { 0 };
-	int Error = 0;
-
-	struct CreateOpt UserOpt = { 0 };
+	struct ApolloOptRes OptRes = { 0 }; struct CreateOpt UserOpt = { 0 }; int Error = 0;
 
 	for (uintmax_t Parsed = 0; /* (* ~ *) */; /* ( * .*) */) {
 		switch (ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) {

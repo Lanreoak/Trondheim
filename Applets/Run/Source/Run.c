@@ -416,10 +416,7 @@ static int RunMain__(struct BifrostHeap Stack[], struct RunEnv Env[], int Argc, 
 		},
 	};
 
-	struct ApolloOptRes OptRes = { 0 };
-	int Error = 0;
-
-	struct RunOpt UserOpt = { 0 };
+	struct ApolloOptRes OptRes = { 0 }; struct RunOpt UserOpt = { 0 }; int Error = 0;
 
 	while (1) {
 		switch (ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), APOLLO_PARSE_SUBCOMMAND)) {
