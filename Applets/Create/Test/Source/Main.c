@@ -425,7 +425,49 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Create --filetype regular Cake.c --interactive.                                                    |
+	//| Create --filetype regular /Cake.c --verbose.                                                        |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-fregular", "/Cake.c", "--verbose", NULL },
+		NULL,
+		NULL,
+		"",
+		"Create: Failed to create regular file '/Cake.c': Permission denied." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Create --filetype regular /Cake.c --verbose --parent.                                               |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-fregular", "/Cake.c", "--verbose", NULL },
+		NULL,
+		NULL,
+		"",
+		"Create: Failed to create regular file '/Cake.c': Permission denied." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Create --filetype regular /Cake.c/ --verbose --parent.                                              |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-fregular", "/Cake.c/", "--verbose", NULL },
+		NULL,
+		NULL,
+		"",
+		"Create: Failed to create regular file '/Cake.c/': Is a directory." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Create --filetype regular Cake.c --interactive.                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
@@ -539,7 +581,6 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		TRONDHEIM_EXIT_SUCCESS
 	);
 
-
 	//+=====================================================================================================+
 	//| Create --mode 700 --filetype fifo --verbose 'CreateFolder/OutputPipe'.                              |
 	//+=====================================================================================================+
@@ -560,7 +601,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			NULL,
 			NULL,
 			"",
-			"Create: Failed to open target directory 'CreateFolder/Output': 'No such file or directory'." TAIL,
+			"Create: Failed to open target directory 'CreateFolder/Output/': 'No such file or directory'." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);

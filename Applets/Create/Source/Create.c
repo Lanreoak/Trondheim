@@ -507,10 +507,6 @@ static int Create__(struct BifrostHeap Stack[], char *Ptr[], size_t Len, struct 
 			ExitCode = TRONDHEIM_EXIT_FAILURE; continue;
 		}
 
-		if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
-			Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
-		}
-
 		if (UserOpt.Parent == 1) {
 			Error = BifrostCreateDir(&Stack[0], Stack[1].Ptr, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH, BIFROST_PATH_CREATEALL);
 
