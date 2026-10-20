@@ -27,7 +27,7 @@
 #define RESULTS "Applets/Prune/Test/Utils"
 
 static void PruneReadHelper__(struct BifrostHeap *Heap, const char *Path) {
-	int File = BifrostOpen(Heap, Path, O_RDONLY | O_NONBLOCK, 0, 0);
+	int File = BifrostOpen(Heap, Path, O_RDONLY | O_NONBLOCK, 0);
 
 	if (File < 0) {
 		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open '%s': %s.\n", PRUNE, Path, strerror(-File));
@@ -501,7 +501,7 @@ int main(void) {
 	RunTest__(Stack);
 
 	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
-		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+		BifrostFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
 	}
 
 	return 0;

@@ -34,7 +34,7 @@ int main(int Argc, char *Argv[]) {
 	Argc = RunMain(Stack, Argc, Argv);
 
 	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
-		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+		BifrostFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
 	}
 
 	return Argc;

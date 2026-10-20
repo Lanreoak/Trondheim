@@ -40,7 +40,7 @@ static int TestDirname__(struct BifrostHeap *Heap, struct BifrostHeap *Reap, str
 
 	size_t Len = strlen(Arg.Dirname);
 
-	if (Len != Heap->Len || memcmp(Arg.Dirname, Heap->Ptr, Heap->Len + 1) != 0) {
+	if (Len != Heap->Len || strcmp(Arg.Dirname, Heap->Ptr) != 0) {
 		(void)BifrostHeapWrite(Reap, STDERR_FILENO, 0,
 			"[-] TEST FAILED: Failed to resolve '%s' dirname\n"
 			"\t+=======================================================================================================+\n"
@@ -70,7 +70,7 @@ static int TestDirname__(struct BifrostHeap *Heap, struct BifrostHeap *Reap, str
 
 	Len = strlen(Arg.Basename);
 
-	if (Len != Heap->Len || memcmp(Arg.Basename, Heap->Ptr, Heap->Len + 1) != 0) {
+	if (Len != Heap->Len || strcmp(Arg.Basename, Heap->Ptr) != 0) {
 		(void)BifrostHeapWrite(Reap, STDERR_FILENO, 0,
 			"[-] TEST FAILED: Failed to resolve '%s' basename\n"
 			"\t+=======================================================================================================+\n"
@@ -98,17 +98,17 @@ static void RunTest__(struct BifrostHeap *Heap) {
 	struct TestArg Args[] = {
 		{
 			.Filepath = "/home/user/Untitled",
-			.Dirname  = "/home/user/",
+			.Dirname  = "/home/user",
 			.Basename = "Untitled",
 		},
 		{
 			.Filepath = "/home/user/Untitled/",
-			.Dirname  = "/home/user/",
+			.Dirname  = "/home/user",
 			.Basename = "Untitled/",
 		},
 		{
 			.Filepath = "/home/user/Untitled////",
-			.Dirname  = "/home/user/",
+			.Dirname  = "/home/user",
 			.Basename = "Untitled/",
 		},
 		{
@@ -118,7 +118,7 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		},
 		{
 			.Filepath = "bin////////////////////////////////////////////////////////////////////////////////",
-			.Dirname  = "./",
+			.Dirname  = ".",
 			.Basename = "bin/",
 		},
 		{
@@ -138,42 +138,82 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		},
 		{
 			.Filepath = ".",
-			.Dirname  = "./",
+			.Dirname  = ".",
 			.Basename = ".",
 		},
 		{
 			.Filepath = "..",
-			.Dirname  = "./",
+			.Dirname  = ".",
 			.Basename = "..",
 		},
 		{
+			.Filepath = "../..",
+			.Dirname  = "..",
+			.Basename = "..",
+		},
+		{
+			.Filepath = "../../..",
+			.Dirname  = "../..",
+			.Basename = "..",
+		},
+		{
+			.Filepath = "../",
+			.Dirname  = ".",
+			.Basename = "../",
+		},
+		{
+			.Filepath = "../../",
+			.Dirname  = "..",
+			.Basename = "../",
+		},
+		{
+			.Filepath = "../../../",
+			.Dirname  = "../..",
+			.Basename = "../",
+		},
+		{
 			.Filepath = "./",
-			.Dirname  = "./",
-			.Basename = "./",
+			.Dirname  = ".",
+			.Basename = ".",
 		},
 		{
 			.Filepath = "././",
-			.Dirname  = "./",
-			.Basename = "./",
+			.Dirname  = ".",
+			.Basename = ".",
 		},
 		{
 			.Filepath = "./././",
-			.Dirname  = "././",
-			.Basename = "./",
+			.Dirname  = ".",
+			.Basename = ".",
 		},
 		{
-			.Filepath = "././././",
-			.Dirname  = "./././",
-			.Basename = "./",
+			.Filepath = ".",
+			.Dirname  = ".",
+			.Basename = ".",
+		},
+		{
+			.Filepath = "./.",
+			.Dirname  = ".",
+			.Basename = ".",
+		},
+		{
+			.Filepath = "././.",
+			.Dirname  = ".",
+			.Basename = ".",
+		},
+		{
+			.Filepath = "./..",
+			.Dirname  = ".",
+			.Basename = "..",
 		},
 		{
 			.Filepath = "./../",
-			.Dirname  = "./",
+			.Dirname  = ".",
 			.Basename = "../",
 		},
 		{
 			.Filepath = "Test",
-			.Dirname  = "./",
+			.Dirname  = ".",
 			.Basename = "Test",
 		},
 		{
@@ -183,22 +223,22 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		},
 		{
 			.Filepath = "Documents/Dir//file.txt",
-			.Dirname  = "Documents/Dir//",
+			.Dirname  = "Documents/Dir",
 			.Basename = "file.txt",
 		},
 		{
 			.Filepath = "Documents/file.txt",
-			.Dirname  = "Documents/",
+			.Dirname  = "Documents",
 			.Basename = "file.txt",
 		},
 		{
 			.Filepath = "/home//user///Documents//file.txt",
-			.Dirname  = "/home//user///Documents//",
+			.Dirname  = "/home/user/Documents",
 			.Basename = "file.txt",
 		},
 		{
 			.Filepath = "//server/share/file",
-			.Dirname  = "//server/share/",
+			.Dirname  = "//server/share",
 			.Basename = "file",
 		},
 		{
@@ -208,37 +248,47 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		},
 		{
 			.Filepath = ".bashrc",
-			.Dirname  = "./",
+			.Dirname  = ".",
 			.Basename = ".bashrc",
 		},
 		{
 			.Filepath = "/home/user/.config/",
-			.Dirname  = "/home/user/",
+			.Dirname  = "/home/user",
 			.Basename = ".config/",
 		},
 		{
 			.Filepath = "/home/user/..",
-			.Dirname  = "/home/user/",
+			.Dirname  = "/home/user",
 			.Basename = "..",
 		},
 		{
+			.Filepath = "/home/user/../",
+			.Dirname  = "/home/user",
+			.Basename = "../",
+		},
+		{
 			.Filepath = "/home/user/Documents/.",
-			.Dirname  = "/home/user/Documents/",
-			.Basename = ".",
+			.Dirname  = "/home/user",
+			.Basename = "Documents/",
+		},
+		{
+			.Filepath = "/home/user/Documents/./.",
+			.Dirname  = "/home/user",
+			.Basename = "Documents/",
 		},
 		{
 			.Filepath = "/home/user/Saved Files/file 1.txt",
-			.Dirname  = "/home/user/Saved Files/",
+			.Dirname  = "/home/user/Saved Files",
 			.Basename = "file 1.txt",
 		},
 		{
 			.Filepath = "Testing/Test1/Test2/../..",
-			.Dirname  = "Testing/Test1/Test2/../",
+			.Dirname  = "Testing/Test1/Test2/..",
 			.Basename = "..",
 		},
 		{
 			.Filepath = "Does/Not//////////Exist////At////All",
-			.Dirname  = "Does/Not//////////Exist////At////",
+			.Dirname  = "Does/Not/Exist/At",
 			.Basename = "All",
 		},
 	};
@@ -249,11 +299,11 @@ static void RunTest__(struct BifrostHeap *Heap) {
 		(void)TestDirname__(Heap, &Reap, Args[Index]);
 	}
 
-	BifrostMemFree(Reap.Ptr, Reap.Cap, 1, BIFROST_MEM_ZEROED);
+	BifrostFree(Reap.Ptr, Reap.Cap, 1, BIFROST_MEM_ZEROED);
 }
 
 int main(void) {
 	struct BifrostHeap Heap = { 0 };
-	return RunTest__(&Heap), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), 0;
+	return RunTest__(&Heap), BifrostFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), 0;
 }
 

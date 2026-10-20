@@ -520,7 +520,7 @@ static int Create__(struct BifrostHeap Stack[], char *Ptr[], size_t Len, struct 
 			}
 		}
 
-		DirFd = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0, 0);
+		DirFd = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0);
 
 		if (DirFd < 0) {
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open target directory '%s': '%s'.\n", CREATE, Stack[1].Ptr, strerror(-DirFd));

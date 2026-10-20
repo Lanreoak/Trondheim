@@ -31,11 +31,11 @@
 //+=============================================================================================================+
 //| Version guards.                                                                                             |
 //+=============================================================================================================+
-#if (APOLLO_VERSION != 20261018L)
+#if (APOLLO_VERSION != 20261020L)
 	#error "Unsupported libApollo version detected."
 #endif
 
-#if (BIFROST_VERSION != 20261018L)
+#if (BIFROST_VERSION != 20261020L)
 	#error "Unsupported libBifrost version detected."
 #endif
 
@@ -43,7 +43,7 @@
 //| Program information.                                                                                        |
 //+=============================================================================================================+
 #define CAKE "Cake"
-#define CAKE_VERSION "v2026.10.18"
+#define CAKE_VERSION "v2026.10.20"
 
 //+=============================================================================================================+
 //| Generic compiler flags.                                                                                     |
@@ -473,7 +473,7 @@ static int CakeAppendStr__(struct CakeArray *Array, ... /* (char *) */) {
 	va_list Args; size_t New = Array->Len + 1; for (va_start(Args, Array); va_arg(Args, char *) != NULL; New += 1) {} va_end(Args);
 
 	if (New > Array->Cap) {
-		int Error = BifrostMemAlloc(&Array->Ptr, &Array->Cap, sizeof(Array->Ptr[0]), (BIFROST_BUFSIZE > New * 2) ? BIFROST_BUFSIZE : New * 2, BIFROST_MEM_RALLOC);
+		int Error = BifrostAlloc(&Array->Ptr, &Array->Cap, sizeof(Array->Ptr[0]), (BIFROST_BUFSIZE > New * 2) ? BIFROST_BUFSIZE : New * 2, BIFROST_MEM_RALLOC);
 
 		if (Error < 0) {
 			return Error;
@@ -508,7 +508,7 @@ static int CakeAppendArr__(struct CakeArray *Array, ... /* (char *[]) */) {
 		for (Index = 0, New = Array->Len + 1; Ptr[Index] != NULL; New += 1, Index += 1);
 
 		if (New > Array->Cap) {
-			Error = BifrostMemAlloc(&Array->Ptr, &Array->Cap, sizeof(Array->Ptr[0]), (BIFROST_BUFSIZE > New * 2) ? BIFROST_BUFSIZE : New * 2, BIFROST_MEM_RALLOC);
+			Error = BifrostAlloc(&Array->Ptr, &Array->Cap, sizeof(Array->Ptr[0]), (BIFROST_BUFSIZE > New * 2) ? BIFROST_BUFSIZE : New * 2, BIFROST_MEM_RALLOC);
 
 			if (Error < 0) {
 				return Error;
@@ -640,7 +640,7 @@ static int CakeCompile__(struct BifrostHeap Stack[], struct CakeArray *Array, in
 
 	// Source files.
 	{
-		int OutFd = BifrostOpenat(&Stack[0], DirFd, Overview, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH, 0);
+		int OutFd = BifrostOpenat(&Stack[0], DirFd, Overview, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH);
 
 		if (OutFd < 0) {
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open '%s' in '%s': %s.\n", CAKE, Overview, Target.Path, strerror(-Error));
@@ -916,7 +916,7 @@ ResumeFunction:
 		return CAKE_EXIT_FAILURE;
 	}
 
-	int DirFd = BifrostOpen(&Stack[0], Target.Path, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0, 0);
+	int DirFd = BifrostOpen(&Stack[0], Target.Path, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0);
 
 	if (DirFd < 0) {
 		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open build directory '%s': %s.\n", CAKE, Target.Path, strerror(-DirFd));
@@ -948,8 +948,8 @@ int main(int Argc, char *Argv[]) {
 	struct CakeArray Array = { 0 }; Argc = CakeMain__(Stack, &Array, Argc, Argv);
 
 	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
-		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+		BifrostFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
 	}
 
-	return BifrostMemFree(Array.Ptr, Array.Cap, sizeof(Array.Ptr[0]), 0), Argc;
+	return BifrostFree(Array.Ptr, Array.Cap, sizeof(Array.Ptr[0]), 0), Argc;
 }

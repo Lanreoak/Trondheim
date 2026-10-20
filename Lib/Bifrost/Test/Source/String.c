@@ -103,6 +103,18 @@ static void RunTest__(struct BifrostHeap *Heap) {
 
 	struct TestArgs Args[] = {
 		{
+			.Ptr = "",
+			.OutL = (char *[]) { "", NULL },
+			.OutR = (char *[]) { "", NULL },
+			.Delim = "/",
+		},
+		{
+			.Ptr = "/",
+			.OutL = (char *[]) { "", "", NULL },
+			.OutR = (char *[]) { "", "", NULL },
+			.Delim = "/",
+		},
+		{
 			.Ptr = "/home/user/Testing/",
 			.OutL = (char *[]) { "", "home", "user", "Testing", "", NULL },
 			.OutR = (char *[]) { "", "Testing", "user", "home", "", NULL },
@@ -191,5 +203,5 @@ static void RunTest__(struct BifrostHeap *Heap) {
 
 int main(void) {
 	struct BifrostHeap Heap = { 0 };
-	return RunTest__(&Heap), BifrostMemFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), 0;
+	return RunTest__(&Heap), BifrostFree(Heap.Ptr, Heap.Cap, 1, BIFROST_MEM_ZEROED), 0;
 }

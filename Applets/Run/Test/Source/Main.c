@@ -761,7 +761,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		);
 
 		{
-			int ErrFd = BifrostOpen(&Stack[0], Stderr, O_RDONLY, 0, 0);
+			int ErrFd = BifrostOpen(&Stack[0], Stderr, O_RDONLY, 0);
 
 			if (ErrFd < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Stderr, strerror(-ErrFd));
@@ -801,7 +801,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		}
 
 		{
-			int OutFd = BifrostOpen(&Stack[0], Stdout, O_RDONLY, 0, 0);
+			int OutFd = BifrostOpen(&Stack[0], Stdout, O_RDONLY, 0);
 
 			if (OutFd < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Stdout, strerror(-OutFd));
@@ -887,7 +887,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		);
 
 		{
-			int ErrFd = BifrostOpen(&Stack[0], Stderr, O_RDONLY, 0, 0);
+			int ErrFd = BifrostOpen(&Stack[0], Stderr, O_RDONLY, 0);
 
 			if (ErrFd < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Stderr, strerror(-ErrFd));
@@ -927,7 +927,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		}
 
 		{
-			int OutFd = BifrostOpen(&Stack[0], Stdout, O_RDONLY, 0, 0);
+			int OutFd = BifrostOpen(&Stack[0], Stdout, O_RDONLY, 0);
 
 			if (OutFd < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Stdout, strerror(-OutFd));
@@ -990,7 +990,7 @@ int main(void) {
 	RunTest__(Stack);
 
 	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
-		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+		BifrostFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
 	}
 
 	return 0;

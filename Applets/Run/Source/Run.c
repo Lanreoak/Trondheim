@@ -68,7 +68,7 @@ static int RunParseEnv__(struct BifrostHeap Stack[], struct RunEnv Env[], struct
 
 	for (size_t Index = 0; Index < 2; Index += 1) {
 		if (Env[Index].Len + 1 > Env[Index].Cap) {
-			Error = BifrostMemAlloc(&Env[Index].Ptr, &Env[Index].Cap, sizeof(Env[Index].Ptr[0]), (BIFROST_BUFSIZE > Env[Index].Len + 1) ? BIFROST_BUFSIZE : (Env[Index].Len + 1) * 2, BIFROST_MEM_RALLOC);
+			Error = BifrostAlloc(&Env[Index].Ptr, &Env[Index].Cap, sizeof(Env[Index].Ptr[0]), (BIFROST_BUFSIZE > Env[Index].Len + 1) ? BIFROST_BUFSIZE : (Env[Index].Len + 1) * 2, BIFROST_MEM_RALLOC);
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to allocate memory for directive '%s:%s': %s.\n", RUN, OptRes->Option, OptRes->OptArg, strerror(-Error));
@@ -129,7 +129,7 @@ static int RunSearchPath__(struct BifrostHeap Stack[], const char *Program) {
 			return Error;
 		}
 
-		Error = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_NONBLOCK, 0, 0);
+		Error = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_NONBLOCK, 0);
 
 		if (Error == -ENOENT) {
 			continue;
@@ -259,7 +259,7 @@ static int Run__(struct BifrostHeap Stack[], char *Argv[], char *Envp[], struct 
 			}
 		}
 
-		Error = BifrostOpen(&Stack[0], Stdio[Index].Path, O_RDWR | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR, 0);
+		Error = BifrostOpen(&Stack[0], Stdio[Index].Path, O_RDWR | O_CREAT | O_TRUNC, S_IRUSR | S_IWUSR);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open %s '%s': %s.\n", RUN, Stdio[Index].Info, Stdio[Index].Path, strerror(-Error));
@@ -281,7 +281,7 @@ static int Run__(struct BifrostHeap Stack[], char *Argv[], char *Envp[], struct 
 	}
 
 	if (Argv[0][0] != BIFROST_PATHSEP[0]) {
-		int BinFd = BifrostOpen(&Stack[0], Argv[0], O_RDONLY | O_NONBLOCK, 0, 0);
+		int BinFd = BifrostOpen(&Stack[0], Argv[0], O_RDONLY | O_NONBLOCK, 0);
 
 		if (BinFd < 0) {
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open '%s': %s.\n", RUN, Argv[0], strerror(-BinFd));
@@ -576,7 +576,7 @@ int RunMain(struct BifrostHeap Stack[], int Argc, char *Argv[]) {
 	Argc = RunMain__(Stack, Env, Argc, Argv);
 
 	for (size_t Index = 0; Index < sizeof(Env) / sizeof(Env[0]); Index += 1) {
-		BifrostMemFree(Env[Index].Ptr, Env[Index].Cap, sizeof(Env[Index].Ptr[0]), 0);
+		BifrostFree(Env[Index].Ptr, Env[Index].Cap, sizeof(Env[Index].Ptr[0]), 0);
 	}
 
 	return Argc;

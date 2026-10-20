@@ -660,14 +660,14 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			return;
 		}
 
-		int File = BifrostOpen(&Stack[0], Applet, O_RDONLY | O_DIRECTORY, 0, BIFROST_PATH_SKIPBNAME);
+		Error = BifrostDirname(&Stack[2], Applet);
 
-		if (File < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-File));
+		if (Error < 0 || (Error = BifrostOpen(&Stack[0], Stack[2].Ptr, O_RDONLY | O_DIRECTORY, 0)) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-Error));
 			return;
 		}
 
-		Error = BifrostGetPath(&Stack[2], File), close(File);
+		int File = Error; Error = BifrostGetPath(&Stack[2], File), close(File);
 
 		if (Error < 0 || (Error = BifrostHeapAppend(&Stack[2], "%s%s", BIFROST_PATHSEP, Applet)) < 0) {
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to get absolute filepath of '%s': %s.\n", Applet, strerror(-Error));
@@ -702,14 +702,14 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			return;
 		}
 
-		int File = BifrostOpen(&Stack[0], Applet, O_RDONLY | O_DIRECTORY, 0, BIFROST_PATH_SKIPBNAME);
+		Error = BifrostDirname(&Stack[2], Applet);
 
-		if (File < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-File));
+		if (Error < 0 || (Error = BifrostOpen(&Stack[0], Stack[2].Ptr, O_RDONLY | O_DIRECTORY, 0)) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-Error));
 			return;
 		}
 
-		Error = BifrostGetPath(&Stack[2], File), close(File);
+		int File = Error; Error = BifrostGetPath(&Stack[2], File), close(File);
 
 		if (Error < 0 || (Error = BifrostHeapAppend(&Stack[2], "%s%s", BIFROST_PATHSEP, Applet)) < 0) {
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to get absolute filepath of '%s': %s.\n", Applet, strerror(-Error));
@@ -744,14 +744,14 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			return;
 		}
 
-		int File = BifrostOpen(&Stack[0], Applet, O_RDONLY | O_DIRECTORY, 0, BIFROST_PATH_SKIPBNAME);
+		Error = BifrostDirname(&Stack[2], Applet);
 
-		if (File < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-File));
+		if (Error < 0 || (Error = BifrostOpen(&Stack[0], Stack[2].Ptr, O_RDONLY | O_DIRECTORY, 0)) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-Error));
 			return;
 		}
 
-		Error = BifrostGetPath(&Stack[2], File), close(File);
+		int File = Error; Error = BifrostGetPath(&Stack[2], File), close(File);
 
 		if (Error < 0 || (Error = BifrostHeapAppend(&Stack[2], "%s%s", BIFROST_PATHSEP, Applet)) < 0) {
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to get absolute filepath of '%s': %s.\n", Applet, strerror(-Error));
@@ -786,14 +786,14 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			return;
 		}
 
-		int File = BifrostOpen(&Stack[0], Applet, O_RDONLY | O_DIRECTORY, 0, BIFROST_PATH_SKIPBNAME);
+		Error = BifrostDirname(&Stack[2], Applet);
 
-		if (File < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-File));
+		if (Error < 0 || (Error = BifrostOpen(&Stack[0], Stack[2].Ptr, O_RDONLY | O_DIRECTORY, 0)) < 0) {
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open '%s': %s.\n", Applet, strerror(-Error));
 			return;
 		}
 
-		Error = BifrostGetPath(&Stack[2], File), close(File);
+		int File = Error; Error = BifrostGetPath(&Stack[2], File), close(File);
 
 		if (Error < 0 || (Error = BifrostHeapAppend(&Stack[2], "%s%s", BIFROST_PATHSEP, Applet)) < 0) {
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to get absolute filepath of '%s': %s.\n", Applet, strerror(-Error));
@@ -853,7 +853,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
-		int File = BifrostOpen(&Stack[0], "TestFolder", O_RDONLY | O_DIRECTORY, 0, 0);
+		int File = BifrostOpen(&Stack[0], "TestFolder", O_RDONLY | O_DIRECTORY, 0);
 
 		if (File < 0) {
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "Failed to open 'TestFolder': %s.\n", strerror(-File));
@@ -1067,7 +1067,7 @@ int main(void) {
 	RunTest__(Stack);
 
 	for (size_t Index = 0; Index < sizeof(Stack) / sizeof(Stack[0]); Index += 1) {
-		BifrostMemFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
+		BifrostFree(Stack[Index].Ptr, Stack[Index].Cap, 1, BIFROST_MEM_ZEROED);
 	}
 
 	return 0;

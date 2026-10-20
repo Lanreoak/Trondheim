@@ -98,17 +98,17 @@ static int TrondheimCloneExec__(struct BifrostHeap Stack[], int DirFd, int *SrcF
 		return Error;
 	}
 
-	Error = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_NOFOLLOW, 0, 0);
+	Error = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_NOFOLLOW, 0);
 
 	if (Error < 0) {
 		return Error;
 	}
 
-	*SrcFd = Error, Error = BifrostOpenat(&Stack[0], DirFd, TRONDHEIM, O_RDONLY | O_NOFOLLOW, 0, 0);
+	*SrcFd = Error, Error = BifrostOpenat(&Stack[0], DirFd, TRONDHEIM, O_RDONLY | O_NOFOLLOW, 0);
 
 	if (Error < 0) {
 		if (Error == -ENOENT) {
-			Error = BifrostOpenat(&Stack[0], DirFd, TRONDHEIM, O_WRONLY | O_CREAT | O_EXCL, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH, 0);
+			Error = BifrostOpenat(&Stack[0], DirFd, TRONDHEIM, O_WRONLY | O_CREAT | O_EXCL, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
 		}
 	}
 	else {
@@ -122,7 +122,7 @@ static int TrondheimCloneExec__(struct BifrostHeap Stack[], int DirFd, int *SrcF
 			return 0;
 		}
 
-		(void)close(*DstFd), Error = BifrostOpenat(&Stack[0], DirFd, TRONDHEIM, O_WRONLY | O_NOFOLLOW | O_TRUNC, 0, 0);
+		(void)close(*DstFd), Error = BifrostOpenat(&Stack[0], DirFd, TRONDHEIM, O_WRONLY | O_NOFOLLOW | O_TRUNC, 0);
 	}
 
 	return (Error < 0) ? Error : (*DstFd = Error, ((Error = BifrostRead((Stack[0].Len = 0, &Stack[0]), 0, *SrcFd, BIFROST_IO_SIZEHINT)) < 0) ? Error : BifrostWrite(Stack[0].Ptr, Stack[0].Len, *DstFd, BIFROST_IO_SYNCDATA));
@@ -375,7 +375,7 @@ ResumeFunction:
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
-		int DirFd = BifrostOpen(&Stack[0], UserOpt.Install.Arg, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0, 0);
+		int DirFd = BifrostOpen(&Stack[0], UserOpt.Install.Arg, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0);
 
 		if (DirFd < 0) {
 			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open target directory '%s': %s.\n", TRONDHEIM, UserOpt.Install.Arg, strerror(-DirFd));

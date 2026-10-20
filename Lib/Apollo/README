@@ -2,8 +2,8 @@
 | APOLLO |
 +========+
 
-Apollo is a fully featured, C99 compatible, zero dependency, zero allocation command-line argument parsing
-library with support for subcommands.
+Apollo is a fully featured, C99 compatible, no-libc, zero dependency, zero allocation command-line argument
+parsing library with support for subcommands.
 
 Apollo supports parsing option arguments pairs in the form --option=argument, --option argument, --option,
 -o argument -oargument, -o=argument, and so on.

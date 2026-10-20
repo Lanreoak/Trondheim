@@ -314,7 +314,7 @@ static int Swapfile__(struct BifrostHeap Stack[], int DirFd, const char *Path, l
 		return Error;
 	}
 
-	int File = BifrostOpenat(&Stack[0], DirFd, Stack[1].Ptr, O_WRONLY | O_CREAT | O_TRUNC | O_EXCL, S_IRUSR | S_IWUSR, 0);
+	int File = BifrostOpenat(&Stack[0], DirFd, Stack[1].Ptr, O_WRONLY | O_CREAT | O_TRUNC | O_EXCL, S_IRUSR | S_IWUSR);
 
 	if (File < 0) {
 		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create empty file '%s': %s.\n", SWAPFILE, Path, strerror(-File));
@@ -591,7 +591,7 @@ ResumeFunction:
 				}
 			}
 
-			int DirFd = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0, 0);
+			int DirFd = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0);
 
 			if (DirFd < 0) {
 				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to open target directory '%s': %s.\n", SWAPFILE, Stack[1].Ptr, strerror(-DirFd));
