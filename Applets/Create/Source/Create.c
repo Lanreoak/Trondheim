@@ -344,13 +344,6 @@ static int CreateClobber__(struct BifrostHeap Stack[], int DirFd, const char *Pa
 //|   The filepath of the file to create. Path must be passed in as a non-NULL pointer to a non-empty NUL       |
 //|   terminated string.                                                                                        |
 //|                                                                                                             |
-//| - Renamed:                                                                                                  |
-//|   The integer to use in tracking backup file creation. Renamed must be passed in as a non-NULL pointer.     |
-//|                                                                                                             |
-//| - Type:                                                                                                     |
-//|   The string in which to store the filetype of the newly created file. Type must be passed in as a          |
-//|   non-NULL pointer.                                                                                         |
-//|                                                                                                             |
 //| - UserOpt:                                                                                                  |
 //|   The structure containing the user specified options.                                                      |
 //+=============================================================================================================+
@@ -358,63 +351,65 @@ static int CreateClobber__(struct BifrostHeap Stack[], int DirFd, const char *Pa
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-static int CreateFile__(struct BifrostHeap Stack[], int DirFd, const char *Path, int *Renamed, const char **Type, struct CreateOpt UserOpt) {
-	int Error = CreateClobber__(Stack, DirFd, Path, Renamed, UserOpt);
+static int CreateFile__(struct BifrostHeap Stack[], int DirFd, const char *Path, struct CreateOpt UserOpt) {
+	int Renamed = 0; int Error = CreateClobber__(Stack, DirFd, Path, &Renamed, UserOpt);
 
 	if (Error != TRONDHEIM_EXIT_SUCCESS) {
 		return Error;
 	}
 
+	const char *Type = NULL;
+
 	switch (UserOpt.Type.Val) {
 		case CREATE_FT_BLOCKDEV:
 			Error = (mknodat(DirFd, Stack[1].Ptr, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH | S_IFBLK, makedev(UserOpt.Device.Major, UserOpt.Device.Minor)) < 0) ? -errno : 0;
-			*Type = "block device file";
+			Type = "block device file";
 			break;
 
 		case CREATE_FT_CHARDEV:
 			Error = (mknodat(DirFd, Stack[1].Ptr, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH | S_IFCHR, makedev(UserOpt.Device.Major, UserOpt.Device.Minor)) < 0) ? -errno : 0;
-			*Type = "character device file";
+			Type = "character device file";
 			break;
 
 		case CREATE_FT_DIRECTORY:
 			Error = (mkdirat(DirFd, Stack[1].Ptr, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH) < 0) ? -errno : 0;
-			*Type = "directory";
+			Type = "directory";
 			break;
 
 		case CREATE_FT_FIFO:
 			Error = (mknodat(DirFd, Stack[1].Ptr, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH | S_IFIFO, 0) < 0) ? -errno : 0;
-			*Type = "named pipe";
+			Type = "named pipe";
 			break;
 
 		case CREATE_FT_SYMLINK:
 			Error = (symlinkat(UserOpt.Target.Arg, DirFd, Stack[1].Ptr) < 0) ? -errno : 0;
-			*Type = "symbolic link";
+			Type = "symbolic link";
 			break;
 
 		case CREATE_FT_HARDLINK:
 			Error = (linkat(AT_FDCWD, UserOpt.Target.Arg, DirFd, Stack[1].Ptr, 0) < 0) ? -errno : 0;
-			*Type = "hard link";
+			Type = "hard link";
 			break;
 
 		case CREATE_FT_REGULAR:
 			Error = openat(DirFd, Stack[1].Ptr, O_WRONLY | O_CREAT | O_EXCL, S_IRUSR | S_IWUSR | S_IRGRP | S_IROTH), Error = (Error < 0) ? -errno : ((void)close(Error), 0);
-			*Type = "regular file";
+			Type = "regular file";
 			break;
 	}
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create %s '%s': %s.\n", CREATE, *Type, Path, strerror(-Error));
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to create %s '%s': %s.\n", CREATE, Type, Path, strerror(-Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
 	if (UserOpt.Owner.Opt != NULL) {
 		if (fchownat(DirFd, Stack[1].Ptr, (uid_t)UserOpt.Owner.Uid, (gid_t)UserOpt.Owner.Gid, AT_SYMLINK_NOFOLLOW) < 0) {
 			if (errno == ENOENT) {
-				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set file owner '%s' for %s '%s': Race condition detected.\n", CREATE, UserOpt.Owner.Arg, *Type, Path);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set file owner '%s' for %s '%s': Race condition detected.\n", CREATE, UserOpt.Owner.Arg, Type, Path);
 				return TRONDHEIM_EXIT_RACEERR;
 			}
 			else {
-				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set file owner '%s' for %s '%s': %s.\n", CREATE, UserOpt.Owner.Arg, *Type, Path, strerror(errno));
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set file owner '%s' for %s '%s': %s.\n", CREATE, UserOpt.Owner.Arg, Type, Path, strerror(errno));
 				return TRONDHEIM_EXIT_FAILURE;
 			}
 		}
@@ -423,13 +418,22 @@ static int CreateFile__(struct BifrostHeap Stack[], int DirFd, const char *Path,
 	if (UserOpt.Mode.Opt != NULL) {
 		if (fchmodat(DirFd, Stack[1].Ptr, (mode_t)UserOpt.Mode.Val, AT_SYMLINK_NOFOLLOW) < 0) {
 			if (errno == ENOENT) {
-				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set mode '%s' for %s '%s': Race condition detected.\n", CREATE, UserOpt.Mode.Arg, *Type, Path);
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set mode '%s' for %s '%s': Race condition detected.\n", CREATE, UserOpt.Mode.Arg, Type, Path);
 				return TRONDHEIM_EXIT_RACEERR;
 			}
 			else {
-				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set mode '%s' for %s '%s': %s.\n", CREATE, UserOpt.Mode.Arg, *Type, Path, strerror(errno));
+				(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to set mode '%s' for %s '%s': %s.\n", CREATE, UserOpt.Mode.Arg, Type, Path, strerror(errno));
 				return TRONDHEIM_EXIT_FAILURE;
 			}
+		}
+	}
+
+	if (UserOpt.Verbose == 1) {
+		if (Renamed == 1) {
+			(void)BifrostHeapWrite(&Stack[0], STDOUT_FILENO, 0, "%s: Created %s '%s' (Backup: '%s%s').\n", CREATE, Type, Path, Path, UserOpt.Backup.Arg);
+		}
+		else {
+			(void)BifrostHeapWrite(&Stack[0], STDOUT_FILENO, 0, "%s: Created %s '%s'.\n", CREATE, Type, Path);
 		}
 	}
 
@@ -497,7 +501,7 @@ static int Create__(struct BifrostHeap Stack[], char *Ptr[], size_t Len, struct 
 		}
 	}
 
-	const char *Path = NULL; const char *Type = NULL; int DirFd = 0; int Error = 0; int Renamed = 0; int ExitCode = TRONDHEIM_EXIT_SUCCESS;
+	const char *Path = NULL; int DirFd = 0; int Error = 0; int ExitCode = TRONDHEIM_EXIT_SUCCESS;
 
 	for (size_t Index = 0; Index < Len; Index += 1) {
 		Error = BifrostDirname(&Stack[1], Path = Ptr[Index]);
@@ -523,20 +527,7 @@ static int Create__(struct BifrostHeap Stack[], char *Ptr[], size_t Len, struct 
 			ExitCode = TRONDHEIM_EXIT_FAILURE; continue;
 		}
 
-		Error = CreateFile__(Stack, DirFd, Path, (Renamed = 0, &Renamed), &Type, UserOpt), close(DirFd);
-
-		if (Error != TRONDHEIM_EXIT_SUCCESS) {
-			ExitCode = Error; continue;
-		}
-
-		if (UserOpt.Verbose == 1) {
-			if (Renamed == 1) {
-				(void)BifrostHeapWrite(&Stack[0], STDOUT_FILENO, 0, "%s: Created %s '%s' (Backup: '%s%s').\n", CREATE, Type, Path, Path, UserOpt.Backup.Arg);
-			}
-			else {
-				(void)BifrostHeapWrite(&Stack[0], STDOUT_FILENO, 0, "%s: Created %s '%s'.\n", CREATE, Type, Path);
-			}
-		}
+		Error = CreateFile__(Stack, DirFd, Path, UserOpt), close(DirFd), ExitCode = (Error != TRONDHEIM_EXIT_SUCCESS) ? Error : ExitCode;
 	}
 
 	return ExitCode;
