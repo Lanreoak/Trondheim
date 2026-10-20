@@ -439,7 +439,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
-		(char *[]) { Stack[1].Ptr, CREATE, "-fregular", "/Cake.c", "--verbose", NULL },
+		(char *[]) { Stack[1].Ptr, CREATE, "-fregular", "/Cake.c", "--verbose", "--parent", NULL },
 		NULL,
 		NULL,
 		"",
@@ -449,11 +449,25 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Create --filetype regular /Cake.c/ --verbose --parent.                                              |
+	//| Create --filetype regular /Cake.c/ --verbose.                                                       |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
 		(char *[]) { Stack[1].Ptr, CREATE, "-fregular", "/Cake.c/", "--verbose", NULL },
+		NULL,
+		NULL,
+		"",
+		"Create: Failed to create regular file '/Cake.c/': Is a directory." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Create --filetype regular /Cake.c/ --verbose --parent.                                              |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, CREATE, "-fregular", "/Cake.c/", "--verbose", "--parent", NULL },
 		NULL,
 		NULL,
 		"",
@@ -597,7 +611,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 			NULL,
 			NULL,
 			"",
-			"Create: Failed to open target directory 'CreateFolder/Output/': 'No such file or directory'." TAIL,
+			"Create: Failed to open target directory 'CreateFolder/Output': 'No such file or directory'." TAIL,
 			"",
 			TRONDHEIM_EXIT_FAILURE
 		);
