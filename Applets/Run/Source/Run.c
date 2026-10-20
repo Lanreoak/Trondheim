@@ -15,6 +15,10 @@
 //| <https://www.gnu.org/licenses/>.                                                                            |
 //+=============================================================================================================+
 
+#if !defined(_POSIX_C_SOURCE)
+	#define _POSIX_C_SOURCE (200809L)
+#endif
+
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
@@ -119,26 +123,22 @@ static int RunSearchPath__(struct BifrostHeap Stack[], const char *Program) {
 	int Error = -ENOENT;
 
 	for (struct BifrostToken Token = { 0 }; BifrostSplit(&Token, Path.Ptr, Path.Len, ":") == 0; /* ( * .*) */) {
-		if (Token.Len != 0 && Token.Ptr[Token.Len - 1] == BIFROST_PATHSEP[0]) {
-			Token.Len -= 1;
+		if (Token.Len != 0) {
+			Error = BifrostHeapAppend((Stack[1].Len = 0, &Stack[1]), "%.*s%s%s", (int)Token.Len, Token.Ptr, (Token.Ptr[Token.Len - 1] == BIFROST_PATHSEP[0]) ? "" : BIFROST_PATHSEP, Program);
+
+			if (Error < 0) {
+				return Error;
+			}
+
+			Error = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_NONBLOCK, 0);
+
+			if (Error >= 0) {
+				return close(Error), 0;
+			}
 		}
-
-		Error = BifrostHeapAppend((Stack[1].Len = 0, &Stack[1]), "%.*s%s%s", (int)Token.Len, Token.Ptr, BIFROST_PATHSEP, Program);
-
-		if (Error < 0) {
-			return Error;
-		}
-
-		Error = BifrostOpen(&Stack[0], Stack[1].Ptr, O_RDONLY | O_NONBLOCK, 0);
-
-		if (Error == -ENOENT) {
-			continue;
-		}
-
-		return (Error != -ENOENT) ? Error : (close(Error), 0);
 	}
 
-	return Error;
+	return -ENOENT;
 }
 
 //+=============================================================================================================+
@@ -246,10 +246,6 @@ static int Run__(struct BifrostHeap Stack[], char *Argv[], char *Envp[], struct 
 			return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
 		}
 
-		if (Stack[1].Ptr[Stack[1].Len - 1] == BIFROST_PATHSEP[0]) {
-			Stack[1].Ptr[Stack[1].Len -= 1] = '\0';
-		}
-
 		if (UserOpt.Parent == 1) {
 			Error = BifrostCreateDir(&Stack[0], Stack[1].Ptr, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH, BIFROST_PATH_CREATEALL);
 
@@ -269,11 +265,11 @@ static int Run__(struct BifrostHeap Stack[], char *Argv[], char *Envp[], struct 
 		Stdio[Index].Ptr->File = Error;
 	}
 
-	if (UserOpt.Path == 1) {
+	if (UserOpt.FromPath.Arg == 1) {
 		Error = RunSearchPath__(Stack, Argv[0]);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to find '%s' in PATH: %s.\n", RUN, Argv[0], strerror(-Error));
+			(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to run '%s' from PATH: %s.\n", RUN, Argv[0], strerror(-Error));
 			return RunClose__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
 		}
 
@@ -315,7 +311,7 @@ static int Run__(struct BifrostHeap Stack[], char *Argv[], char *Envp[], struct 
 	Error = RunClose__(Stdinp, Stderr, Stdout, BifrostProcWait(Error));
 
 	if (Error < 0) {
-		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to wait for child process '%s': %s.\n", RUN, Argv[0], strerror(-Error));
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Failed to spawn child process '%s': %s.\n", RUN, Argv[0], strerror(-Error));
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
@@ -476,7 +472,7 @@ static int RunMain__(struct BifrostHeap Stack[], struct RunEnv Env[], int Argc, 
 				return Error;
 
 			case 'f':
-				UserOpt.Path = 1;
+				UserOpt.FromPath.Opt = OptRes.Option, UserOpt.FromPath.Arg = 1;
 				break;
 
 			case 'h':
@@ -532,6 +528,11 @@ ResumeFunction:
 
 	if (OptRes.PosLen == 0) {
 		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: No PROGRAM argument was specified.\n", RUN);
+		return TRONDHEIM_EXIT_FAILURE;
+	}
+
+	if (UserOpt.FromPath.Arg == 1 && OptRes.PosArg[0][0] == BIFROST_PATHSEP[0]) {
+		(void)BifrostHeapWrite(&Stack[0], STDERR_FILENO, 0, "%s: Cannot proceed: Absolute filepath '%s' specified with option '%s'.\n", RUN, OptRes.PosArg[0], UserOpt.FromPath.Opt);
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 

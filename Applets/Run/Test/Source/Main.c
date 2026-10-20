@@ -608,7 +608,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		NULL,
 		NULL,
 		"",
-		"Run: Failed to find '/bin/env' in PATH: No such file or directory." TAIL,
+		"Run: Cannot proceed: Absolute filepath '/bin/env' specified with option '--from-path'." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -653,6 +653,104 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"",
 		"",
 		TRONDHEIM_EXIT_SUCCESS
+	);
+
+	//+=====================================================================================================+
+	//| Run /dev/null.                                                                                      |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "/dev/null", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Failed to spawn child process '/dev/null': Permission denied." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run --from-path Create.                                                                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-f", "Create", NULL },
+		NULL,
+		NULL,
+		"",
+		"Create: Cannot proceed: No FILE argument was specified." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run --from-path aarch64-linux-android                                                               |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "-f", "aarch64-linux-android", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Failed to spawn child process '/usr/local/bin/aarch64-linux-android': Permission denied." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run /usr/local/bin/aarch64-linux-android                                                            |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "/usr/local/bin/aarch64-linux-android", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Failed to spawn child process '/usr/local/bin/aarch64-linux-android': Permission denied." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run /usr/local/bin/aarch64-linux-android/aarch64-linux-android30-clang.                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "/usr/local/bin/aarch64-linux-android/aarch64-linux-android30-clang", NULL },
+		NULL,
+		NULL,
+		"",
+		"clang: error: no input files" TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run --from-path aarch64-linux-android/aarch64-linux-android30-clang                                 |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--from-path", "aarch64-linux-android/aarch64-linux-android30-clang", NULL },
+		NULL,
+		NULL,
+		"",
+		"clang: error: no input files" TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Run --from-path aarch64-linux-android30-clang                                                       |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, RUN, "--from-path", "aarch64-linux-android30-clang", NULL },
+		NULL,
+		NULL,
+		"",
+		"Run: Failed to run 'aarch64-linux-android30-clang' from PATH: No such file or directory." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
 	);
 
 	//+=====================================================================================================+
