@@ -429,6 +429,62 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
+	//| Swapfile --size 2020m /Swapfile.                                                                    |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2020m", "/Swapfile", NULL },
+		NULL,
+		NULL,
+		"",
+		"Swapfile: Failed to create empty file '/Swapfile': Permission denied." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Swapfile --size 2020m /Swapfile/.                                                                   |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2020m", "/Swapfile/", NULL },
+		NULL,
+		NULL,
+		"",
+		"Swapfile: Failed to create empty file '/Swapfile/': Is a directory." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Swapfile --size 2020m /Swapfile --parent.                                                           |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2020m", "/Swapfile", "--parent", NULL },
+		NULL,
+		NULL,
+		"",
+		"Swapfile: Failed to create empty file '/Swapfile': Permission denied." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Swapfile --size 2020m /Swapfile/ --parent.                                                          |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2020m", "/Swapfile/", "--parent", NULL },
+		NULL,
+		NULL,
+		"",
+		"Swapfile: Failed to create empty file '/Swapfile/': Is a directory." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
 	//| Swapfile --size 2303m 'Output'.                                                                     |
 	//+=====================================================================================================+
 	{
