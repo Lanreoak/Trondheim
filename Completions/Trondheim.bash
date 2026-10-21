@@ -15,7 +15,10 @@
 #| <https://www.gnu.org/licenses/>.                                                                             |
 #+==============================================================================================================+
 
-_Applets="Create Prune Run Swapfile"
+#+==============================================================================================================+
+#| Built in programs.                                                                                           |
+#+==============================================================================================================+
+APPLETS="Create Prune Run Swapfile"
 
 _Create() {
 	if [[ "$cur" == "--" ]]; then
@@ -184,7 +187,7 @@ _Trondheim() {
 	local cur="${COMP_WORDS[COMP_CWORD]}"
 
 	if [[ $COMP_CWORD -eq 1 && "$cur" != -* ]] || [[ $COMP_CWORD -eq 2 && "$prev" == "--" ]]; then
-		COMPREPLY=($(compgen -W "${_Applets[*]}" -- "$cur"))
+		COMPREPLY=($(compgen -W "${APPLETS[*]}" -- "$cur"))
 		return
 	fi
 
@@ -195,6 +198,14 @@ _Trondheim() {
 		--parent
 		--verbose
 		--version"
+
+	if [[ ${COMP_WORDS[1]} == "--" ]]; then
+		prev="${COMP_WORDS[2]}"
+	fi
+
+	if [[ ${COMP_WORDS[1]} != -* ]]; then
+		prev="${COMP_WORDS[1]}"
+	fi
 
 	case "$prev" in
 		Create)
