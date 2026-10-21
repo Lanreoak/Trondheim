@@ -15,10 +15,6 @@
 //| <https://www.gnu.org/licenses/>.                                                                            |
 //+=============================================================================================================+
 
-#if !defined(_POSIX_C_SOURCE)
-	#define _POSIX_C_SOURCE (200809L)
-#endif
-
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
