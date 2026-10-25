@@ -335,7 +335,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
-		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "20000g", NULL },
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "1024g", NULL },
 		NULL,
 		NULL,
 		"",
@@ -349,25 +349,11 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
-		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "20000k", NULL },
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "1025g", NULL },
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Failed to parse directive '--size:20000k': Invalid argument." TAIL,
-		"",
-		TRONDHEIM_EXIT_FAILURE
-	);
-
-	//+=====================================================================================================+
-	//| Swapfile --size <SIZE>.                                                                             |
-	//+=====================================================================================================+
-	BifrostTestBin(
-		&Stack[0],
-		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "20000t", NULL },
-		NULL,
-		NULL,
-		"",
-		"Swapfile: Failed to parse directive '--size:20000t': Invalid argument." TAIL,
+		"Swapfile: Failed to parse directive '--size:1025g': Numerical result out of range." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -377,11 +363,67 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
-		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "20000", NULL },
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "1024m", NULL },
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Failed to parse directive '--size:20000': Invalid argument." TAIL,
+		"Swapfile: Cannot proceed: No FILE argument was specified." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Swapfile --size <SIZE>.                                                                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "1025m", NULL },
+		NULL,
+		NULL,
+		"",
+		"Swapfile: Failed to parse directive '--size:1025m': Numerical result out of range." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Swapfile --size <SIZE>.                                                                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "1024k", NULL },
+		NULL,
+		NULL,
+		"",
+		"Swapfile: Failed to parse directive '--size:1024k': Invalid argument." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Swapfile --size <SIZE>.                                                                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "1024t", NULL },
+		NULL,
+		NULL,
+		"",
+		"Swapfile: Failed to parse directive '--size:1024t': Invalid argument." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
+	//| Swapfile --size <SIZE>.                                                                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "1024", NULL },
+		NULL,
+		NULL,
+		"",
+		"Swapfile: Failed to parse directive '--size:1024': Invalid argument." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -429,11 +471,11 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Swapfile --size 2020m /Swapfile.                                                                    |
+	//| Swapfile --size 202m /Swapfile.                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
-		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2020m", "/Swapfile", NULL },
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "202m", "/Swapfile", NULL },
 		NULL,
 		NULL,
 		"",
@@ -443,11 +485,11 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Swapfile --size 2020m /Swapfile/.                                                                   |
+	//| Swapfile --size 202m /Swapfile/.                                                                    |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
-		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2020m", "/Swapfile/", NULL },
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "202m", "/Swapfile/", NULL },
 		NULL,
 		NULL,
 		"",
@@ -457,11 +499,11 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Swapfile --size 2020m /Swapfile --parent.                                                           |
+	//| Swapfile --size 202m /Swapfile --parent.                                                            |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
-		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2020m", "/Swapfile", "--parent", NULL },
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "202m", "/Swapfile", "--parent", NULL },
 		NULL,
 		NULL,
 		"",
@@ -471,11 +513,11 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Swapfile --size 2020m /Swapfile/ --parent.                                                          |
+	//| Swapfile --size 202m /Swapfile/ --parent.                                                           |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Stack[0],
-		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2020m", "/Swapfile/", "--parent", NULL },
+		(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "202m", "/Swapfile/", "--parent", NULL },
 		NULL,
 		NULL,
 		"",
@@ -485,14 +527,14 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	);
 
 	//+=====================================================================================================+
-	//| Swapfile --size 2303m 'Output'.                                                                     |
+	//| Swapfile --size 230m 'Output'.                                                                      |
 	//+=====================================================================================================+
 	{
 		char Output[] = "TestSwapfile";
 
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2303m", Output, Output, NULL },
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "230m", Output, Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -503,7 +545,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2303mib", Output, NULL },
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "230mib", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -514,7 +556,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 
 		BifrostTestBin(
 			&Stack[0],
-			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "2303mb", Output, NULL },
+			(char *[]) { Stack[1].Ptr, SWAPFILE, "--size", "230mb", Output, NULL },
 			NULL,
 			NULL,
 			"",
@@ -543,7 +585,7 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 	}
 
 	//+=====================================================================================================+
-	//| Swapfile --size 2303m --parent 'Output'.                                                            |
+	//| Swapfile --size <SIZE> --parent 'Output'.                                                           |
 	//+=====================================================================================================+
 	{
 		char Output[] = "TestDirectory/TestSwapfile";

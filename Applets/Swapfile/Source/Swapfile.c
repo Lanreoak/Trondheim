@@ -63,7 +63,7 @@ static int SwapfileParseSize__(uintmax_t *Parsed, char *Ptr, size_t Len) {
 				case 'g':
 				case 'm':
 					if (Index + 1 == Len || strcasecmp(&Ptr[Index + 1], "ib") == 0 || strcasecmp(&Ptr[Index + 1], "b") == 0) {
-						Ptr[Index] = '\0', Error = BifrostParseInt(Ptr, Parsed, 1, INT_MAX, 10), Ptr[Index] = Tmp;
+						Ptr[Index] = '\0', Error = BifrostParseInt(Ptr, Parsed, 1, 1024, 10), Ptr[Index] = Tmp;
 
 						if (Error == 0) {
 							*Parsed *= ((BifrostToLower(Tmp) == 'g') ? 1024 * 1024 * 1024 : 1024 * 1024);
