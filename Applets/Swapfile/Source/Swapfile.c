@@ -219,10 +219,10 @@ static int SwapfileCreateSwapfile__(int File, const char *Path, long int PageSiz
 		}
 	}
 	else {
-		char Zeroes[BIFROST_BUFSIZE] = { 0 };
+		char Zeroes[1 * 1024 * 1024UL] = { 0 };
 
-		for (size_t Size = UserOpt.Size.Val; Size > 0; Size -= BIFROST_BUFSIZE) {
-			Error = BifrostWrite(Zeroes, BIFROST_BUFSIZE, File, 0);
+		for (size_t Size = UserOpt.Size.Val; Size > 0; Size -= sizeof(Zeroes)) {
+			Error = BifrostWrite(Zeroes, sizeof(Zeroes), File, 0);
 
 			if (Error < 0) {
 				return Error;
