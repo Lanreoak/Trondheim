@@ -592,6 +592,245 @@ static void RunTest__(struct BifrostHeap Stack[]) {
 		"Commit: Argument [1]: '-'" TAIL,
 		0
 	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg .                                                                                |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: An argument is required for '--parse-arg' but none was supplied" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg m.                                                                               |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "m", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Invalid suboption 'm' in directive '--parse-arg:m'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg mo.                                                                              |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "-pmo", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Invalid suboption 'mo' in directive '-p:mo'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg mod.                                                                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "-p=mod", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Invalid suboption 'mod' in directive '-p:mod'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg modee.                                                                           |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "-p", "modee", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Invalid suboption 'modee' in directive '-p:modee'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg ftim.                                                                            |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "ftim", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Invalid suboption 'ftim' in directive '--parse-arg:ftim'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg ftimee.                                                                          |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "ftimee", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Invalid suboption 'ftimee' in directive '--parse-arg:ftimee'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg owner.                                                                           |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "owner", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Missing arguments" TAIL,
+		"Commit: Option: '--parse-arg', SubOpt: 'owner'" TAIL,
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg ftime,mode.                                                                      |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "ftime,mode", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Invalid suboption 'ftime,mode' in directive '--parse-arg:ftime,mode'" TAIL,
+		"",
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg ftime:mode.                                                                      |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "ftime:mode", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Missing arguments" TAIL,
+		"Commit: Option: '--parse-arg', SubOpt: 'ftime'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'mode'" TAIL,
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg mode:ftime.                                                                      |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "mode:ftime", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Missing arguments" TAIL,
+		"Commit: Option: '--parse-arg', SubOpt: 'mode'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'ftime'" TAIL,
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg mode:ftime:.                                                                     |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "mode:ftime:", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Invalid suboption '' in directive '--parse-arg:mode:ftime:'" TAIL,
+		"Commit: Option: '--parse-arg', SubOpt: 'mode'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'ftime'" TAIL,
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg mode:ftime:unknown.                                                              |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "mode:ftime:unknown", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Invalid suboption 'unknown' in directive '--parse-arg:mode:ftime:unknown'" TAIL,
+		"Commit: Option: '--parse-arg', SubOpt: 'mode'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'ftime'" TAIL,
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg mode::ftime:unknown.                                                             |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "mode::ftime:unknown", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Invalid suboption '' in directive '--parse-arg:mode::ftime:unknown'" TAIL,
+		"Commit: Option: '--parse-arg', SubOpt: 'mode'" TAIL,
+		2
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg owner:mode: --parse-arg mode --parse-arg=mode:ftime:owner.                       |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "owner:mode", "--parse-arg", "mode", "--parse-arg=mode:ftime:owner", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Missing arguments" TAIL,
+		"Commit: Option: '--parse-arg', SubOpt: 'owner'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'mode'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'mode'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'mode'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'ftime'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'owner'" TAIL,
+		1
+	);
+
+	//+=====================================================================================================+
+	//| Commit --parse-arg owner:ftime:ftime:mode:mode:owner:ftime:.                                        |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Stack[0],
+		(char *[]) { Stack[1].Ptr, "Commit", "--parse-arg", "owner:ftime:ftime:mode:mode:owner:ftime:", NULL },
+		NULL,
+		NULL,
+		"",
+		"Commit: Invalid suboption '' in directive '--parse-arg:owner:ftime:ftime:mode:mode:owner:ftime:'" TAIL,
+		"Commit: Option: '--parse-arg', SubOpt: 'owner'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'ftime'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'ftime'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'mode'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'mode'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'owner'" TAIL
+		"Commit: Option: '--parse-arg', SubOpt: 'ftime'" TAIL,
+		2
+	);
 }
 
 int main(void) {

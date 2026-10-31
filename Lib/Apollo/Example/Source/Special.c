@@ -58,6 +58,32 @@ static int CommitMain(int Argc, char *Argv[]) {
 			.Ident  = 'V',
 			.HasArg = APOLLO_ARG_NOOPTARG,
 		},
+		{
+			.LngOpt = "--parse-arg",
+			.ShtOpt = "-p",
+			.Ident  = 2,
+			.HasArg = APOLLO_ARG_REQUIRED,
+		},
+	};
+
+	//+=====================================================================================================+
+	//| Register supported suboptions for '--parse-arg' -- SubOpt, Ident.                                   |
+	//+=====================================================================================================+
+	//| - SubOpt cannot be empty or NULL.                                                                   |
+	//+=====================================================================================================+
+	struct ApolloArg ArgList[] = {
+		{
+			.SubOpt = "ftime",
+			.Ident  = 'f',
+		},
+		{
+			.SubOpt = "mode",
+			.Ident  = 'm',
+		},
+		{
+			.SubOpt = "owner",
+			.Ident  = 'o',
+		},
 	};
 
 	//+=====================================================================================================+
@@ -125,6 +151,46 @@ static int CommitMain(int Argc, char *Argv[]) {
 		}
 
 		switch (OptRes.Ident) {
+			case 2:
+				for (struct ApolloArgRes ArgRes = { 0 }; /* (* ~ *) */; /* ( * .*) */) {
+					switch (ApolloParseArg(&ArgRes, OptRes.OptArg, ArgList, sizeof(ArgList) / sizeof(ArgList[0]), ':')) {
+						case 0:
+							break;
+
+						case APOLLO_EXIT_NOFAILURE:
+							goto ResumeParsing;
+
+						case APOLLO_EXIT_INVSUBOPT:
+							(void)fprintf(stderr, "%s: Invalid suboption '%.*s' in directive '%s:%s'\n", Program, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr, OptRes.Option, OptRes.OptArg);
+							return 2;
+
+						default:
+							(void)fprintf(stderr, "%s: Fatal error: Suboption API precondition violation\n", Program);
+							return 2;
+					}
+
+					switch (ArgRes.Ident) {
+						case 'f':
+							(void)fprintf(stdout, "%s: Option: '%s', SubOpt: '%.*s'\n", Program, OptRes.Option, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr);
+							break;
+
+						case 'm':
+							(void)fprintf(stdout, "%s: Option: '%s', SubOpt: '%.*s'\n", Program, OptRes.Option, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr);
+							break;
+
+						case 'o':
+							(void)fprintf(stdout, "%s: Option: '%s', SubOpt: '%.*s'\n", Program, OptRes.Option, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr);
+							break;
+
+						default:
+							(void)fprintf(stderr, "%s: Fatal error: Unhandled Suboption '%.*s'\n", Program, (int)ArgRes.SubOpt.Len, ArgRes.SubOpt.Ptr);
+							return EXIT_FAILURE;
+					}
+				}
+
+			ResumeParsing:
+				break;
+
 			case 'h':
 				(void)fprintf(stdout, "%s: Option: '%s' Argument: '%s'\n", Program, OptRes.Option, OptRes.OptArg);
 				break;

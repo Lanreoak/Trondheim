@@ -23,7 +23,7 @@
 //+=============================================================================================================+
 //| Release information. YYYYMMDD.                                                                              |
 //+=============================================================================================================+
-#define APOLLO_VERSION (20261020L)
+#define APOLLO_VERSION (20261030L)
 
 //+=============================================================================================================+
 //| NULL.                                                                                                       |
@@ -231,7 +231,7 @@ struct ApolloOptRes {
 };
 
 //+=============================================================================================================+
-//| Parses the provided string for comma-seperated suboptions.                                                  |
+//| Parses the provided string for suboptions separated by the specified delimiter.                             |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -240,7 +240,7 @@ struct ApolloOptRes {
 //|   zero initialized ApolloArgRes structure.                                                                  |
 //|                                                                                                             |
 //| - OptArg:                                                                                                   |
-//|   The string containing the suboptions to parse. Ptr must be passed in as a non-NULL pointer to a           |
+//|   The string containing the suboptions to parse. OptArg must be passed in as a non-NULL pointer to a        |
 //|   modifiable, NUL terminated string.                                                                        |
 //|                                                                                                             |
 //| - ArgList:                                                                                                  |
@@ -248,17 +248,20 @@ struct ApolloOptRes {
 //|                                                                                                             |
 //| - ListLen:                                                                                                  |
 //|   The total number of objects stored in ArgList.                                                            |
+//|                                                                                                             |
+//| - Delim:                                                                                                    |
+//|   The seperator character to search for in OptArg.                                                          |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
-//| This function will return 0 on success, and on errors, or if Ptr has been parsed completely, this           |
+//| This function will return 0 on success, and on errors, or if OptArg has been parsed completely, this        |
 //| function will return the APOLLO_EXIT_* constant that corresponds to the detected state.                     |
 //+=============================================================================================================+
 //| IMPLEMENTATION                                                                                              |
 //+=============================================================================================================+
 //| Refer to ../Source/Apollo.c.                                                                                |
 //+=============================================================================================================+
-int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg ArgList[], size_t__ ListLen);
+int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg ArgList[], size_t__ ListLen, char Delim);
 
 //+=============================================================================================================+
 //| Command line argument parser.                                                                               |

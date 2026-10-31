@@ -222,7 +222,7 @@ int main(int Argc, char *Argv[]) {
 
 			case 2:
 				for (struct ApolloArgRes ArgRes = { 0 }; /* (* ~ *) */; /* ( * .*) */) {
-					switch (ApolloParseArg(&ArgRes, OptRes.OptArg, ArgList, sizeof(ArgList) / sizeof(ArgList[0]))) {
+					switch (ApolloParseArg(&ArgRes, OptRes.OptArg, ArgList, sizeof(ArgList) / sizeof(ArgList[0]), ',')) {
 						case 0:
 							break;
 
