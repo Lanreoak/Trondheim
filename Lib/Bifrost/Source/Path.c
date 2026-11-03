@@ -341,9 +341,9 @@ int BifrostExecPath(struct BifrostHeap *Heap) {
 }
 
 //+=============================================================================================================+
-//| Normalizes a filepath, removing current directory components (.) and multiple path seperators, while        |
-//| being aware of filepath prefixes and their conventions. Note that this function does not perform any        |
-//| resolution or removal of parent directory components (..).                                                  |
+//| Normalizes a filepath, removing current directory components (.) and multiple path seperators, without      |
+//| accessing the filesystem. Note that this function does not perform any resolution or removal of parent      |
+//| directory components (..).                                                                                  |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -495,7 +495,7 @@ int BifrostOpen(struct BifrostHeap *Heap, const char *Path, int OpenFlag, int Op
 		}
 	}
 
-	if (Heap->Len == Prefix) {
+	if (Heap->Len == Prefix || (Heap->Len == 1 && Heap->Ptr[0] == '.')) {
 		goto ExitFunction;
 	}
 
@@ -526,7 +526,17 @@ int BifrostOpen(struct BifrostHeap *Heap, const char *Path, int OpenFlag, int Op
 	}
 
 ExitFunction:
-	return BifrostCloseFile__(OldFd, NewFd, ((Error = BifrostBasename(Heap, Path)) < 0 || ((Error = openat(NewFd, Heap->Ptr, OpenFlag, OpenMode)) >= 0)) ? Error : -errno);
+	Error = BifrostBasename(Heap, Path);
+
+	if (Error < 0) {
+		return BifrostCloseFile__(OldFd, NewFd, Error);
+	}
+
+	if (Heap->Len == Prefix && Heap->Ptr[0] == BIFROST_PATHSEP[0]) {
+		return NewFd;
+	}
+
+	return BifrostCloseFile__(OldFd, NewFd, ((Error = openat(NewFd, Heap->Ptr, OpenFlag, OpenMode)) < 0) ? -errno : Error);
 }
 
 //+=============================================================================================================+
