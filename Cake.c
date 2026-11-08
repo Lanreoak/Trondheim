@@ -360,22 +360,6 @@ static char *CakeExt[] = {
 //+=============================================================================================================+
 static struct CakeSource CakeBin[] = {
 	{
-		.Src = "Applets/Create/Source/Main.c",
-		.Bin = "Create",
-	},
-	{
-		.Src = "Applets/Prune/Source/Main.c",
-		.Bin = "Prune",
-	},
-	{
-		.Src = "Applets/Run/Source/Main.c",
-		.Bin = "Run",
-	},
-	{
-		.Src = "Applets/Swapfile/Source/Main.c",
-		.Bin = "Swapfile",
-	},
-	{
 		.Src = "Applets/Trondheim/Source/Main.c",
 		.Bin = "Trondheim",
 	},
