@@ -95,7 +95,7 @@
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-static int CreateParseDevice__(struct CreateOpt *UserOpt, uintmax_t *Parsed, char *Ptr, size_t Len) {
+static int CreateParseDevice__(struct CreateOpt *UserOpt, unsigned long long int *Parsed, char *Ptr, size_t Len) {
 	struct BifrostToken Token = { 0 }; int Error = -EINVAL;
 
 	if (BifrostSplit(&Token, Ptr, Len, ":") == 0) {
@@ -138,7 +138,7 @@ static int CreateParseDevice__(struct CreateOpt *UserOpt, uintmax_t *Parsed, cha
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-static int CreateParseType__(uintmax_t *Parsed, char *Ptr, size_t Len) {
+static int CreateParseType__(unsigned long long int *Parsed, char *Ptr, size_t Len) {
 	struct { const char *Arg; size_t Val; } Map[] = {
 		{
 			.Arg = "block",
@@ -202,7 +202,7 @@ static int CreateParseType__(uintmax_t *Parsed, char *Ptr, size_t Len) {
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-static int CreateParseOwner__(struct CreateOpt *UserOpt, uintmax_t *Parsed, char *Ptr, size_t Len) {
+static int CreateParseOwner__(struct CreateOpt *UserOpt, unsigned long long int *Parsed, char *Ptr, size_t Len) {
 	struct BifrostToken Token = { 0 }; int Error = -EINVAL;
 
 	if (BifrostSplit(&Token, Ptr, Len, ":") == 0) {
@@ -632,7 +632,7 @@ int CreateMain(struct BifrostHeap Stack[], int Argc, char *Argv[]) {
 
 	struct ApolloOptRes OptRes = { 0 }; struct CreateOpt UserOpt = { 0 }; int Error = 0;
 
-	for (uintmax_t Parsed = 0; /* (* ~ *) */; /* ( * .*) */) {
+	for (unsigned long long int Parsed = 0; /* (* ~ *) */; /* ( * .*) */) {
 		switch (ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) {
 			case 0:
 				break;

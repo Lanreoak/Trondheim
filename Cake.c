@@ -35,7 +35,7 @@
 	#error "Unsupported libApollo version detected."
 #endif
 
-#if (BIFROST_VERSION != 20261103L)
+#if (BIFROST_VERSION != 20261109L)
 	#error "Unsupported libBifrost version detected."
 #endif
 
@@ -474,7 +474,7 @@ static struct CakeTarget Targets[] = {
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-static int CakeParseTarget__(uintmax_t *Parsed, char *Ptr, size_t Len) {
+static int CakeParseTarget__(unsigned long long int *Parsed, char *Ptr, size_t Len) {
 	for (size_t Index = 0; Index < CAKE_MAX_TARGET; Index += 1) {
 		if (Len == strlen(Targets[Index].Name) && memcmp(Ptr, Targets[Index].Name, Len) == 0) {
 			return *Parsed = Index, 0;
@@ -832,7 +832,7 @@ static int CakeMain__(struct BifrostHeap Stack[], struct CakeArray *Array, int A
 
 	struct ApolloOptRes OptRes = { 0 }; struct CakeOpt UserOpt = { 0 }; int Error = 0;
 
-	for (uintmax_t Parsed = 0; /* (* ~ *) */; /* ( * .*) */) {
+	for (unsigned long long int Parsed = 0; /* (* ~ *) */; /* ( * .*) */) {
 		switch (ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) {
 			case 0:
 				break;

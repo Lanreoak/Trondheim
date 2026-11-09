@@ -54,7 +54,7 @@
 //| This function will return 0 on success, and on errors, this function will return a negative number that     |
 //| corresponds to the detected error, i.e., -errno.                                                            |
 //+=============================================================================================================+
-static int SwapfileParseSize__(uintmax_t *Parsed, char *Ptr, size_t Len) {
+static int SwapfileParseSize__(unsigned long long int *Parsed, char *Ptr, size_t Len) {
 	char Tmp = 0; int Error = -EINVAL;
 
 	for (size_t Index = 0; Index < Len; Index += 1) {
@@ -427,7 +427,7 @@ int SwapfileMain(struct BifrostHeap Stack[], int Argc, char *Argv[]) {
 
 	struct ApolloOptRes OptRes = { 0 }; struct SwapfileOpt UserOpt = { 0 }; int Error = 0;
 
-	for (uintmax_t Parsed = 0; /* (* ~ *) */; /* ( * .*) */) {
+	for (unsigned long long int Parsed = 0; /* (* ~ *) */; /* ( * .*) */) {
 		switch (ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) {
 			case 0:
 				break;

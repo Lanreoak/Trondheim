@@ -20,14 +20,13 @@
 //+=============================================================================================================+
 #if !defined(BIFROST_VERSION)
 
-#include <stdint.h>
 #include <stdio.h>
 #include <unistd.h>
 
 //+=============================================================================================================+
 //| Release information. YYYYMMDD.                                                                              |
 //+=============================================================================================================+
-#define BIFROST_VERSION (20261103L)
+#define BIFROST_VERSION (20261109L)
 
 //+=============================================================================================================+
 //| Compiler attribute for format-string type checking.                                                         |
@@ -134,12 +133,12 @@ struct BifrostHeap {
 	char *Ptr;
 
 	//+=====================================================================================================+
-	//| The amount of bytes stored / used in Ptr.                                                           |
+	//| The amount of bytes stored in Ptr.                                                                  |
 	//+=====================================================================================================+
 	size_t Len;
 
 	//+=====================================================================================================+
-	//| The amount of memory (in bytes) allocated to Ptr.                                                   |
+	//| The amount of bytes Ptr can store.                                                                  |
 	//+=====================================================================================================+
 	size_t Cap;
 };
@@ -154,7 +153,7 @@ struct BifrostSlice {
 	char *Ptr;
 
 	//+=====================================================================================================+
-	//| The amount of bytes stored / used in Ptr.                                                           |
+	//| The amount of bytes stored in Ptr.                                                                  |
 	//+=====================================================================================================+
 	size_t Len;
 };
@@ -184,7 +183,7 @@ struct BifrostToken {
 	char *Ptr;
 
 	//+=====================================================================================================+
-	//| The amount of bytes stored / used in Ptr.                                                           |
+	//| The amount of bytes stored in Ptr.                                                                  |
 	//+=====================================================================================================+
 	size_t Len;
 
@@ -385,7 +384,7 @@ void BifrostFree(void *Ptr, size_t Cap, size_t TypeSize, unsigned int Flag);
 //|                                                                                                             |
 //| - Out:                                                                                                      |
 //|   The integer to store the parsed digits into. Out must be passed in as a non-NULL pointer to an integer    |
-//|   of type intmax_t or uintmax_t.                                                                            |
+//|   of type long long int or unsigned long long int.                                                          |
 //|                                                                                                             |
 //| - Min:                                                                                                      |
 //|   The minimum valid value that Out[0] can contain.                                                          |
@@ -405,7 +404,7 @@ void BifrostFree(void *Ptr, size_t Cap, size_t TypeSize, unsigned int Flag);
 //+=============================================================================================================+
 //| Refer to ../Source/ParseInt.c.                                                                              |
 //+=============================================================================================================+
-int BifrostParseInt(const char *Inp, void *Out, intmax_t Min, uintmax_t Max, int Base);
+int BifrostParseInt(const char *Inp, void *Out, long long int Min, unsigned long long int Max, int Base);
 
 //+=============================================================================================================+
 //| Flattens and returns the basename of the provided filepath without accessing the filesystem.                |
