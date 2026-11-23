@@ -18,15 +18,15 @@
 #if !defined(_POSIX_C_SOURCE)
 	#define _POSIX_C_SOURCE (200809L)
 #endif
-
-#include <Apollo.h>
-#include <Bifrost.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+
+#include "Apollo.h"
+#include "Bifrost.h"
 
 //+=============================================================================================================+
 //| Version guards.                                                                                             |
@@ -276,13 +276,9 @@ struct CakeTarget {
 //| Include files -- The directories here will be -I <included> in the compilation of every target.             |
 //+=============================================================================================================+
 static char *CakeInc[] = {
-	"Applets/Create/Include",
-	"Applets/Prune/Include",
-	"Applets/Run/Include",
-	"Applets/Swapfile/Include",
-	"Applets/Trondheim/Include",
-	"Lib/Apollo/Include",
-	"Lib/Bifrost/Include",
+	"Include",
+	"Lib/Apollo",
+	"Lib/Bifrost",
 	NULL,
 };
 
@@ -291,55 +287,55 @@ static char *CakeInc[] = {
 //+=============================================================================================================+
 static struct CakeSource CakeSrc[] = {
 	{
-		.Src = "Applets/Create/Source/Create.c",
+		.Src = "Source/Create.c",
 		.Bin = "Create.o",
 	},
 	{
-		.Src = "Applets/Prune/Source/Prune.c",
+		.Src = "Source/Prune.c",
 		.Bin = "Prune.o",
 	},
 	{
-		.Src = "Applets/Run/Source/Run.c",
+		.Src = "Source/Run.c",
 		.Bin = "Run.o",
 	},
 	{
-		.Src = "Applets/Swapfile/Source/Swapfile.c",
+		.Src = "Source/Swapfile.c",
 		.Bin = "Swapfile.o",
 	},
 	{
-		.Src = "Applets/Trondheim/Source/Trondheim.c",
+		.Src = "Source/Trondheim.c",
 		.Bin = "Trondheim.o",
 	},
 	{
-		.Src = "Lib/Apollo/Source/Apollo.c",
+		.Src = "Lib/Apollo/Apollo.c",
 		.Bin = "Apollo.o",
 	},
 	{
-		.Src = "Lib/Bifrost/Source/Memory.c",
+		.Src = "Lib/Bifrost/Memory.c",
 		.Bin = "Memory.o",
 	},
 	{
-		.Src = "Lib/Bifrost/Source/ParseInt.c",
+		.Src = "Lib/Bifrost/ParseInt.c",
 		.Bin = "ParseInt.o",
 	},
 	{
-		.Src = "Lib/Bifrost/Source/Path.c",
+		.Src = "Lib/Bifrost/Path.c",
 		.Bin = "Path.o",
 	},
 	{
-		.Src = "Lib/Bifrost/Source/Proc.c",
+		.Src = "Lib/Bifrost/Proc.c",
 		.Bin = "Proc.o",
 	},
 	{
-		.Src = "Lib/Bifrost/Source/ReadWrite.c",
+		.Src = "Lib/Bifrost/ReadWrite.c",
 		.Bin = "ReadWrite.o",
 	},
 	{
-		.Src = "Lib/Bifrost/Source/String.c",
+		.Src = "Lib/Bifrost/String.c",
 		.Bin = "String.o",
 	},
 	{
-		.Src = "Lib/Bifrost/Source/TestBin.c",
+		.Src = "Lib/Bifrost/TestBin.c",
 		.Bin = "TestBin.o",
 	},
 	{
@@ -360,7 +356,7 @@ static char *CakeExt[] = {
 //+=============================================================================================================+
 static struct CakeSource CakeBin[] = {
 	{
-		.Src = "Applets/Trondheim/Source/Main.c",
+		.Src = "Source/Main.c",
 		.Bin = "Trondheim",
 	},
 	{
@@ -398,23 +394,23 @@ static char *CakeTestExt[] = {
 //+=============================================================================================================+
 static struct CakeSource CakeTestBin[] = {
 	{
-		.Src = "Applets/Create/Test/Source/Main.c",
+		.Src = "Test/Create/Main.c",
 		.Bin = "TestCreate",
 	},
 	{
-		.Src = "Applets/Prune/Test/Source/Main.c",
+		.Src = "Test/Prune/Main.c",
 		.Bin = "TestPrune",
 	},
 	{
-		.Src = "Applets/Run/Test/Source/Main.c",
+		.Src = "Test/Run/Main.c",
 		.Bin = "TestRun",
 	},
 	{
-		.Src = "Applets/Swapfile/Test/Source/Main.c",
+		.Src = "Test/Swapfile/Main.c",
 		.Bin = "TestSwapfile",
 	},
 	{
-		.Src = "Applets/Trondheim/Test/Source/Main.c",
+		.Src = "Test/Trondheim/Main.c",
 		.Bin = "TestTrondheim",
 	},
 	{
