@@ -8,315 +8,349 @@ Trondheim is a zero dependency, cross-platform multi-call binary.
 | BUILD INSTRUCTIONS |
 +====================+
 
-First, clone this repo with git and change the current working directory to that of the cloned repo.
+First, clone this repo with git and change the current working directory
+to that of the cloned repo.
 
 	git clone https://codeberg.org/Lanre/Trondheim.git --depth 1 && cd Trondheim
 
 Build the build tool.
 
-	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 Cake.c -I Lib/Apollo/Include -I Lib/Bifrost/Include \
-		Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c -o Cake
+	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 Cake.c -I Lib/Apollo/ -I Lib/Bifrost/ Lib/Apollo/*.c Lib/Bifrost/*.c -o Cake
 
-Then build Trondheim.
+Then build Trondheim
 
-	./Cake --jobs $(nproc) --target x86_64-linux     # Build static binaries for x86-64 Linux.
-	./Cake --jobs $(nproc) --target aarch64-android  # Or cross compile static binaries for aarch64 Android.
-	./Cake --jobs $(nproc) --target aarch64-linux    # Or cross compile static binaries for aarch64 Linux.
+	As a static binary for x86_64-linux:
+		./Cake --jobs $(nproc) --target x86_64-linux
 
-The output binaries will be stored in Build/<PLATFORM>/<TARGET> i.e., The output path for "x86_64-linux" is
-Build/Linux/x86_64.
+	As a static binary for aarch64 Android (cross compile):
+		./Cake --jobs $(nproc) --target aarch64-android
+
+	As a static binary for aarch64 Linux (cross compile):
+		./Cake --jobs $(nproc) --target aarch64-linux
+
+The output binaries will be stored in Build/<PLATFORM>/<TARGET> i.e., The
+output path for "x86_64-linux" is Build/Linux/x86_64.
 
 +========================+
 | USAGE GUIDE: TRONDHEIM |
 +========================+
 
-Trondheim - v2026.10.18
+Trondheim - 2026.10.20
 
 Description:
     Trondheim [--] PROGRAM [OPTION...] [ARGUMENT...]
 
-    Trondheim is a multi-call binary. Create symbolic (or hard) links to Trondheim for each built-in
-    PROGRAM, and Trondheim will act like whatever it was invoked as. Use 'Trondheim PROGRAM --help'
-    to learn about any built-in PROGRAM.
+    Trondheim is a multi-call binary. Create symbolic (or hard) links
+    to Trondheim for each built-in PROGRAM, and Trondheim will act
+    like whatever it was invoked as. Use 'Trondheim PROGRAM --help' to
+    learn about any built-in PROGRAM.
 
 Options:
+    -b, --backup <SUFFIX>
+          Rename any existing file. The existing file will be renamed by
+          appending SUFFIX to its filename.
+
+    -c, --clobber
+          Overwrite any existing file without requesting user approval.
+
     -h, --help
           Display this help message and exit.
 
     -I, --install <DIRECTORY>
-          Create symbolic links for all available built-in PROGRAMs in the specified DIRECTORY.
+          Create symbolic links for all available built-in PROGRAMs in
+          the specified DIRECTORY.
+
+    -i, --interactive
+          Request explicit user approval in an interactive prompt, before
+          overwriting any existing file.
 
     -l, --list
           List all available built-in PROGRAMs.
 
     -p, --parent
-          Create the missing dirname components of the specified DIRECTORY.
+          Create all missing dirname components in the filepath of the
+          specified DIRECTORY.
 
     -V, --version
-          Display the version and license information of this program and exit.
+          Display the version and license information of this program and
+          exit.
 
     -v, --verbose
-          Show what action is being performed. Note that error messages will always be printed
-          to the standard error stream, even when this option is not specified.
+          Show what action is being performed. Note that error messages
+          will always be printed to the standard error stream, even when
+          this option is not specified.
 
 Metadata:
-    Written by Kolade Ayomide.
+    Copyright (C) 2024-2026 Kolade Ayomide.
 
-    Trondheim is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.
+    Trondheim was written by Kolade Ayomide, and is licensed under the
+    GNU General Public License, version 3 or later (GNU GPLv3+).
 
-Reporting bugs:
-    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
 
 +=====================+
 | USAGE GUIDE: CREATE |
 +=====================+
 
-Create - v2026.10.18
+Create - 2026.10.20
 
 Description:
     Create OPTION... FILE...
 
-    Create is a system utility for creating new files with precise control over the filetype,
-    permissions and ownership.
+    Create is a system utility for creating files with precise control
+    over the filetype, permissions and ownership.
 
 Options:
     -b, --backup <SUFFIX>
-          Create a backup of the specified FILE if it already exists. The existing FILE will be
-          renamed by attaching SUFFIX to the original file name.
+          Rename any existing file. The existing file will be renamed by
+          appending SUFFIX to its filename.
 
     -c, --clobber
-          Overwrite the specified FILE without prompting the user.
+          Overwrite any existing file without requesting user approval.
 
     -d, --device-number <MAJOR:MINOR>
-          Create the specified FILE with the MAJOR and MINOR device numbers. This option must
-          also be specified when '--filetype:block' or '--filetype:char' is specified.
+          Create the specified file as a special file with the specified
+          MAJOR and MINOR device numbers. This option must be specified
+          with `--filetype:block' or `--filetype:char'.
 
     -f, --filetype <FILETYPE>
-          Create new FILEs of the specified FILETYPE, where FILETYPE is either of:
-          block     -- block device.
-          char      -- character device file.
-          directory -- directory.
-          fifo      -- named pipe (FIFO).
-          hardlink  -- hard link.
-          regular   -- regular file.
-          symlink   -- symbolic link.
+          Create the specified files with the specified FILETYPE, where
+          FILETYPE is either of:
+          block:     Block device.
+          char:      Character device file.
+          directory: Directory.
+          fifo:      Named pipe (FIFO).
+          hardlink:  Hard link.
+          regular:   Regular file.
+          symlink:   Symbolic link.
 
     -h, --help
           Display this help message and exit.
 
     -i, --interactive
-          Display an interactive prompt before overwriting any existing FILE.
+          Request explicit user approval in an interactive prompt, before
+          overwriting any existing file.
 
     -m, --mode <MODE>
-          Create the new FILEs with the specified file permission bits.
+          Create the specified files with the specified file permission
+          bits (MODE).
 
     -o, --owner <UID:GID>
-          Create the new FILEs with the specified user ID and group ID.
+          Create the specified files with the specified UID and GID.
 
     -p, --parent
-          Create the missing dirname components of the specified FILEs.
+          Create all missing dirname components in the filepath of the
+          specified files.
 
     -t, --target <TARGET>
-          Create the specified FILEs as links to TARGET. This option must also be specified when
-          '--filetype:hardlink' or '--filetype:symlink' is specified.
+          Create the specified files as links to TARGET. This option must
+          be specified with `--filetype:hardlink' or `--filetype:symlink'.
 
     -V, --version
-          Display the version and license information of this program and exit.
+          Display the version and license information of this program and
+          exit.
 
     -v, --verbose
-          Show what action is being performed. Note that error messages will always be printed
-          to the standard error stream, even when this option is not specified.
+          Show what action is being performed. Note that error messages
+          will always be printed to the standard error stream, even when
+          this option is not specified.
 
 Metadata:
-    Written by Kolade Ayomide.
+    Copyright (C) 2024-2026 Kolade Ayomide.
 
-    Create is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.
+    Create was written by Kolade Ayomide, and is licensed under the GNU
+    General Public License, version 3 or later (GNU GPLv3+).
 
-Reporting bugs:
-    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
 
 +====================+
 | USAGE GUIDE: PRUNE |
 +====================+
 
-Prune - v2026.10.18
+Prune - 2026.10.20
 
 Description:
-    Prune [OPTION...] [--] INPUT OUTPUT
+    Prune [OPTION...] [--] INPUT... OUTPUT
 
-    Prune is a system utility for validating, de-duplicating and removing redundant entries from
-    the specified INPUT wildcard domain name blacklist or whitelist file.
-
-    Because your typical wildcard domain blacklist or whitelist file, is aggregated from multiple
-    hostfile sources, there are usually several redundant (and invalid) entries. For example, a
-    list that contains *.example.com, *.testing.example.com, *.subdomain.testing.example.com...
-    The subdomain entries are redundant since the base domainname, *.example.com already exists in
-    the list.
-
-    Upon processing of INPUT, three files will be created in the specified OUTPUT directory:
-          Prune.txt         -- INPUT with all the invalid and redundant (sub)domains removed.
-          Prune.Removed.txt -- The redundant (sub)domain names removed from INPUT.
-          Prune.Invalid.txt -- The invalid domain names removed from INPUT.
+    Prune is a system utility for validating and removing redundant
+    entries from wildcard domain name blacklist or whitelist files.
 
 Options:
     -h, --help
           Display this help message and exit.
 
     -n, --no-limit
-          By default, the maximum number of bytes read from the INPUT file is capped at 128 MiB,
-          this option removes that limit.
+          Remove the read limit on the INPUT files.
 
     -p, --parent
-          Create the missing dirname components of the specified OUTPUT directory.
+          Create all missing dirname components in the filepath of the
+          specified OUTPUT.
 
     -V, --version
-          Display the version and license information of this program and exit.
+          Display the version and license information of this program and
+          exit.
 
     -v, --verbose
-          Show what action is being performed. Note that error messages will always be printed
-          to the standard error stream, even when this option is not specified.
+          Show what action is being performed. Note that error messages
+          will always be printed to the standard error stream, even when
+          this option is not specified.
 
 Metadata:
-    Written by Kolade Ayomide.
+    Copyright (C) 2024-2026 Kolade Ayomide.
 
-    Prune is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.
+    Prune was written by Kolade Ayomide, and is licensed under the GNU
+    General Public License, version 3 or later (GNU GPLv3+).
 
-Reporting bugs:
-    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
 
 +==================+
 | USAGE GUIDE: RUN |
 +==================+
 
-Run - v2026.10.18
+Run - 2026.10.20
 
 Description:
     Run [OPTION...] [--] PROGRAM [ARGUMENT...]
 
-    Run is a system utility for executing PROGRAMs as child processes, with precise control over
-    their environment and context.
+    Run is a system utility for executing a PROGRAM as a child process
+    with precise control over its environment and context.
 
-    Unless otherwise specified, the executed PROGRAM will inherit the current working directory,
-    environment variables, and standard input-output streams from this program.
+    Unless otherwise specified through OPTIONs, the executed PROGRAM will
+    inherit the current working directory, standard input-output streams
+    and environment variables from this program.
 
 Options:
-    -d, --cwd <DIRECTORY>
-          Change the current working directory of PROGRAM to DIRECTORY.
+    -C, --cwd <DIRECTORY>
+          Change the current working directory of the specified PROGRAM
+          to DIRECTORY.
 
     -E, --stderr <FILE>
-          Use FILE as the standard error stream of the specified PROGRAM.
+          Use FILE as the standard error of the specified PROGRAM.
 
     -e, --env <VARIABLE>
-          Execute PROGRAM with only the specified environment VARIABLEs. Only one environment
-          variable can be specified per option, i.e., --env HOME=/home/user --env PATH=/bin...
+          Execute PROGRAM with only the specified environment VARIABLEs.
+          Only one environment variable can be specified per option, i.e.,
+          --env HOME=/home/user --env PATH=/bin...
 
     -f, --from-path
-          Search for the specified PROGRAM using the PATH environment variable. If this option
-          is not specified, PROGRAM must be specified with its absolute filepath.
+          Search for the specified PROGRAM using the PATH environment
+          variable. If this option is not specified, the PROGRAM must be
+          specified with its absolute filepath.
 
     -h, --help
           Display this help message and exit.
 
-    -I, --stdinp <FILE>
-          Use FILE as the standard input stream of the specified PROGRAM.
+    -I, --stdin <FILE>
+          Use FILE as the standard input of the specified PROGRAM.
 
     -O, --stdout <FILE>
-          Use FILE as the standard output stream of the specified PROGRAM.
+          Use FILE as the standard output of the specified PROGRAM.
 
     -p, --parent
-          Create the missing dirname components of the specified FILE.
+          Create all missing dirname components in the filepath of the
+          specified FILEs.
 
     -V, --version
-          Display the version and license information of this program and exit.
+          Display the version and license information of this program and
+          exit.
 
     -v, --verbose
-          Show what action is being performed. Note that error messages will always be printed
-          to the standard error stream, even when this option is not specified.
+          Show what action is being performed. Note that error messages
+          will always be printed to the standard error stream, even when
+          this option is not specified.
 
 Metadata:
-    Written by Kolade Ayomide.
+    Copyright (C) 2024-2026 Kolade Ayomide.
 
-    Run is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.
+    Run was written by Kolade Ayomide, and is licensed under the GNU
+    General Public License, version 3 or later (GNU GPLv3+).
 
-Reporting bugs:
-    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
 
 +=======================+
 | USAGE GUIDE: SWAPFILE |
 +=======================+
 
-Swapfile - v2026.10.18
+Swapfile - 2026.10.20
 
 Description:
-     Swapfile OPTION... FILE
+    Swapfile OPTION... [--] FILE...
 
-     Swapfile is a system utility for creating and setting-up a FILE for paging and swapping.
+    Swapfile is a system utility for creating and setting-up files
+    for paging and swapping.
 
 Options:
     -b, --backup <SUFFIX>
-          Create a backup of the specified FILE if it already exists. The existing FILE will be
-          renamed by attaching SUFFIX to the original file name.
+          Rename any existing file. The existing file will be renamed by
+          appending SUFFIX to its filename.
 
     -c, --clobber
-          Overwrite the specified FILE without prompting the user.
+          Overwrite any existing file without requesting user approval.
 
     -h, --help
           Display this help message and exit.
 
     -i, --interactive
-          Display an interactive prompt before overwriting the specified FILE.
+          Request explicit user approval in an interactive prompt, before
+          overwriting any existing file.
 
     -P, --priority <PRIORITY>
-          Change the swapfile priority to PRIORITY, where PRIORITY is a positive integer between
-          0 and 32767.
+          Change the swapfile priority to PRIORITY, where PRIORITY is a
+          positive integer between 0 and 32767.
 
     -p, --parent
-          Create the missing dirname components of the specified FILE.
+          Create all missing dirname components in the filepath of the
+          specified files.
 
     -S, --sparse-file
-          Create the specified FILE by preallocating blocks instead of filling it with zeroes.
-          Support for this option depends on the underlying filesystem.
+          Create the specified files by preallocating blocks instead of
+          filling them with zeroes. Support for this option depends on
+          the underlying filesystem.
 
     -s, --size <SIZE>
-          Specify the SIZE of the swapfile. SIZE must be specified as a positive integer with a
-          size suffix, which is either (case insensitive) MiB or GiB (The 'iB' is optional).
+          Create the specified files with the specified SIZE, where SIZE
+          is a positive integer with a size suffix, which is either MiB
+          or GiB (iB optional, case insensitive).
 
     -V, --version
-          Display the version and license information of this program and exit.
+          Display the version and license information of this program and
+          exit.
 
     -v, --verbose
-          Show what action is being performed. Note that error messages will always be printed
-          to the standard error stream, even when this option is not specified.
+          Show what action is being performed. Note that error messages
+          will always be printed to the standard error stream, even when
+          this option is not specified.
 
 Metadata:
-    Written by Kolade Ayomide.
+    Copyright (C) 2024-2026 Kolade Ayomide.
 
-    Swapfile is licensed under GPL-3.0-or-later. Copyright (C) 2024-2026 Kolade Ayomide.
+    Swapfile was written by Kolade Ayomide, and is licensed under the
+    GNU General Public License, version 3 or later (GNU GPLv3+).
 
-Reporting bugs:
-    You can report bugs by opening a new issue at <https://codeberg.org/Lanre/Trondheim/>.
+You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
 
 +============+
 | EXIT CODES |
 +============+
 
-+-----------+---------------------------------------------------------------------------------------------------+
-| Exit code | Description                                                                                       |
-+-----------+---------------------------------------------------------------------------------------------------+
-| 0         | The program ran without detected errors.                                                          |
-| 1         | Generic errors (permission issues...).                                                            |
-| 2         | The specified program or program feature is unsupported on the host device.                       |
-| 3         | Command line errors (Invalid Input, syntax errors...).                                            |
-| 4         | The specified option is not supported on the host device.                                         |
-| 5         | A user specified option caused certain operations to be skipped.                                  |
-| 6         | A race condition was detected.                                                                    |
-+-----------+---------------------------------------------------------------------------------------------------+
++-----------+-------------------------------------------------------------------+
+| Exit code | Description                                                       |
++-----------+-------------------------------------------------------------------+
+| 0         | The program ran without detected errors.                          |
+| 1         | Generic errors (permission issues...).                            |
+| 2         | The specified program or program feature is unsupported on the    |
+|           | host device.                                                      |
+| 3         | Command line errors (Invalid Input, syntax errors...).            |
+| 4         | The specified option is not supported on the host device.         |
+| 5         | A user specified option caused certain operations to be skipped.  |
++-----------+-------------------------------------------------------------------+
 
 +=========+
 | SUPPORT |
 +=========+
 
-Trondheim and its built-in programs have been tested on the following operating systems and architectures:
+Trondheim and its built-in programs have been tested on the following operating
+systems and architectures:
 
 {
 	.OS = "Android",
@@ -332,16 +366,17 @@ Trondheim and its built-in programs have been tested on the following operating 
 	},
 },
 
-Note that not all built-in programs or built-in program features will be available depending on the specified
-build target.
+Note that not all built-in programs or built-in program features will be
+available depending on the specified build target.
 
-Also note that Trondheim and its built-in programs will work on any POSIX compliant system, even if there isn't
-an explicit build target in Cake.
+Also note that Trondheim and its built-in programs will work on any POSIX
+compliant system, even if there isn't an explicit build target in Cake.
 
 +=========+
 | LICENSE |
 +=========+
 
-Trondheim and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
+Trondheim and all its components are licensed under GPL-3.0-or-later. See the
+`LICENSE' file for more information.
 
 Copyright (C) 2024-2026 Kolade Ayomide.
