@@ -1,7 +1,7 @@
 #+==============================================================================================================+
 #| Copyright (C) 2024-2026 Kolade Ayomide                                                                       |
 #+==============================================================================================================+
-#| This file is part of Trondheim: <https://codeberg.org/Lanre/Trondheim/>.                                     |
+#| This file is part of Trondheim: `https://codeberg.org/Lanre/Trondheim'.                                      |
 #+==============================================================================================================+
 #| This program is free software: you can redistribute it and / or modify it under the terms of the GNU         |
 #| General Public License as published by the Free Software Foundation, either version 3 of the License,        |
@@ -12,7 +12,7 @@
 #| License for more details.                                                                                    |
 #|                                                                                                              |
 #| You should have received a copy of the GNU General Public License along with this program. If not, see       |
-#| <https://www.gnu.org/licenses/>.                                                                             |
+#| `https://www.gnu.org/licenses'.                                                                              |
 #+==============================================================================================================+
 
 #+==============================================================================================================+
@@ -107,7 +107,7 @@ _Run() {
 		--from-path
 		--help
 		--parent
-		--stdinp
+		--stdin
 		--stderr
 		--stdout
 		--verbose
@@ -120,7 +120,7 @@ _Run() {
 		-h | --help | -V | --version)
 			return
 		;;
-		-I | --stdinp | -E | --stderr | -O | --stdout)
+		-I | --stdin | -E | --stderr | -O | --stdout)
 			_filedir
 			return
 		;;
