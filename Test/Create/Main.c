@@ -183,15 +183,15 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 	);
 
 	//+=====================================================================================================+
-	//| Create -esd.                                                                                        |
+	//| Create -csd.                                                                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(
 		&Heap[0],
-		(char *[]) { Heap[1].Ptr, CREATE, "-esd", NULL },
+		(char *[]) { Heap[1].Ptr, CREATE, "-csd", NULL },
 		NULL,
 		NULL,
 		"",
-		"Create: Unrecognized option `-e'." TAIL,
+		"Create: Unrecognized option `-s' in `-csd'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);

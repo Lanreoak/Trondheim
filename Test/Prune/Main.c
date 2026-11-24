@@ -211,7 +211,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Prune: Unrecognized option `-e'." TAIL,
+		"Prune: Unrecognized option `-e' in `-esd'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);

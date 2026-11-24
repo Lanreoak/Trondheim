@@ -15,15 +15,10 @@
 //| `https://www.gnu.org/licenses'.                                                                             |
 //+=============================================================================================================+
 
-#if !defined(_POSIX_C_SOURCE)
-	#define _POSIX_C_SOURCE (200809L)
-#endif
-
 #include <errno.h>
-#include <fcntl.h>
 #include <string.h>
-#include <sys/stat.h>
 
+#include "Create.h"
 #include "Remove.h"
 
 #define TAIL "\n"
@@ -191,7 +186,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Remove: Unrecognized option `-e'." TAIL,
+		"Remove: Unrecognized option `-e' in `-esd'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -430,6 +425,33 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
+
+	//+=====================================================================================================+
+	//| Remove new --clobber --verbose.                                                                     |
+	//+=====================================================================================================+
+	{
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, CREATE, "-fsymlink", "-t/bin/bash", "new", "-cv", NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"Create: Created symbolic link `new' to `/bin/bash'." TAIL,
+			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, REMOVE, "new", "-cv", NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"Remove: Removed symbolic link `new'." TAIL,
+			TRONDHEIM_EXIT_SUCCESS
+		);
+	}
 }
 
 int main(void) {

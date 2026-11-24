@@ -192,7 +192,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Run: Unrecognized option `-2'." TAIL,
+		"Run: Unrecognized option `-2' in `-2sd'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);

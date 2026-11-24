@@ -320,6 +320,20 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 	);
 
 	//+=====================================================================================================+
+	//| Trondheim -l퀀.                                                                                     |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Heap[0],
+		(char *[]) { Heap[1].Ptr, "-l퀀", NULL },
+		NULL,
+		NULL,
+		"",
+		"Trondheim: Unrecognized option `-퀀' in `-l퀀'." TAIL,
+		"",
+		TRONDHEIM_EXIT_CLERROR
+	);
+
+	//+=====================================================================================================+
 	//| Trondheim -esd.                                                                                     |
 	//+=====================================================================================================+
 	BifrostTestBin(
@@ -328,7 +342,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Trondheim: Unrecognized option `-e'." TAIL,
+		"Trondheim: Unrecognized option `-e' in `-esd'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);

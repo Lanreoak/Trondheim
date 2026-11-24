@@ -185,7 +185,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Unrecognized option `-e'." TAIL,
+		"Swapfile: Unrecognized option `-e' in `-esd'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
