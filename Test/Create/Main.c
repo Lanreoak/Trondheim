@@ -519,6 +519,35 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 	);
 
 	//+=====================================================================================================+
+	//| Create --filetype regular /bin/bash --interactive --verbose.                                        |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Heap[0],
+		(char *[]) { Heap[1].Ptr, CREATE, "-fregular", "/bin/bash", "--interactive", "--verbose", NULL },
+		NULL,
+		NULL,
+		"" TAIL,
+		"Create: `/bin/bash' already exists. Do you want to overwrite it? [Y/n] ",
+		"",
+		TRONDHEIM_EXIT_USERERR
+	);
+
+	//+=====================================================================================================+
+	//| Create --filetype regular /bin/bash --interactive --verbose.                                        |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Heap[0],
+		(char *[]) { Heap[1].Ptr, CREATE, "-fregular", "/bin/bash", "--interactive", "--verbose", NULL },
+		NULL,
+		NULL,
+		"y" TAIL,
+		"Create: `/bin/bash' already exists. Do you want to overwrite it? [Y/n] "
+		"Create: Failed to remove `/bin/bash': Permission denied." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
+
+	//+=====================================================================================================+
 	//| Create --backup .backup --filetype regular /bin/cat /bin/ls.                                        |
 	//+=====================================================================================================+
 	BifrostTestBin(

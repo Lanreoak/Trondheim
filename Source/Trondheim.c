@@ -149,7 +149,7 @@ static int TrondheimPrepTarget__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HE
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
-		if (Heap[0].Len != 1 && (Heap[0].Len != 2 || BifrostToLower(Heap[0].Ptr[0]) != 'y')) {
+		if (Heap[0].Len != 2 || BifrostToLower(Heap[0].Ptr[0]) != 'y') {
 			return TRONDHEIM_EXIT_USERERR;
 		}
 	}
