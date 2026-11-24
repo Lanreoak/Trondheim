@@ -134,6 +134,42 @@ static int TrondheimPrepTarget__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HE
 		return TRONDHEIM_EXIT_SUCCESS;
 	}
 
+	const char *Type = NULL;
+
+	switch (Stat.st_mode & S_IFMT) {
+		case S_IFBLK:
+			Type = "block device file";
+			break;
+
+		case S_IFCHR:
+			Type = "character device file";
+			break;
+
+		case S_IFDIR:
+			Type = "directory";
+			break;
+
+		case S_IFIFO:
+			Type = "named pipe";
+			break;
+
+		case S_IFLNK:
+			Type = "symbolic link";
+			break;
+
+		case S_IFREG:
+			Type = "regular file";
+			break;
+
+		case S_IFSOCK:
+			Type = "socket file";
+			break;
+
+		default:
+			Type = "unknown file";
+			break;
+	}
+
 	int Error = 0;
 
 	if (UserOpt.Interactive != NULL) {
@@ -150,6 +186,10 @@ static int TrondheimPrepTarget__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HE
 		}
 
 		if (Heap[0].Len != 2 || BifrostToLower(Heap[0].Ptr[0]) != 'y') {
+			if (UserOpt.Verbose == 1) {
+				(void)BifrostHeapWrite(&Heap[0], STDOUT_FILENO, 0, "%s: Not overwriting %s `%s'.\n", TRONDHEIM, Type, File);
+			}
+
 			return TRONDHEIM_EXIT_USERERR;
 		}
 	}
@@ -159,7 +199,7 @@ static int TrondheimPrepTarget__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HE
 		Error = BifrostHeapAppend(&Heap[0], "%s%s", File, UserOpt.Backup.Arg);
 
 		if (Error < 0 || renameat(DirFd, File, DirFd, Heap[0].Ptr) < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to rename `%s' to `%s%s' in `%s': %s.\n", TRONDHEIM, File, File, UserOpt.Backup.Arg, UserOpt.Install.Arg, strerror((Error < 0) ? -Error : errno));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to rename %s `%s' to `%s%s' in `%s': %s.\n", TRONDHEIM, Type, File, File, UserOpt.Backup.Arg, UserOpt.Install.Arg, strerror((Error < 0) ? -Error : errno));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
@@ -169,7 +209,7 @@ static int TrondheimPrepTarget__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HE
 
 	if (UserOpt.Interactive != NULL || UserOpt.Clobber != NULL) {
 		if (unlinkat(DirFd, File, ((Stat.st_mode & S_IFMT) == S_IFDIR) ? AT_REMOVEDIR : 0) < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to remove `%s' in `%s': %s.\n", TRONDHEIM, File, UserOpt.Install.Arg, strerror(errno));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to remove %s `%s' in `%s': %s.\n", TRONDHEIM, Type, File, UserOpt.Install.Arg, strerror(errno));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}

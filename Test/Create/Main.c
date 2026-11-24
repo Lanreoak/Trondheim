@@ -514,7 +514,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		"n" TAIL,
 		"Create: `Cake.c' already exists. Do you want to overwrite it? [Y/n] ",
-		"",
+		"Create: Not overwriting regular file `Cake.c'." TAIL,
 		TRONDHEIM_EXIT_USERERR
 	);
 
@@ -528,7 +528,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		"" TAIL,
 		"Create: `/bin/bash' already exists. Do you want to overwrite it? [Y/n] ",
-		"",
+		"Create: Not overwriting regular file `/bin/bash'." TAIL,
 		TRONDHEIM_EXIT_USERERR
 	);
 
@@ -542,7 +542,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		"y" TAIL,
 		"Create: `/bin/bash' already exists. Do you want to overwrite it? [Y/n] "
-		"Create: Failed to remove `/bin/bash': Permission denied." TAIL,
+		"Create: Failed to remove regular file `/bin/bash': Permission denied." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -556,8 +556,8 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Create: Failed to rename `/bin/cat' to `/bin/cat.backup': Permission denied." TAIL
-		"Create: Failed to rename `/bin/ls' to `/bin/ls.backup': Permission denied." TAIL,
+		"Create: Failed to rename regular file `/bin/cat' to `/bin/cat.backup': Permission denied." TAIL
+		"Create: Failed to rename regular file `/bin/ls' to `/bin/ls.backup': Permission denied." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -571,8 +571,8 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Create: Failed to remove `/bin/cat': Permission denied." TAIL
-		"Create: Failed to remove `/bin/ls': Permission denied." TAIL,
+		"Create: Failed to remove regular file `/bin/cat': Permission denied." TAIL
+		"Create: Failed to remove regular file `/bin/ls': Permission denied." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);

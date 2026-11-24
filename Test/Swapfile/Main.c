@@ -645,7 +645,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			NULL,
 			"n" TAIL,
 			"Swapfile: `TestDirectory/TestSwapfile' already exists. Do you want to overwrite it? [Y/n] ",
-			"",
+			"Swapfile: Not overwriting regular file `TestDirectory/TestSwapfile'." TAIL,
 			TRONDHEIM_EXIT_USERERR
 		);
 
