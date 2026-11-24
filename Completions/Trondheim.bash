@@ -18,7 +18,7 @@
 #+==============================================================================================================+
 #| Built in programs.                                                                                           |
 #+==============================================================================================================+
-APPLETS="Create Prune Run Swapfile"
+APPLETS="Create Prune Remove Run Swapfile"
 
 _Create() {
 	if [[ "$cur" == "--" ]]; then
@@ -79,6 +79,35 @@ _Prune() {
 		--help
 		--no-limit
 		--parent
+		--verbose
+		--version"
+
+	local prev="${COMP_WORDS[COMP_CWORD - 1]}"
+	local cur="${COMP_WORDS[COMP_CWORD]}"
+
+	case $prev in
+		-h | --help | -V | --version)
+			return
+		;;
+		*)
+			if [[ "$cur" == -* ]]; then
+				COMPREPLY=($(compgen -W "${OPTS[*]}" -- "$cur"))
+			fi
+
+			_filedir
+			return
+		;;
+	esac
+}
+
+_Remove() {
+	if [[ "$cur" == "--" ]]; then
+		_filedir
+	fi
+
+	local OPTS="
+		--clobber
+		--help
 		--verbose
 		--version"
 
@@ -213,6 +242,9 @@ _Trondheim() {
 		;;
 		Prune)
 			_Prune
+		;;
+		Remove)
+			_Remove
 		;;
 		Run)
 			_Run

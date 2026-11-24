@@ -793,6 +793,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			"Trondheim: Created regular file `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Create' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Prune' to `Trondheim' in `TestFolder'." TAIL
+			"Trondheim: Created symbolic link `Remove' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Run' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Swapfile' to `Trondheim' in `TestFolder'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
@@ -830,6 +831,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			"Trondheim: Created regular file `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Create' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Prune' to `Trondheim' in `TestFolder'." TAIL
+			"Trondheim: Created symbolic link `Remove' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Run' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Swapfile' to `Trondheim' in `TestFolder'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
@@ -845,6 +847,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			"Trondheim: Created regular file `Trondheim' in `TestFolder' (Backup: `Trondheim.bak')." TAIL
 			"Trondheim: Created symbolic link `Create' to `Trondheim' in `TestFolder' (Backup: `Create.bak')." TAIL
 			"Trondheim: Created symbolic link `Prune' to `Trondheim' in `TestFolder' (Backup: `Prune.bak')." TAIL
+			"Trondheim: Created symbolic link `Remove' to `Trondheim' in `TestFolder' (Backup: `Remove.bak')." TAIL
 			"Trondheim: Created symbolic link `Run' to `Trondheim' in `TestFolder' (Backup: `Run.bak')." TAIL
 			"Trondheim: Created symbolic link `Swapfile' to `Trondheim' in `TestFolder' (Backup: `Swapfile.bak')." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
@@ -926,6 +929,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			"Trondheim: Created regular file `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL
 			"Trondheim: Created symbolic link `Create' to `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL
 			"Trondheim: Created symbolic link `Prune' to `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL
+			"Trondheim: Created symbolic link `Remove' to `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL
 			"Trondheim: Created symbolic link `Run' to `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL
 			"Trondheim: Created symbolic link `Swapfile' to `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
@@ -979,8 +983,10 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			"Trondheim: Created regular file `Trondheim' in `%s'." TAIL
 			"Trondheim: Created symbolic link `Create' to `Trondheim' in `%s'." TAIL
 			"Trondheim: Created symbolic link `Prune' to `Trondheim' in `%s'." TAIL
+			"Trondheim: Created symbolic link `Remove' to `Trondheim' in `%s'." TAIL
 			"Trondheim: Created symbolic link `Run' to `Trondheim' in `%s'." TAIL
 			"Trondheim: Created symbolic link `Swapfile' to `Trondheim' in `%s'." TAIL,
+				Heap[2].Ptr,
 				Heap[2].Ptr,
 				Heap[2].Ptr,
 				Heap[2].Ptr,

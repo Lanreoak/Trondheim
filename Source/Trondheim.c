@@ -26,6 +26,7 @@
 
 #include "Create.h"
 #include "Prune.h"
+#include "Remove.h"
 #include "Run.h"
 #include "Swapfile.h"
 #include "Trondheim.h"
@@ -36,6 +37,7 @@
 static const char *TrondheimApp[] = {
 	CREATE,
 	PRUNE,
+	REMOVE,
 	RUN,
 #if defined(__linux__)
 	SWAPFILE,
@@ -73,6 +75,10 @@ static int TrondheimDispatch__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP
 
 	if (strcmp(Program, PRUNE) == 0) {
 		return PruneMain(Heap, Argc, Argv);
+	}
+
+	if (strcmp(Program, REMOVE) == 0) {
+		return RemoveMain(Heap, Argc, Argv);
 	}
 
 	if (strcmp(Program, RUN) == 0) {

@@ -18,6 +18,7 @@
 #if !defined(_POSIX_C_SOURCE)
 	#define _POSIX_C_SOURCE (200809L)
 #endif
+
 #include <errno.h>
 #include <fcntl.h>
 #include <stdarg.h>
@@ -295,6 +296,10 @@ static struct CakeSource CakeSrc[] = {
 		.Bin = "Prune.o",
 	},
 	{
+		.Src = "Source/Remove.c",
+		.Bin = "Remove.o",
+	},
+	{
 		.Src = "Source/Run.c",
 		.Bin = "Run.o",
 	},
@@ -400,6 +405,10 @@ static struct CakeSource CakeTestBin[] = {
 	{
 		.Src = "Test/Prune/Main.c",
 		.Bin = "TestPrune",
+	},
+	{
+		.Src = "Test/Remove/Main.c",
+		.Bin = "TestRemove",
 	},
 	{
 		.Src = "Test/Run/Main.c",
