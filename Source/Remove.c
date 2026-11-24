@@ -268,8 +268,17 @@ int RemoveMain(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], int Argc, cha
 				goto ResumeFunction;
 
 			case APOLLO_EXIT_INVLNGOPT:
-			case APOLLO_EXIT_INVSHTOPT:
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unrecognized option `%s'.\n", REMOVE, OptRes.Option);
+				return TRONDHEIM_EXIT_CLERROR;
+
+			case APOLLO_EXIT_INVSHTOPT:
+				if (strcmp(OptRes.Option, Argv[OptRes.OptInd__]) == 0) {
+					(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unrecognized option `%s'.\n", REMOVE, OptRes.Option);
+				}
+				else {
+					(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unrecognized option `%s' in `%s'.\n", REMOVE, OptRes.Option, Argv[OptRes.OptInd__]);
+				}
+
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_MISOPTARG:

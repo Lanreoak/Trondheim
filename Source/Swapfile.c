@@ -565,8 +565,17 @@ int SwapfileMain(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], int Argc, c
 				goto ResumeFunction;
 
 			case APOLLO_EXIT_INVLNGOPT:
-			case APOLLO_EXIT_INVSHTOPT:
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unrecognized option `%s'.\n", SWAPFILE, OptRes.Option);
+				return TRONDHEIM_EXIT_CLERROR;
+
+			case APOLLO_EXIT_INVSHTOPT:
+				if (strcmp(OptRes.Option, Argv[OptRes.OptInd__]) == 0) {
+					(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unrecognized option `%s'.\n", SWAPFILE, OptRes.Option);
+				}
+				else {
+					(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unrecognized option `%s' in `%s'.\n", SWAPFILE, OptRes.Option, Argv[OptRes.OptInd__]);
+				}
+
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_MISOPTARG:
