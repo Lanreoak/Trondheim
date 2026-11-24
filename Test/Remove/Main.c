@@ -416,6 +416,20 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
+
+	//+=====================================================================================================+
+	//| Remove  --verbose.                                                                                  |
+	//+=====================================================================================================+
+	BifrostTestBin(
+		&Heap[0],
+		(char *[]) { Heap[1].Ptr, REMOVE, "", "-v", NULL },
+		NULL,
+		NULL,
+		"",
+		"Remove: Failed to extract dirname from filepath `': Invalid argument." TAIL,
+		"",
+		TRONDHEIM_EXIT_FAILURE
+	);
 }
 
 int main(void) {
