@@ -425,7 +425,8 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		);
 
 		for (size_t Index = 0; Index < sizeof(Result) / sizeof(Result[0]); Index += 1) {
-			PruneReadHelper__(&Heap[0], Result[Index].Exp), PruneReadHelper__(&Heap[2], Result[Index].Act);
+			PruneReadHelper__(&Heap[0], Result[Index].Exp);
+			PruneReadHelper__(&Heap[2], Result[Index].Act);
 
 			if (Heap[0].Len != Heap[2].Len || memcmp(Heap[0].Ptr, Heap[2].Ptr, Heap[0].Len) != 0) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "`%s' and `%s' do not match.\n", Result[Index].Exp, Result[Index].Act);
@@ -482,7 +483,8 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		);
 
 		for (size_t Index = 0; Index < sizeof(Result) / sizeof(Result[0]); Index += 1) {
-			PruneReadHelper__(&Heap[0], Result[Index].Exp), PruneReadHelper__(&Heap[2], Result[Index].Act);
+			PruneReadHelper__(&Heap[0], Result[Index].Exp);
+			PruneReadHelper__(&Heap[2], Result[Index].Act);
 
 			if (Heap[0].Len != Heap[2].Len || memcmp(Heap[0].Ptr, Heap[2].Ptr, Heap[0].Len) != 0) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "`%s' and `%s' do not match.\n", Result[Index].Exp, Result[Index].Act);
