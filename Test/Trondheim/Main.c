@@ -710,8 +710,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			return;
 		}
 
-		Error = BifrostGetPath(&Heap[2], BinFd);
-		(void)close(BinFd);
+		Error = BifrostClose(BifrostGetPath(&Heap[2], BinFd), 1, BinFd);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to resolve filepath of `%s': %s.\n", Applet, strerror(-Error));
@@ -761,8 +760,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			return;
 		}
 
-		Error = BifrostGetPath(&Heap[2], BinFd);
-		(void)close(BinFd);
+		Error = BifrostClose(BifrostGetPath(&Heap[2], BinFd), 1, BinFd);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to resolve absolute filepath of `%s': %s.\n", Applet, strerror(-Error));
@@ -877,8 +875,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			return;
 		}
 
-		Error = BifrostGetPath(&Heap[2], BinFd);
-		(void)close(BinFd);
+		Error = BifrostClose(BifrostGetPath(&Heap[2], BinFd), 1, BinFd);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to resolve absolute filepath of `TestFolder%s%s': %s.\n", BIFROST_PATHSEP, CREATE, strerror(-Error));

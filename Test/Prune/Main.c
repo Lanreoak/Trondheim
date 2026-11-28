@@ -54,7 +54,8 @@ static void PruneReadHelper__(struct BifrostHeap *Heap, const char *Path) {
 		abort();
 	}
 
-	int Error = BifrostRead((Heap->Len = 0, Heap), 0, File, BIFROST_IO_SIZEHINT); (void)close(File);
+	Heap->Len = 0;
+	int Error = BifrostClose(BifrostRead(Heap, 0, File, BIFROST_IO_SIZEHINT), 1, File);
 
 	if (Error < 0) {
 		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to read from `%s': %s.\n", PRUNE, Path, strerror(-Error));

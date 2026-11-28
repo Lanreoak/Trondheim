@@ -101,37 +101,6 @@ static int RunParseEnv__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], siz
 }
 
 //+=============================================================================================================+
-//| Closes all opened file descriptors and returns the provided error code.                                     |
-//+=============================================================================================================+
-//| PARAMETERS                                                                                                  |
-//+=============================================================================================================+
-//| - Stdinp, Stderr, Stdout:                                                                                   |
-//|   The structures containing the file descriptors to close.                                                  |
-//|                                                                                                             |
-//| - Error:                                                                                                    |
-//|   The error code to return from this function.                                                              |
-//+=============================================================================================================+
-//| RETURN VALUE                                                                                                |
-//+=============================================================================================================+
-//| This function will return whatever value was provided for Error.                                            |
-//+=============================================================================================================+
-static int RunCloseFile__(struct BifrostStdio Stdinp, struct BifrostStdio Stderr, struct BifrostStdio Stdout, int Error) {
-	if (Stdinp.Flag == BIFROST_STDIO_USERFD && Stdinp.File != -1) {
-		(void)close(Stdinp.File);
-	}
-
-	if (Stderr.Flag == BIFROST_STDIO_USERFD && Stderr.File != -1) {
-		(void)close(Stderr.File);
-	}
-
-	if (Stdout.Flag == BIFROST_STDIO_USERFD && Stdout.File != -1) {
-		(void)close(Stdout.File);
-	}
-
-	return Error;
-}
-
-//+=============================================================================================================+
 //| Opens the file descriptors of the standard IO streams of the child process.                                 |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
@@ -241,8 +210,7 @@ static int RunSearchPath__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], c
 		Error = BifrostOpen(&Heap[0], Heap[1].Ptr, O_RDONLY | O_NONBLOCK, 0);
 
 		if (Error >= 0) {
-			(void)close(Error);
-			return 0;
+			return BifrostClose(0, 1, Error);
 		}
 	}
 
@@ -283,19 +251,19 @@ static int Run__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Argv[
 	int Error = RunOpenFile__(Heap, &Stdinp, "standard input file", UserOpt.Stdinp.Arg, UserOpt);
 
 	if (Error != TRONDHEIM_EXIT_SUCCESS) {
-		return RunCloseFile__(Stdinp, Stderr, Stdout, Error);
+		return BifrostClose(Error, 3, Stdinp.File, Stderr.File, Stdout.File);
 	}
 
 	Error = RunOpenFile__(Heap, &Stderr, "standard error file", UserOpt.Stderr.Arg, UserOpt);
 
 	if (Error != TRONDHEIM_EXIT_SUCCESS) {
-		return RunCloseFile__(Stdinp, Stderr, Stdout, Error);
+		return BifrostClose(Error, 3, Stdinp.File, Stderr.File, Stdout.File);
 	}
 
 	Error = RunOpenFile__(Heap, &Stdout, "standard output file", UserOpt.Stdout.Arg, UserOpt);
 
 	if (Error != TRONDHEIM_EXIT_SUCCESS) {
-		return RunCloseFile__(Stdinp, Stderr, Stdout, Error);
+		return BifrostClose(Error, 3, Stdinp.File, Stderr.File, Stdout.File);
 	}
 
 	if (UserOpt.FromPath != NULL) {
@@ -303,7 +271,7 @@ static int Run__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Argv[
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to find `%s' in PATH: %s.\n", RUN, Argv[0], strerror(-Error));
-			return RunCloseFile__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
+			return BifrostClose(TRONDHEIM_EXIT_FAILURE, 3, Stdinp.File, Stderr.File, Stdout.File);
 		}
 
 		Argv[0] = Heap[1].Ptr;
@@ -314,15 +282,14 @@ static int Run__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Argv[
 
 		if (BinFd < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to open `%s': %s.\n", RUN, Argv[0], strerror(-BinFd));
-			return RunCloseFile__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
+			return BifrostClose(TRONDHEIM_EXIT_FAILURE, 3, Stdinp.File, Stderr.File, Stdout.File);
 		}
 
-		Error = BifrostGetPath(&Heap[1], BinFd);
-		(void)close(BinFd);
+		Error = BifrostClose(BifrostGetPath(&Heap[1], BinFd), 1, BinFd);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to resolve executable filepath: %s.\n", RUN, strerror(-Error));
-			return RunCloseFile__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
+			return BifrostClose(TRONDHEIM_EXIT_FAILURE, 3, Stdinp.File, Stderr.File, Stdout.File);
 		}
 
 		Argv[0] = Heap[1].Ptr;
@@ -332,10 +299,10 @@ static int Run__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Argv[
 
 	if (Error < 0) {
 		(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to spawn child process `%s': %s.\n", RUN, Argv[0], strerror(-Error));
-		return RunCloseFile__(Stdinp, Stderr, Stdout, TRONDHEIM_EXIT_FAILURE);
+		return BifrostClose(TRONDHEIM_EXIT_FAILURE, 3, Stdinp.File, Stderr.File, Stdout.File);
 	}
 
-	Error = RunCloseFile__(Stdinp, Stderr, Stdout, BifrostProcWait(Error));
+	Error = BifrostClose(BifrostProcWait(Error), 3, Stdinp.File, Stderr.File, Stdout.File);
 
 	if (Error < 0) {
 		(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to wait for child process `%s': %s.\n", RUN, Argv[0], strerror(-Error));

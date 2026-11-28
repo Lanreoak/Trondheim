@@ -27,29 +27,6 @@
 #include "Remove.h"
 
 //+=============================================================================================================+
-//| Closes all opened file descriptors and returns the provided error code.                                     |
-//+=============================================================================================================+
-//| PARAMETERS                                                                                                  |
-//+=============================================================================================================+
-//| - DirFd:                                                                                                    |
-//|   The file descriptor to close. DirFd must either contain AT_FDCWD or a valid open file descriptor.         |
-//|                                                                                                             |
-//| - Error:                                                                                                    |
-//|   The error code to return from this function.                                                              |
-//+=============================================================================================================+
-//| RETURN VALUE                                                                                                |
-//+=============================================================================================================+
-//| This function will return whatever value was provided for Error.                                            |
-//+=============================================================================================================+
-static int RemoveCloseFile__(int DirFd, int Error) {
-	if (DirFd != AT_FDCWD) {
-		(void)close(DirFd);
-	}
-
-	return Error;
-}
-
-//+=============================================================================================================+
 //| Interactively deletes the specified files.                                                                  |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
@@ -87,7 +64,7 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to extract dirname from filepath `%s': %s.\n", REMOVE, Ptr[Index], strerror(-Error));
-			ExitCode = RemoveCloseFile__(AT_FDCWD, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = TRONDHEIM_EXIT_FAILURE;
 			continue;
 		}
 
@@ -95,7 +72,7 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 
 		if (DirFd < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to open target directory `%s': %s.\n", REMOVE, Heap[1].Ptr, strerror(-DirFd));
-			ExitCode = RemoveCloseFile__(AT_FDCWD, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = TRONDHEIM_EXIT_FAILURE;
 			continue;
 		}
 
@@ -103,31 +80,31 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to extract basename from filepath `%s': %s.\n", REMOVE, Ptr[Index], strerror(-Error));
-			ExitCode = RemoveCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
 		if (strcmp(".", Heap[1].Ptr) == 0 || strcmp("." BIFROST_PATHSEP, Heap[1].Ptr) == 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Cannot remove the current directory `%s': %s.\n", REMOVE, Ptr[Index], strerror(EPERM));
-			ExitCode = RemoveCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
 		if (strcmp("..", Heap[1].Ptr) == 0 || strcmp(".." BIFROST_PATHSEP, Heap[1].Ptr) == 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Cannot remove the parent directory `%s': %s.\n", REMOVE, Ptr[Index], strerror(EPERM));
-			ExitCode = RemoveCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
 		if (strcmp(BIFROST_PATHSEP, Heap[1].Ptr) == 0 || strcmp(BIFROST_PATHSEP BIFROST_PATHSEP, Heap[1].Ptr) == 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Cannot remove the root directory `%s': %s.\n", REMOVE, Ptr[Index], strerror(EPERM));
-			ExitCode = RemoveCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
 		if (fstatat(DirFd, Heap[1].Ptr, &Stat, AT_SYMLINK_NOFOLLOW) < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to stat `%s': %s.\n", REMOVE, Ptr[Index], strerror(errno));
-			ExitCode = RemoveCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
@@ -175,7 +152,7 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to enable interactive prompt: %s.\n", REMOVE, strerror(-Error));
-				ExitCode = RemoveCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+				ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 				continue;
 			}
 
@@ -184,20 +161,22 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 					(void)BifrostHeapWrite(&Heap[0], STDOUT_FILENO, 0, "%s: Skipped %s `%s'.\n", REMOVE, Type, Ptr[Index]);
 				}
 
-				ExitCode = RemoveCloseFile__(DirFd, TRONDHEIM_EXIT_USERERR);
+				ExitCode = BifrostClose(TRONDHEIM_EXIT_USERERR, 1, DirFd);
 				continue;
 			}
 		}
 
-		Error = BifrostRemove(&Heap[0], Ptr[Index], ((Stat.st_mode & S_IFMT) == S_IFDIR) ? BIFROST_PATH_REMOVEALL : 0);
+		Error = BifrostClose(
+			BifrostRemove(&Heap[0], Ptr[Index], ((Stat.st_mode & S_IFMT) == S_IFDIR) ? BIFROST_PATH_REMOVEALL : 0),
+			1,
+			DirFd
+		);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to remove %s `%s': %s.\n", REMOVE, Type, Ptr[Index], strerror(-Error));
-			ExitCode = RemoveCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = TRONDHEIM_EXIT_FAILURE;
 			continue;
 		}
-
-		(void)close(DirFd);
 
 		if (UserOpt.Verbose == 1) {
 			(void)BifrostHeapWrite(&Heap[0], STDOUT_FILENO, 0, "%s: Removed %s `%s'.\n", REMOVE, Type, Ptr[Index]);

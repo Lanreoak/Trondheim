@@ -285,29 +285,6 @@ static inline void PruneRemoveDuplicates__(struct PruneArray *Valid) {
 }
 
 //+=============================================================================================================+
-//| Closes all opened file descriptors and returns the provided error code.                                     |
-//+=============================================================================================================+
-//| PARAMETERS                                                                                                  |
-//+=============================================================================================================+
-//| - DirFd:                                                                                                    |
-//|   The file descriptor to close. DirFd must either contain AT_FDCWD or a valid open file descriptor.         |
-//|                                                                                                             |
-//| - Error:                                                                                                    |
-//|   The error code to return from this function.                                                              |
-//+=============================================================================================================+
-//| RETURN VALUE                                                                                                |
-//+=============================================================================================================+
-//| This function will return whatever value was provided for Error.                                            |
-//+=============================================================================================================+
-static int PruneCloseFile__(int DirFd, int Error) {
-	if (DirFd != AT_FDCWD) {
-		(void)close(DirFd);
-	}
-
-	return Error;
-}
-
-//+=============================================================================================================+
 //| Removes redundant wildcard (sub)domain names from the specified files.                                      |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
@@ -336,14 +313,14 @@ static int Prune__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr
 
 	if (Error < 0 && Error != -EEXIST) {
 		(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to create target directory `%s': %s.\n", PRUNE, Ptr[Len - 1], strerror(-Error));
-		return PruneCloseFile__(AT_FDCWD, TRONDHEIM_EXIT_FAILURE);
+		return TRONDHEIM_EXIT_FAILURE;
 	}
 
 	int DirFd = BifrostOpen(&Heap[0], Ptr[Len - 1], O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0);
 
 	if (DirFd < 0) {
 		(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to open target directory `%s': %s.\n", PRUNE, Ptr[Len - 1], strerror(-DirFd));
-		return PruneCloseFile__(AT_FDCWD, TRONDHEIM_EXIT_FAILURE);
+		return TRONDHEIM_EXIT_FAILURE;
 	}
 
 	int InpFd = 0;
@@ -354,15 +331,18 @@ static int Prune__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr
 
 		if (InpFd < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to open `%s': %s.\n", PRUNE, Ptr[Index], strerror(-InpFd));
-			return PruneCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			return BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 		}
 
-		Error = BifrostRead(&Heap[1], (UserOpt.NoLimit == 1) ? 0 : PRUNE_MAX_READ, InpFd, BIFROST_IO_SIZEHINT);
-		(void)close(InpFd);
+		Error = BifrostClose(
+			BifrostRead(&Heap[1], (UserOpt.NoLimit == 1) ? 0 : PRUNE_MAX_READ, InpFd, BIFROST_IO_SIZEHINT),
+			1,
+			InpFd
+		);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to read from `%s': %s.\n", PRUNE, Ptr[Index], strerror(-Error));
-			return PruneCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			return BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 		}
 
 		if (UserOpt.Verbose == 1 && UserOpt.NoLimit == 0 && Heap[1].Len == PRUNE_MAX_READ) {
@@ -376,7 +356,7 @@ static int Prune__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr
 	Error = PruneCollectDomains__(Heap, &Valid, &Inval);
 
 	if (Error != TRONDHEIM_EXIT_SUCCESS) {
-		return PruneCloseFile__(DirFd, Error);
+		return BifrostClose(Error, 1, DirFd);
 	}
 
 	if (Valid.Cap != 0) {
@@ -406,7 +386,7 @@ static int Prune__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to allocate memory for write buffer: %s.\n", PRUNE, strerror(-Error));
-				return PruneCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+				return BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			}
 		}
 	}
@@ -416,7 +396,7 @@ static int Prune__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr
 
 		if (OutFd < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to open `%s' in `%s': %s.\n", PRUNE, PRUNE_FILE_OUTPUT, Ptr[Len - 1], strerror(-OutFd));
-			return PruneCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			return BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 		}
 
 		qsort(Valid.Ptr, Valid.Len, sizeof(Valid.Ptr[0]), PruneQsortHelper__);
@@ -435,12 +415,11 @@ static int Prune__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr
 			Heap[0].Len += 1;
 		}
 
-		Error = BifrostWrite(Heap[0].Ptr, Heap[0].Len, OutFd, 0);
-		(void)close(OutFd);
+		Error = BifrostClose(BifrostWrite(Heap[0].Ptr, Heap[0].Len, OutFd, 0), 1, OutFd);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to write into `%s' in `%s': %s.\n", PRUNE, PRUNE_FILE_OUTPUT, Ptr[Len - 1], strerror(-Error));
-			return PruneCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			return BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 		}
 	}
 
@@ -449,7 +428,7 @@ static int Prune__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr
 
 		if (RemFd < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to open `%s' in `%s': %s.\n", PRUNE, PRUNE_FILE_REMOVED, Ptr[Len - 1], strerror(-RemFd));
-			return PruneCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			return BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 		}
 
 		qsort(&Valid.Ptr[Valid.Len], Valid.Cap - Valid.Len, sizeof(Valid.Ptr[0]), PruneQsortHelper__);
@@ -468,12 +447,11 @@ static int Prune__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr
 			Heap[0].Len += 1;
 		}
 
-		Error = BifrostWrite(Heap[0].Ptr, Heap[0].Len, RemFd, 0);
-		(void)close(RemFd);
+		Error = BifrostClose(BifrostWrite(Heap[0].Ptr, Heap[0].Len, RemFd, 0), 1, RemFd);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to write into `%s' in `%s': %s.\n", PRUNE, PRUNE_FILE_REMOVED, Ptr[Len - 1], strerror(-Error));
-			return PruneCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			return BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 		}
 	}
 
@@ -482,7 +460,7 @@ static int Prune__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr
 
 		if (InvFd < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to open `%s' in `%s': %s.\n", PRUNE, PRUNE_FILE_INVALID, Ptr[Len - 1], strerror(-InvFd));
-			return PruneCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			return BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 		}
 
 		Heap[0].Len = 0;
@@ -497,12 +475,11 @@ static int Prune__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr
 			Heap[0].Len += 1;
 		}
 
-		Error = BifrostWrite(Heap[0].Ptr, Heap[0].Len, InvFd, 0);
-		(void)close(InvFd);
+		Error = BifrostClose(BifrostWrite(Heap[0].Ptr, Heap[0].Len, InvFd, 0), 1, InvFd);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to write into `%s' in `%s': %s.\n", PRUNE, PRUNE_FILE_INVALID, Ptr[Len - 1], strerror(-Error));
-			return PruneCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			return BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 		}
 	}
 
@@ -510,7 +487,7 @@ static int Prune__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr
 		(void)BifrostHeapWrite(&Heap[0], STDOUT_FILENO, 0, "%s: Input: `%zu', Invalid: `%zu', Removed: `%zu', Output: `%zu'.\n", PRUNE, Valid.Cap + Inval.Cap, Inval.Len, Valid.Cap - Valid.Len, Valid.Len);
 	}
 
-	return PruneCloseFile__(DirFd, TRONDHEIM_EXIT_SUCCESS);
+	return BifrostClose(TRONDHEIM_EXIT_SUCCESS, 1, DirFd);
 }
 
 //+=============================================================================================================+

@@ -254,9 +254,7 @@ static int TrondheimInstall__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP]
 	}
 
 	size_t OldLen = Heap[1].Len;
-
-	Error = BifrostRead(&Heap[1], 0, SrcFd, BIFROST_IO_SIZEHINT);
-	(void)close(SrcFd);
+	Error = BifrostClose(BifrostRead(&Heap[1], 0, SrcFd, BIFROST_IO_SIZEHINT), 1, SrcFd);
 
 	if (Error < 0) {
 		(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to read from `%.*s': %s.\n", TRONDHEIM, (int)OldLen, Heap[1].Ptr, strerror(-Error));
@@ -277,8 +275,7 @@ static int TrondheimInstall__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP]
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	Error = BifrostWrite(&Heap[1].Ptr[OldLen], Heap[1].Len - OldLen, DstFd, BIFROST_IO_SYNCDATA);
-	(void)close(DstFd);
+	Error = BifrostClose(BifrostWrite(&Heap[1].Ptr[OldLen], Heap[1].Len - OldLen, DstFd, BIFROST_IO_SYNCDATA), 1, DstFd);
 
 	if (Error < 0) {
 		(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to write into `%s' in `%s': %s.\n", TRONDHEIM, TRONDHEIM, UserOpt.Install.Arg, strerror(-Error));
@@ -556,10 +553,7 @@ ResumeFunction:
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 
-		Error = TrondheimInstall__(Heap, DirFd, UserOpt);
-		(void)close(DirFd);
-
-		return Error;
+		return BifrostClose(TrondheimInstall__(Heap, DirFd, UserOpt), 1, DirFd);
 	}
 
 	if (OptRes.PosLen == 0) {

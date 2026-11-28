@@ -329,29 +329,6 @@ static int CreatePrepTarget__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP]
 }
 
 //+=============================================================================================================+
-//| Closes all opened file descriptors and returns the provided error code.                                     |
-//+=============================================================================================================+
-//| PARAMETERS                                                                                                  |
-//+=============================================================================================================+
-//| - DirFd:                                                                                                    |
-//|   The file descriptor to close. DirFd must either contain AT_FDCWD or a valid open file descriptor.         |
-//|                                                                                                             |
-//| - Error:                                                                                                    |
-//|   The error code to return from this function.                                                              |
-//+=============================================================================================================+
-//| RETURN VALUE                                                                                                |
-//+=============================================================================================================+
-//| This function will return whatever value was provided for Error.                                            |
-//+=============================================================================================================+
-static int CreateCloseFile__(int DirFd, int Error) {
-	if (DirFd != AT_FDCWD) {
-		(void)close(DirFd);
-	}
-
-	return Error;
-}
-
-//+=============================================================================================================+
 //| Creates a new filesystem node of the specified type.                                                        |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
@@ -389,7 +366,7 @@ static int Create__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to extract dirname from filepath `%s': %s.\n", CREATE, Ptr[Index], strerror(-Error));
-			ExitCode = CreateCloseFile__(AT_FDCWD, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = TRONDHEIM_EXIT_FAILURE;
 			continue;
 		}
 
@@ -398,7 +375,7 @@ static int Create__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 
 			if (Error < 0 && Error != -EEXIST) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to create target directory `%s': %s.\n", CREATE, Heap[1].Ptr, strerror(-Error));
-				ExitCode = CreateCloseFile__(AT_FDCWD, TRONDHEIM_EXIT_FAILURE);
+				ExitCode = TRONDHEIM_EXIT_FAILURE;
 				continue;
 			}
 		}
@@ -407,7 +384,7 @@ static int Create__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 
 		if (DirFd < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to open target directory `%s': %s.\n", CREATE, Heap[1].Ptr, strerror(-DirFd));
-			ExitCode = CreateCloseFile__(AT_FDCWD, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = TRONDHEIM_EXIT_FAILURE;
 			continue;
 		}
 
@@ -415,7 +392,7 @@ static int Create__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to extract basename from filepath `%s': %s.\n", CREATE, Ptr[Index], strerror(-Error));
-			ExitCode = CreateCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
@@ -423,7 +400,7 @@ static int Create__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 		Error = CreatePrepTarget__(Heap, DirFd, Heap[1].Ptr, Ptr[Index], &Renamed, UserOpt);
 
 		if (Error != TRONDHEIM_EXIT_SUCCESS) {
-			ExitCode = CreateCloseFile__(DirFd, Error);
+			ExitCode = BifrostClose(Error, 1, DirFd);
 			continue;
 		}
 
@@ -465,8 +442,7 @@ static int Create__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 					Error = -errno;
 				}
 				else {
-					(void)close(Error);
-					Error = 0;
+					Error = BifrostClose(0, 1, Error);
 				}
 
 				Type = "regular file";
@@ -475,14 +451,14 @@ static int Create__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to create %s `%s': %s.\n", CREATE, Type, Ptr[Index], strerror(-Error));
-			ExitCode = CreateCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
 		if (UserOpt.Owner.Opt != NULL) {
 			if (fchownat(DirFd, Heap[1].Ptr, (uid_t)UserOpt.Owner.Uid, (gid_t)UserOpt.Owner.Gid, AT_SYMLINK_NOFOLLOW) < 0) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to set file owner `%s' for %s `%s': %s.\n", CREATE, UserOpt.Owner.Arg, Type, Ptr[Index], strerror(errno));
-				ExitCode = CreateCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+				ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 				continue;
 			}
 		}
@@ -490,12 +466,12 @@ static int Create__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 		if (UserOpt.Mode.Opt != NULL) {
 			if (fchmodat(DirFd, Heap[1].Ptr, (mode_t)UserOpt.Mode.Val, AT_SYMLINK_NOFOLLOW) < 0) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to set mode `%s' for %s `%s': %s.\n", CREATE, UserOpt.Mode.Arg, Type, Ptr[Index], strerror(errno));
-				ExitCode = CreateCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+				ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 				continue;
 			}
 		}
 
-		(void)close(DirFd);
+		(void)BifrostClose(0, 1, DirFd);
 
 		if (UserOpt.Verbose == 1) {
 			if (Renamed == 1) {

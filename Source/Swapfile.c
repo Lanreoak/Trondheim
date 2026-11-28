@@ -326,29 +326,6 @@ static int SwapfileCreateSwapfile__(struct BifrostHeap Heap[static TRONDHEIM_MAX
 }
 
 //+=============================================================================================================+
-//| Closes all opened file descriptors and returns the provided error code.                                     |
-//+=============================================================================================================+
-//| PARAMETERS                                                                                                  |
-//+=============================================================================================================+
-//| - DirFd:                                                                                                    |
-//|   The file descriptor to close. DirFd must either contain AT_FDCWD or a valid open file descriptor.         |
-//|                                                                                                             |
-//| - Error:                                                                                                    |
-//|   The error code to return from this function.                                                              |
-//+=============================================================================================================+
-//| RETURN VALUE                                                                                                |
-//+=============================================================================================================+
-//| This function will return whatever value was provided for Error.                                            |
-//+=============================================================================================================+
-static int SwapfileCloseFile__(int DirFd, int Error) {
-	if (DirFd != AT_FDCWD) {
-		(void)close(DirFd);
-	}
-
-	return Error;
-}
-
-//+=============================================================================================================+
 //| Creates a new swapfile of the user specified size.                                                          |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
@@ -389,7 +366,7 @@ static int Swapfile__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to extract dirname from filepath `%s': %s.\n", SWAPFILE, Ptr[Index], strerror(-Error));
-			ExitCode = SwapfileCloseFile__(AT_FDCWD, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = TRONDHEIM_EXIT_FAILURE;
 			continue;
 		}
 
@@ -398,7 +375,7 @@ static int Swapfile__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *
 
 			if (Error < 0 && Error != -EEXIST) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to create target directory `%s': %s.\n", SWAPFILE, Heap[1].Ptr, strerror(-Error));
-				ExitCode = SwapfileCloseFile__(AT_FDCWD, TRONDHEIM_EXIT_FAILURE);
+				ExitCode = TRONDHEIM_EXIT_FAILURE;
 				continue;
 			}
 		}
@@ -407,7 +384,7 @@ static int Swapfile__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *
 
 		if (DirFd < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to open target directory `%s': %s.\n", SWAPFILE, Heap[1].Ptr, strerror(-DirFd));
-			ExitCode = SwapfileCloseFile__(AT_FDCWD, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = TRONDHEIM_EXIT_FAILURE;
 			continue;
 		}
 
@@ -415,7 +392,7 @@ static int Swapfile__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to extract basename from filepath `%s': %s.\n", SWAPFILE, Ptr[Index], strerror(-Error));
-			ExitCode = SwapfileCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
@@ -423,7 +400,7 @@ static int Swapfile__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *
 		Error = SwapfilePrepTarget__(Heap, DirFd, Heap[1].Ptr, Ptr[Index], &Renamed, UserOpt);
 
 		if (Error != TRONDHEIM_EXIT_SUCCESS) {
-			ExitCode = SwapfileCloseFile__(DirFd, Error);
+			ExitCode = BifrostClose(Error, 1, DirFd);
 			continue;
 		}
 
@@ -431,20 +408,17 @@ static int Swapfile__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *
 
 		if (File < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to create regular file `%s': %s.\n", SWAPFILE, Ptr[Index], strerror(-File));
-			ExitCode = SwapfileCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
-		Error = SwapfileCreateSwapfile__(Heap, File, Ptr[Index], PageSize, UserOpt);
-		(void)close(File);
+		Error = BifrostClose(SwapfileCreateSwapfile__(Heap, File, Ptr[Index], PageSize, UserOpt), 2, File, DirFd);
 
 		if (Error < 0) {
 			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to create swapfile `%s': %s.\n", SWAPFILE, Ptr[Index], strerror(-Error));
-			ExitCode = SwapfileCloseFile__(DirFd, TRONDHEIM_EXIT_FAILURE);
+			ExitCode = TRONDHEIM_EXIT_FAILURE;
 			continue;
 		}
-
-		(void)close(DirFd);
 
 		if (UserOpt.Verbose == 1) {
 			if (Renamed == 1) {

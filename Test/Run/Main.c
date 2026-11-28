@@ -916,9 +916,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			}
 
 			Heap[2].Len = 0;
-			Error = BifrostRead(&Heap[2], 0, ErrFd, 0);
-
-			(void)close(ErrFd);
+			Error = BifrostClose(BifrostRead(&Heap[2], 0, ErrFd, 0), 1, ErrFd);
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to read from `%s': %s.\n", Stderr, strerror(-Error));
@@ -959,9 +957,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			}
 
 			Heap[2].Len = 0;
-			Error = BifrostRead(&Heap[2], 0, OutFd, 0);
-
-			(void)close(OutFd);
+			Error = BifrostClose(BifrostRead(&Heap[2], 0, OutFd, 0), 1, OutFd);
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to read from `%s': %s.\n", Stdout, strerror(-Error));
@@ -1051,9 +1047,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			}
 
 			Heap[2].Len = 0;
-			Error = BifrostRead(&Heap[2], 0, ErrFd, 0);
-
-			(void)close(ErrFd);
+			Error = BifrostClose(BifrostRead(&Heap[2], 0, ErrFd, 0), 1, ErrFd);
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to read from `%s': %s.\n", Stderr, strerror(-Error));
@@ -1094,9 +1088,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			}
 
 			Heap[2].Len = 0;
-			Error = BifrostRead(&Heap[2], 0, OutFd, 0);
-
-			(void)close(OutFd);
+			Error = BifrostClose(BifrostRead(&Heap[2], 0, OutFd, 0), 1, OutFd);
 
 			if (Error < 0) {
 				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to read from `%s': %s.\n", Stdout, strerror(-Error));
