@@ -455,13 +455,7 @@ int RunMain(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], int Argc, char *
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_INVSHTOPT:
-				if (strcmp(OptRes.Option, Argv[OptRes.OptInd__]) == 0) {
-					(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unrecognized option `%s'.\n", RUN, OptRes.Option);
-				}
-				else {
-					(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unrecognized option `%s' in `%s'.\n", RUN, OptRes.Option, Argv[OptRes.OptInd__]);
-				}
-
+				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Invalid option -- `%s'.\n", RUN, &OptRes.Option[1]);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_MISOPTARG:
@@ -469,7 +463,7 @@ int RunMain(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], int Argc, char *
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_INVOPTARG:
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: `%s' was specified with an unexpected argument `%s'.\n", RUN, OptRes.Option, OptRes.OptArg);
+				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unexpected argument `%s' specified with `%s'.\n", RUN, OptRes.OptArg, OptRes.Option);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			default:

@@ -42,7 +42,7 @@ Description:
 
     Trondheim is a multi-call binary. Create symbolic (or hard) links
     to Trondheim for each built-in PROGRAM, and Trondheim will act
-    like whatever it was invoked as. Use 'Trondheim PROGRAM --help' to
+    like whatever it was invoked as. Use `Trondheim PROGRAM --help' to
     learn about any built-in PROGRAM.
 
 Options:

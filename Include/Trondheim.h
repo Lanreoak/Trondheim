@@ -26,11 +26,11 @@
 //+=============================================================================================================+
 //| Version guards.                                                                                             |
 //+=============================================================================================================+
-#if (APOLLO_VERSION != 20261030L)
+#if (APOLLO_VERSION != 20261128L)
 	#error "Unsupported libApollo version detected."
 #endif
 
-#if (BIFROST_VERSION != 20261109L)
+#if (BIFROST_VERSION != 20261128L)
 	#error "Unsupported libBifrost version detected."
 #endif
 
@@ -126,7 +126,7 @@ static const char TrondheimHelp[] = {
 	"    " TRONDHEIM " [--] PROGRAM [OPTION...] [ARGUMENT...]\n\n"
 	"    " TRONDHEIM " is a multi-call binary. Create symbolic (or hard) links\n"
 	"    to " TRONDHEIM " for each built-in PROGRAM, and " TRONDHEIM " will act\n"
-	"    like whatever it was invoked as. Use '" TRONDHEIM " PROGRAM --help' to\n"
+	"    like whatever it was invoked as. Use `" TRONDHEIM " PROGRAM --help' to\n"
 	"    learn about any built-in PROGRAM.\n\n"
 	"Options:\n"
 	"    -b, --backup <SUFFIX>\n"
