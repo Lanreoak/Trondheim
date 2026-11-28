@@ -2,26 +2,38 @@
 | APOLLO |
 +========+
 
-Apollo is a fully featured, C99 compatible, no-libc, zero dependency, zero allocation command-line argument
-parsing library with support for subcommands.
+Apollo is a fully featured, C99 compatible, no-libc, zero dependency,
+zero allocation command-line argument parsing library with support for
+subcommands and suboptions.
 
-Apollo supports parsing option arguments pairs in the form --option=argument, --option argument, --option,
--o argument -oargument, -o=argument, and so on.
+Apollo supports parsing option arguments pairs in the form:
 
-Apollo also supports an alternate option syntax that allows "commenting" options on the commandline:
+	--option=argument
+	--option argument
+	--option
+	-o
+	-o argument
+	-oargument
+	-o=argument
+
+Apollo also supports an alternate option syntax that allows "commenting"
+options on the commandline:
 
 	ExampleProgram --help --/test --another-option -/ch
 
-	Using this syntax, (Apollo running in) ExampleProgram will detect '--test', '-c' and '-h', but will
-	not process them any further, beyond parsing them for errors (Invalid option, missing argument,
+	Using this syntax, (Apollo running in) ExampleProgram will detect
+	`--test', `-c' and `-h', but will not process them any further,
+	beyond parsing them for errors (Invalid option, missing argument,
 	unexpected argument...), effectively commenting them out.
 
-Refer to Example/Source/Basic.c and Example/Source/Special.c for a quick overview of how to use this library.
+Refer to Example/Source/Basic.c and Example/Source/Special.c for a quick
+overview of how to use this library.
 
 +=========+
 | LICENSE |
 +=========+
 
-Apollo and all its components are licensed under GPL-3.0-or-later. See the LICENSE file for more information.
+Apollo and all its components are licensed under GPL-3.0-or-later. See the
+LICENSE file for more information.
 
 Copyright (C) 2025-2026 Kolade Ayomide.

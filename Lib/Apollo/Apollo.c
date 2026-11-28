@@ -1,7 +1,7 @@
 //+=============================================================================================================+
 //| Copyright (C) 2025-2026 Kolade Ayomide                                                                      |
 //+=============================================================================================================+
-//| This file is part of Apollo: <https://codeberg.org/Lanre/Apollo/>.                                          |
+//| This file is part of Apollo: `https://codeberg.org/Lanre/Apollo'.                                           |
 //+=============================================================================================================+
 //| This program is free software: you can redistribute it and / or modify it under the terms of the GNU        |
 //| General Public License as published by the Free Software Foundation, either version 3 of the License,       |
@@ -12,10 +12,10 @@
 //| License for more details.                                                                                   |
 //|                                                                                                             |
 //| You should have received a copy of the GNU General Public License along with this program. If not, see      |
-//| <https://www.gnu.org/licenses/>.                                                                            |
+//| `https://www.gnu.org/licenses'.                                                                             |
 //+=============================================================================================================+
 
-#include <Apollo.h>
+#include "Apollo.h"
 
 //+=============================================================================================================+
 //| Removes all matching Needle bytes from the start of the specified string.                                   |
@@ -34,7 +34,10 @@
 //| were found, Input is returned as-is.                                                                        |
 //+=============================================================================================================+
 static inline const char *ApolloTrimStart__(const char *Input, char Needle) {
-	for (/* (*. * ) */; Input[0] == Needle; Input += 1);
+	while (Input[0] == Needle) {
+		Input += 1;
+	}
+
 	return Input;
 }
 
@@ -106,8 +109,9 @@ static int ApolloStrCmp__(const char *S1, const char *S2) {
 static int ApolloStrnCmp__(const char *S1, const char *S2, size_t__ Len) {
 	for (int Diff = 0; Len > 0; S1 += 1, S2 += 1) {
 		Diff = (unsigned char)S1[0] - (unsigned char)S2[0];
+		Len -= 1;
 
-		if ((Len -= 1) == 0 || S1[0] == '\0' || Diff != 0) {
+		if (Len == 0 || S1[0] == '\0' || Diff != 0) {
 			return Diff;
 		}
 	}
@@ -185,7 +189,9 @@ static void ApolloGetUtf8Char__(struct ApolloOptRes *OptRes) {
 	unsigned char Head = (unsigned char)Option[0];
 	unsigned char Next = (unsigned char)Option[1];
 
-	OptRes->Buffer__[0] = '-', OptRes->Buffer__[1] = (char)Head, OptRes->Buffer__[2] = (char)Next;
+	OptRes->Buffer__[0] = '-';
+	OptRes->Buffer__[1] = (char)Head;
+	OptRes->Buffer__[2] = (char)Next;
 
 	if (Head <= 0x7F) {
 		OptRes->Buffer__[2] = '\0';
@@ -202,7 +208,8 @@ static void ApolloGetUtf8Char__(struct ApolloOptRes *OptRes) {
 			goto SetReplacementChar;
 		}
 
-		OptRes->Buffer__[3] = Option[2], OptRes->Buffer__[4] = '\0';
+		OptRes->Buffer__[3] = Option[2];
+		OptRes->Buffer__[4] = '\0';
 		return;
 	}
 
@@ -211,12 +218,17 @@ static void ApolloGetUtf8Char__(struct ApolloOptRes *OptRes) {
 			goto SetReplacementChar;
 		}
 
-		OptRes->Buffer__[3] = Option[2], OptRes->Buffer__[4] = Option[3], OptRes->Buffer__[5] = '\0';
+		OptRes->Buffer__[3] = Option[2];
+		OptRes->Buffer__[4] = Option[3];
+		OptRes->Buffer__[5] = '\0';
 		return;
 	}
 
 SetReplacementChar:
-	OptRes->Buffer__[1] = (char)0xEF, OptRes->Buffer__[2] = (char)0xBF, OptRes->Buffer__[3] = (char)0xBD, OptRes->Buffer__[4] = '\0';
+	OptRes->Buffer__[1] = (char)0xEF;
+	OptRes->Buffer__[2] = (char)0xBF;
+	OptRes->Buffer__[3] = (char)0xBD;
+	OptRes->Buffer__[4] = '\0';
 }
 
 //+=============================================================================================================+
@@ -235,8 +247,10 @@ SetReplacementChar:
 //| This function will return 0 on success, and on errors, this function will return -1.                        |
 //+=============================================================================================================+
 static inline int ApolloValidateArgv__(char *Argv[], size_t__ Argc) {
-	for (/* (*. * ) */; Argc > 0; Argc -= 1) {
-		if (Argv[Argc - 1] == NULL__) {
+	while (Argc > 0) {
+		Argc -= 1;
+
+		if (Argv[Argc] == NULL__) {
 			return -1;
 		}
 	}
@@ -270,7 +284,8 @@ static int ApolloLongOptArg__(struct ApolloOptRes *OptRes, struct ApolloOpt OptL
 			continue;
 		}
 
-		OptRes->Ident = OptList[Index].Ident, OptRes->Option = OptList[Index].LngOpt;
+		OptRes->Ident = OptList[Index].Ident;
+		OptRes->Option = OptList[Index].LngOpt;
 
 		switch (OptList[Index].HasArg) {
 			case APOLLO_ARG_NOOPTARG:
@@ -320,18 +335,22 @@ static int ApolloLongOption__(struct ApolloOptRes *OptRes, struct ApolloOpt OptL
 			continue;
 		}
 
-		OptRes->Buffer__[0] = '\0', OptRes->Ident = OptList[Index].Ident, OptRes->Option = OptList[Index].LngOpt;
+		OptRes->Buffer__[0] = '\0';
+		OptRes->Ident = OptList[Index].Ident;
+		OptRes->Option = OptList[Index].LngOpt;
 
 		switch (OptList[Index].HasArg) {
 			case APOLLO_ARG_OPTIONAL:
 				if (OptRes->OptArg[0] != '\0' && OptRes->OptArg[0] != '-') {
-					OptRes->OptInd__ += 1, OptRes->OptLen += 1;
+					OptRes->OptInd += 1;
+					OptRes->OptLen += 1;
 					return 0;
 				}
 				// Fallthrough.
 
 			case APOLLO_ARG_NOOPTARG:
-				OptRes->OptArg = OptRes->Buffer__, OptRes->OptLen += 1;
+				OptRes->OptArg = OptRes->Buffer__;
+				OptRes->OptLen += 1;
 				return 0;
 
 			case APOLLO_ARG_REQUIRED:
@@ -339,7 +358,8 @@ static int ApolloLongOption__(struct ApolloOptRes *OptRes, struct ApolloOpt OptL
 					return APOLLO_EXIT_MISOPTARG;
 				}
 
-				OptRes->OptInd__ += 1, OptRes->OptLen += 1;
+				OptRes->OptInd += 1;
+				OptRes->OptLen += 1;
 				return 0;
 
 			default:
@@ -378,7 +398,12 @@ static int ApolloShortOption__(struct ApolloOptRes *OptRes, struct ApolloOpt Opt
 			continue;
 		}
 
-		Option = (char *)OptRes->Option, OptRes->Buffer__[0] = '\0', OptRes->Ident = OptList[Index].Ident, OptRes->Option = OptList[Index].ShtOpt;
+		Option = (char *)OptRes->Option;
+
+		OptRes->Buffer__[0] = '\0';
+		OptRes->Ident = OptList[Index].Ident;
+
+		OptRes->Option = OptList[Index].ShtOpt;
 
 		switch (OptList[Index].HasArg) {
 			case APOLLO_ARG_NOOPTARG:
@@ -388,11 +413,14 @@ static int ApolloShortOption__(struct ApolloOptRes *OptRes, struct ApolloOpt Opt
 						return APOLLO_EXIT_INVOPTARG;
 
 					case '\0':
-						OptRes->OptInd__ += 1, OptRes->ShtLen__ = 0;
+						OptRes->OptInd += 1;
+						OptRes->ShtLen__ = 0;
 						// Fallthrough.
 
 					default:
-						OptRes->OptArg = "", OptRes->ShtInd__ += 1, OptRes->OptLen += 1;
+						OptRes->OptArg = "";
+						OptRes->ShtInd__ += 1;
+						OptRes->OptLen += 1;
 						return 0;
 				}
 
@@ -400,13 +428,15 @@ static int ApolloShortOption__(struct ApolloOptRes *OptRes, struct ApolloOpt Opt
 				switch (Option[OptRes->ShtInd__ + 1]) {
 					case '\0':
 						if (OptRes->OptArg[0] == '\0' || OptRes->OptArg[0] == '-') {
-							OptRes->OptArg = OptRes->Buffer__, OptRes->OptInd__ += 1;
+							OptRes->OptArg = OptRes->Buffer__;
+							OptRes->OptInd += 1;
 						}
 						else {
-							OptRes->OptInd__ += 2;
+							OptRes->OptInd += 2;
 						}
 
-						OptRes->ShtLen__ = 0, OptRes->OptLen += 1;
+						OptRes->ShtLen__ = 0;
+						OptRes->OptLen += 1;
 						return 0;
 
 					case '=':
@@ -416,11 +446,16 @@ static int ApolloShortOption__(struct ApolloOptRes *OptRes, struct ApolloOpt Opt
 							return APOLLO_EXIT_MISOPTARG;
 						}
 
-						OptRes->OptInd__ += 1, OptRes->ShtLen__ = 0, OptRes->OptLen += 1;
+						OptRes->OptInd += 1;
+						OptRes->ShtLen__ = 0;
+						OptRes->OptLen += 1;
 						return 0;
 
 					default:
-						OptRes->OptArg = &Option[OptRes->ShtInd__ + 1], OptRes->OptInd__ += 1, OptRes->ShtLen__ = 0, OptRes->OptLen += 1;
+						OptRes->OptArg = &Option[OptRes->ShtInd__ + 1];
+						OptRes->OptInd += 1;
+						OptRes->ShtLen__ = 0;
+						OptRes->OptLen += 1;
 						return 0;
 				}
 
@@ -431,7 +466,9 @@ static int ApolloShortOption__(struct ApolloOptRes *OptRes, struct ApolloOpt Opt
 							return APOLLO_EXIT_MISOPTARG;
 						}
 
-						OptRes->OptInd__ += 2, OptRes->ShtLen__ = 0, OptRes->OptLen += 1;
+						OptRes->OptInd += 2;
+						OptRes->ShtLen__ = 0;
+						OptRes->OptLen += 1;
 						return 0;
 
 					case '=':
@@ -441,11 +478,16 @@ static int ApolloShortOption__(struct ApolloOptRes *OptRes, struct ApolloOpt Opt
 							return APOLLO_EXIT_MISOPTARG;
 						}
 
-						OptRes->OptInd__ += 1, OptRes->ShtLen__ = 0, OptRes->OptLen += 1;
+						OptRes->OptInd += 1;
+						OptRes->ShtLen__ = 0;
+						OptRes->OptLen += 1;
 						return 0;
 
 					default:
-						OptRes->OptArg = &Option[OptRes->ShtInd__ + 1], OptRes->OptInd__ += 1, OptRes->ShtLen__ = 0, OptRes->OptLen += 1;
+						OptRes->OptArg = &Option[OptRes->ShtInd__ + 1];
+						OptRes->OptInd += 1;
+						OptRes->ShtLen__ = 0;
+						OptRes->OptLen += 1;
 						return 0;
 				}
 
@@ -454,7 +496,10 @@ static int ApolloShortOption__(struct ApolloOptRes *OptRes, struct ApolloOpt Opt
 		}
 	}
 
-	return ApolloGetUtf8Char__(OptRes), OptRes->Option = OptRes->Buffer__, APOLLO_EXIT_INVSHTOPT;
+	ApolloGetUtf8Char__(OptRes);
+	OptRes->Option = OptRes->Buffer__;
+
+	return APOLLO_EXIT_INVSHTOPT;
 }
 
 //+=============================================================================================================+
@@ -487,7 +532,13 @@ static int ApolloShortOption__(struct ApolloOptRes *OptRes, struct ApolloOpt Opt
 int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg ArgList[], size_t__ ListLen, char Delim) {
 	// NOTE: This is intentional. Your program SHOULD segfault if ArgRes is NULL.
 	if (ArgRes->SubInd__ == 0 && ArgRes->SubLen__ == 0) {
-		if (OptArg == NULL__ || (ArgRes->SubLen__ = ApolloStrLen__(OptArg)) == 0 || ListLen == 0 || ArgList == NULL__) {
+		if (OptArg == NULL__ || ListLen == 0 || ArgList == NULL__) {
+			return APOLLO_EXIT_VIOLATION;
+		}
+
+		ArgRes->SubLen__ = ApolloStrLen__(OptArg);
+
+		if (ArgRes->SubLen__ == 0) {
 			return APOLLO_EXIT_VIOLATION;
 		}
 	}
@@ -503,7 +554,8 @@ int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg A
 		if (ArgRes->SubOpt.Len != 0) {
 			for (size_t__ Index = 0; Index < ListLen; Index += 1) {
 				if (ArgRes->SubOpt.Len == ApolloStrLen__(ArgList[Index].SubOpt) && ApolloStrnCmp__(ArgRes->SubOpt.Ptr, ArgList[Index].SubOpt, ArgRes->SubOpt.Len) == 0) {
-					ArgRes->Ident = ArgList[Index].Ident, ArgRes->SubInd__ += 1;
+					ArgRes->Ident = ArgList[Index].Ident;
+					ArgRes->SubInd__ += 1;
 					return 0;
 				}
 			}
@@ -548,22 +600,25 @@ int ApolloParseArg(struct ApolloArgRes *ArgRes, char *OptArg, struct ApolloArg A
 //+=============================================================================================================+
 int ApolloParseOpt(struct ApolloOptRes *OptRes, char *Argv[], int Argc, struct ApolloOpt OptList[], size_t__ ListLen, unsigned int Flag) {
 	// NOTE: This is intentional. Your program SHOULD segfault if OptRes is NULL.
-	if (OptRes->OptInd__ == 0) {
+	if (OptRes->OptInd == 0) {
 		if (Argc <= 0 || Argv == NULL__ || ListLen == 0 || OptList == NULL__ || ApolloValidateArgv__(Argv, (size_t__)Argc) == -1) {
 			return APOLLO_EXIT_VIOLATION;
 		}
 
-		OptRes->OptInd__ = 1;
+		OptRes->OptInd = 1;
 	}
 
-	char *CurOpt = NULL__; ptrdiff_t__ Error = 0;
+	char *CurOpt = NULL__;
+	ptrdiff_t__ Error = 0;
 
 RestartParser:
-	if (OptRes->OptInd__ == Argc) {
-		return OptRes->PosArg = Argv, APOLLO_EXIT_NOFAILURE;
+	if (OptRes->OptInd == (unsigned int)Argc) {
+		OptRes->PosArg = Argv;
+		return APOLLO_EXIT_NOFAILURE;
 	}
 
-	OptRes->Option = CurOpt = Argv[OptRes->OptInd__];
+	CurOpt = Argv[OptRes->OptInd];
+	OptRes->Option = CurOpt;
 
 	// A previously detected short option is still being parsed.
 	if (OptRes->ShtLen__ != 0) {
@@ -572,34 +627,40 @@ RestartParser:
 
 	if ((Flag & APOLLO_PARSE_SUBCOMMAND) == APOLLO_PARSE_SUBCOMMAND) {
 		if (CurOpt[0] != '-' || CurOpt[1] == '\0') {
-			OptRes->PosArg = &Argv[OptRes->OptInd__], OptRes->PosLen = (unsigned int)(Argc - OptRes->OptInd__);
+			OptRes->PosArg = &Argv[OptRes->OptInd];
+			OptRes->PosLen = (unsigned int)Argc - OptRes->OptInd;
 			return APOLLO_EXIT_NOFAILURE;
 		}
 
 		if (CurOpt[1] == '-' && CurOpt[2] == '\0') {
-			OptRes->OptInd__ += 1;
-			OptRes->PosArg = &Argv[OptRes->OptInd__], OptRes->PosLen = (unsigned int)(Argc - OptRes->OptInd__);
+			OptRes->OptInd += 1;
+			OptRes->PosArg = &Argv[OptRes->OptInd];
+			OptRes->PosLen = (unsigned int)Argc - OptRes->OptInd;
 			return APOLLO_EXIT_NOFAILURE;
 		}
 	}
 
 	if (CurOpt[0] != '-' || CurOpt[1] == '\0') {
-		Argv[OptRes->OptInd__] = Argv[OptRes->PosLen], Argv[OptRes->PosLen] = CurOpt, OptRes->OptInd__ += 1, OptRes->PosLen += 1;
+		Argv[OptRes->OptInd] = Argv[OptRes->PosLen];
+		Argv[OptRes->PosLen] = CurOpt;
+		OptRes->OptInd += 1;
+		OptRes->PosLen += 1;
 		goto RestartParser;
 	}
 
 	if (CurOpt[1] == '-' && CurOpt[2] == '\0') {
-		OptRes->OptInd__ += 1;
+		OptRes->OptInd += 1;
 
-		for (CurOpt = Argv[OptRes->OptInd__]; OptRes->OptInd__ < Argc; CurOpt = Argv[OptRes->OptInd__]) {
-			if (CurOpt == NULL__) {
-				return APOLLO_EXIT_VIOLATION;
-			}
-
-			Argv[OptRes->OptInd__] = Argv[OptRes->PosLen], Argv[OptRes->PosLen] = CurOpt, OptRes->OptInd__ += 1, OptRes->PosLen += 1;
+		while (OptRes->OptInd < (unsigned int)Argc) {
+			CurOpt = Argv[OptRes->OptInd];
+			Argv[OptRes->OptInd] = Argv[OptRes->PosLen];
+			Argv[OptRes->PosLen] = CurOpt;
+			OptRes->OptInd += 1;
+			OptRes->PosLen += 1;
 		}
 
-		return OptRes->PosArg = Argv, APOLLO_EXIT_NOFAILURE;
+		OptRes->PosArg = Argv;
+		return APOLLO_EXIT_NOFAILURE;
 	}
 
 	if (ApolloTrimStart__(CurOpt, '-')[0] == '\0') {
@@ -610,15 +671,16 @@ RestartParser:
 		Error = ApolloGetPosition__(CurOpt, '=');
 
 		if (Error != -1) {
-			OptRes->OptArg = &CurOpt[(size_t__)Error + 1], CurOpt[(size_t__)Error] = '\0';
+			OptRes->OptArg = &CurOpt[(size_t__)Error + 1];
+			CurOpt[(size_t__)Error] = '\0';
 			Error = ApolloLongOptArg__(OptRes, OptList, ListLen);
 		}
 		else {
-			OptRes->OptArg = (OptRes->OptInd__ + 1 < Argc) ? Argv[OptRes->OptInd__ + 1] : OptRes->Buffer__;
+			OptRes->OptArg = (OptRes->OptInd + 1 < (unsigned int)Argc) ? Argv[OptRes->OptInd + 1] : OptRes->Buffer__;
 			Error = ApolloLongOption__(OptRes, OptList, ListLen);
 		}
 
-		OptRes->OptInd__ += 1;
+		OptRes->OptInd += 1;
 
 		if (Error == 0 && CurOpt[2] == '/') {
 			OptRes->OptLen -= 1;
@@ -635,11 +697,12 @@ RestartParser:
 
 ResumeParsing:
 	if (OptRes->ShtInd__ == OptRes->ShtLen__) {
-		OptRes->ShtLen__ = 0, OptRes->OptInd__ += 1;
+		OptRes->ShtLen__ = 0;
+		OptRes->OptInd += 1;
 		goto RestartParser;
 	}
 
-	OptRes->OptArg = (OptRes->OptInd__ + 1 < Argc) ? Argv[OptRes->OptInd__ + 1] : OptRes->Buffer__;
+	OptRes->OptArg = (OptRes->OptInd + 1 < (unsigned int)Argc) ? Argv[OptRes->OptInd + 1] : OptRes->Buffer__;
 	Error = ApolloShortOption__(OptRes, OptList, ListLen);
 
 	if (Error == 0 && CurOpt[1] == '/') {

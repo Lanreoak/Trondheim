@@ -1,7 +1,7 @@
 //+=============================================================================================================+
 //| Copyright (C) 2025-2026 Kolade Ayomide                                                                      |
 //+=============================================================================================================+
-//| This file is part of Apollo: <https://codeberg.org/Lanre/Apollo/>.                                          |
+//| This file is part of Apollo: `https://codeberg.org/Lanre/Apollo'.                                           |
 //+=============================================================================================================+
 //| This program is free software: you can redistribute it and / or modify it under the terms of the GNU        |
 //| General Public License as published by the Free Software Foundation, either version 3 of the License,       |
@@ -12,7 +12,7 @@
 //| License for more details.                                                                                   |
 //|                                                                                                             |
 //| You should have received a copy of the GNU General Public License along with this program. If not, see      |
-//| <https://www.gnu.org/licenses/>.                                                                            |
+//| `https://www.gnu.org/licenses'.                                                                             |
 //+=============================================================================================================+
 
 //+=============================================================================================================+
@@ -23,7 +23,7 @@
 //+=============================================================================================================+
 //| Release information. YYYYMMDD.                                                                              |
 //+=============================================================================================================+
-#define APOLLO_VERSION (20261030L)
+#define APOLLO_VERSION (20261128L)
 
 //+=============================================================================================================+
 //| NULL.                                                                                                       |
@@ -207,7 +207,7 @@ struct ApolloOptRes {
 	//+=====================================================================================================+
 	//| The index of Argv currently being parsed.                                                           |
 	//+=====================================================================================================+
-	int OptInd__;
+	unsigned int OptInd;
 
 	//+=====================================================================================================+
 	//| The total number of parsed long and short options.                                                  |
