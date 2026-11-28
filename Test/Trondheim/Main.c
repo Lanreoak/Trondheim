@@ -54,7 +54,10 @@ struct BifrostHeap TestHeap[] = {
 };
 
 static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
-	(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0,
+	(void)BifrostHeapWrite(
+		&Heap[0],
+		STDERR_FILENO,
+		0,
 		"+===============================================================================================================+\n"
 		"| Running Trondheim tests.                                                                                      |\n"
 		"+===============================================================================================================+\n"
@@ -216,7 +219,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Trondheim: `--help' was specified with an unexpected argument `sdsd'." TAIL,
+		"Trondheim: Unexpected argument `sdsd' specified with `--help'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -258,7 +261,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Trondheim: Unrecognized option `-/'." TAIL,
+		"Trondheim: Invalid option -- `/'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -328,7 +331,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Trondheim: Unrecognized option `-퀀' in `-l퀀'." TAIL,
+		"Trondheim: Invalid option -- `퀀'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -342,7 +345,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Trondheim: Unrecognized option `-e' in `-esd'." TAIL,
+		"Trondheim: Invalid option -- `e'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);

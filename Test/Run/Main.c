@@ -44,7 +44,10 @@ struct BifrostHeap TestHeap[] = {
 };
 
 static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
-	(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0,
+	(void)BifrostHeapWrite(
+		&Heap[0],
+		STDERR_FILENO,
+		0,
 		"+===============================================================================================================+\n"
 		"| Running Run tests.                                                                                            |\n"
 		"+===============================================================================================================+\n"
@@ -94,7 +97,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Run: `--help' was specified with an unexpected argument `sdsd'." TAIL,
+		"Run: Unexpected argument `sdsd' specified with `--help'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -108,7 +111,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Run: `--help' was specified with an unexpected argument `sdsd'." TAIL,
+		"Run: Unexpected argument `sdsd' specified with `--help'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -178,7 +181,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Run: Unrecognized option `-/'." TAIL,
+		"Run: Invalid option -- `/'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -192,7 +195,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Run: Unrecognized option `-2' in `-2sd'." TAIL,
+		"Run: Invalid option -- `2'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);

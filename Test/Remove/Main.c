@@ -38,7 +38,10 @@ struct BifrostHeap TestHeap[] = {
 };
 
 static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
-	(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0,
+	(void)BifrostHeapWrite(
+		&Heap[0],
+		STDERR_FILENO,
+		0,
 		"+===============================================================================================================+\n"
 		"| Running Remove tests.                                                                                         |\n"
 		"+===============================================================================================================+\n"
@@ -88,7 +91,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Remove: `--help' was specified with an unexpected argument `sdsd'." TAIL,
+		"Remove: Unexpected argument `sdsd' specified with `--help'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -102,7 +105,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Remove: `--help' was specified with an unexpected argument `sdsd'." TAIL,
+		"Remove: Unexpected argument `sdsd' specified with `--help'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -172,7 +175,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Remove: Unrecognized option `-/'." TAIL,
+		"Remove: Invalid option -- `/'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -186,7 +189,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Remove: Unrecognized option `-e' in `-esd'." TAIL,
+		"Remove: Invalid option -- `e'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);

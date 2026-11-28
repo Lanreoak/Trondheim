@@ -63,7 +63,10 @@ static void PruneReadHelper__(struct BifrostHeap *Heap, const char *Path) {
 }
 
 static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
-	(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0,
+	(void)BifrostHeapWrite(
+		&Heap[0],
+		STDERR_FILENO,
+		0,
 		"+===============================================================================================================+\n"
 		"| Running Prune tests.                                                                                          |\n"
 		"+===============================================================================================================+\n"
@@ -155,7 +158,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Prune: `--help' was specified with an unexpected argument `sdsd'." TAIL,
+		"Prune: Unexpected argument `sdsd' specified with `--help'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -211,7 +214,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Prune: Unrecognized option `-e' in `-esd'." TAIL,
+		"Prune: Invalid option -- `e'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -239,7 +242,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Prune: `--help' was specified with an unexpected argument `sdsd'." TAIL,
+		"Prune: Unexpected argument `sdsd' specified with `--help'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -253,7 +256,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Prune: `--parent' was specified with an unexpected argument `test'." TAIL,
+		"Prune: Unexpected argument `test' specified with `--parent'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -267,7 +270,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Prune: `-p' was specified with an unexpected argument `test'." TAIL,
+		"Prune: Unexpected argument `test' specified with `-p'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -309,7 +312,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Prune: Unrecognized option `-/'." TAIL,
+		"Prune: Invalid option -- `/'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);

@@ -37,7 +37,10 @@ struct BifrostHeap TestHeap[] = {
 };
 
 static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
-	(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0,
+	(void)BifrostHeapWrite(
+		&Heap[0],
+		STDERR_FILENO,
+		0,
 		"+===============================================================================================================+\n"
 		"| Running Swapfile tests.                                                                                       |\n"
 		"+===============================================================================================================+\n"
@@ -87,7 +90,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Swapfile: `--help' was specified with an unexpected argument `sdsd'." TAIL,
+		"Swapfile: Unexpected argument `sdsd' specified with `--help'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -101,7 +104,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Swapfile: `--help' was specified with an unexpected argument `sdsd'." TAIL,
+		"Swapfile: Unexpected argument `sdsd' specified with `--help'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -171,7 +174,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Unrecognized option `-/'." TAIL,
+		"Swapfile: Invalid option -- `/'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
@@ -185,7 +188,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Swapfile: Unrecognized option `-e' in `-esd'." TAIL,
+		"Swapfile: Invalid option -- `e'." TAIL,
 		"",
 		TRONDHEIM_EXIT_CLERROR
 	);
