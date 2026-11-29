@@ -125,42 +125,7 @@ static int SwapfilePrepTarget__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEA
 		return TRONDHEIM_EXIT_SUCCESS;
 	}
 
-	const char *Type = NULL;
-
-	switch (Stat.st_mode & S_IFMT) {
-		case S_IFBLK:
-			Type = "block device file";
-			break;
-
-		case S_IFCHR:
-			Type = "character device file";
-			break;
-
-		case S_IFDIR:
-			Type = "directory";
-			break;
-
-		case S_IFIFO:
-			Type = "named pipe";
-			break;
-
-		case S_IFLNK:
-			Type = "symbolic link";
-			break;
-
-		case S_IFREG:
-			Type = "regular file";
-			break;
-
-		case S_IFSOCK:
-			Type = "socket file";
-			break;
-
-		default:
-			Type = "unknown file";
-			break;
-	}
-
+	const char *Type = BifrostFtype((int)Stat.st_mode);
 	int Error = 0;
 
 	if (UserOpt.Interactive != NULL) {

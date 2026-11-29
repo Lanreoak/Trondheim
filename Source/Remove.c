@@ -108,39 +108,7 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 			continue;
 		}
 
-		switch (Stat.st_mode & S_IFMT) {
-			case S_IFBLK:
-				Type = "block device file";
-				break;
-
-			case S_IFCHR:
-				Type = "character device file";
-				break;
-
-			case S_IFDIR:
-				Type = "directory";
-				break;
-
-			case S_IFIFO:
-				Type = "named pipe";
-				break;
-
-			case S_IFLNK:
-				Type = "symbolic link";
-				break;
-
-			case S_IFREG:
-				Type = "regular file";
-				break;
-
-			case S_IFSOCK:
-				Type = "socket file";
-				break;
-
-			default:
-				Type = "unknown file";
-				break;
-		}
+		Type = BifrostFtype((int)Stat.st_mode);
 
 		if (UserOpt.Clobber == 0) {
 			Error = BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Are you sure you want to delete %s `%s'? [Y/n] ", REMOVE, Type, Ptr[Index]);
