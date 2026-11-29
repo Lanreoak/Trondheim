@@ -15,7 +15,7 @@
 //| `https://www.gnu.org/licenses'.                                                                             |
 //+=============================================================================================================+
 
-#if !defined(_GNU_SOURCE)
+#if !defined (_GNU_SOURCE)
 	#define _GNU_SOURCE (1)
 #endif
 
@@ -88,9 +88,9 @@ static int BifrostRemoveChildren__(void *DirPtr, size_t DirLen, int *DirFd) {
 			if (Error < 0) {
 				return -errno;
 			}
-
-			(void)close(*DirFd);
-			*DirFd = (int)Error;
+			else {
+				*DirFd = BifrostClose((int)Error, 1, *DirFd);
+			}
 
 			Error = BifrostRemoveChildren__(DirPtr, DirLen, DirFd);
 
@@ -103,10 +103,10 @@ static int BifrostRemoveChildren__(void *DirPtr, size_t DirLen, int *DirFd) {
 			if (Error < 0) {
 				return -errno;
 			}
-
-			(void)close(*DirFd);
-			*DirFd = (int)Error;
-			break;
+			else {
+				*DirFd = BifrostClose((int)Error, 1, *DirFd);
+				break;
+			}
 		}
 	}
 }
@@ -178,7 +178,7 @@ int BifrostBasename(struct BifrostHeap *Heap, const char *Path) {
 //|   passed to this function.                                                                                  |
 //|                                                                                                             |
 //| - VarArg:                                                                                                   |
-//|   The file descriptors to close. VarArg must contain valid open file descriptors.                           |
+//|   The file descriptors to close. VarArg must contain valid open file descriptors, -1 or AT_FDCWD.           |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
 //+=============================================================================================================+
@@ -422,16 +422,16 @@ int BifrostExecPath(struct BifrostHeap *Heap) {
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
-//| * Heap:                                                                                                     |
+//| - Heap:                                                                                                     |
 //|   The memory to store the filepath into. Heap must be passed in as a non-NULL pointer and Heap->Cap must    |
 //|   be 0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by     |
 //|   the caller. Heap is NUL terminated on success.                                                            |
 //|                                                                                                             |
-//| * Path:                                                                                                     |
+//| - Path:                                                                                                     |
 //|   The filepath to process. Path must be passed in as a non-NULL pointer to a non-empty, NUL terminated      |
 //|   string.                                                                                                   |
 //|                                                                                                             |
-//| * Prefix:                                                                                                   |
+//| - Prefix:                                                                                                   |
 //|   The variable to store the length of the filepath prefix into. Prefix can be passed in as NULL.            |
 //+=============================================================================================================+
 //| RETURN VALUE                                                                                                |
@@ -489,6 +489,47 @@ ExitFunction:
 
 	Heap->Ptr[Heap->Len] = '\0';
 	return 0;
+}
+
+//+=============================================================================================================+
+//| Returns a string containing the filetype extracted from specified file permission bits.                     |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| - Mode:                                                                                                     |
+//|   The file permission bits to extract the filetype from.                                                    |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return a const string containing the filetype of the file. The returned string must      |
+//| not be passed to free(3) or any dealloction function.                                                       |
+//+=============================================================================================================+
+const char *BifrostFtype(int Mode) {
+	switch (Mode & S_IFMT) {
+		case S_IFBLK:
+			return "block device file";
+
+		case S_IFCHR:
+			return "character device file";
+
+		case S_IFDIR:
+			return "directory";
+
+		case S_IFIFO:
+			return "named pipe";
+
+		case S_IFLNK:
+			return "symbolic link";
+
+		case S_IFREG:
+			return "regular file";
+
+		case S_IFSOCK:
+			return "socket file";
+
+		default:
+			return "unknown file";
+	}
 }
 
 //+=============================================================================================================+
