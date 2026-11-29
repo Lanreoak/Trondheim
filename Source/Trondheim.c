@@ -15,7 +15,7 @@
 //| `https://www.gnu.org/licenses'.                                                                             |
 //+=============================================================================================================+
 
-#if !defined(_POSIX_C_SOURCE)
+#if !defined (_POSIX_C_SOURCE)
 	#define _POSIX_C_SOURCE (200809L)
 #endif
 
@@ -39,7 +39,7 @@ static const char *TrondheimApp[] = {
 	PRUNE,
 	REMOVE,
 	RUN,
-#if defined(__linux__)
+#if defined (__linux__)
 	SWAPFILE,
 #endif
 };
@@ -85,7 +85,7 @@ static int TrondheimDispatch__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP
 		return RunMain(Heap, Argc, Argv);
 	}
 
-#if defined(__linux__)
+#if defined (__linux__)
 	if (strcmp(Program, SWAPFILE) == 0) {
 		return SwapfileMain(Heap, Argc, Argv);
 	}

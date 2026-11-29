@@ -18,7 +18,7 @@
 //+=============================================================================================================+
 //| INCLUDE GUARD.                                                                                              |
 //+=============================================================================================================+
-#if !defined(REMOVE)
+#if !defined (REMOVE)
 
 #include "Trondheim.h"
 
@@ -33,7 +33,7 @@
 static const char RemoveHelp[] = {
 	REMOVE " - " TRONDHEIM_VERSION "\n\n"
 	"Description:\n"
-	"    " REMOVE " OPTION... FILE...\n\n"
+	"    " REMOVE " [OPTION...] [--] FILE...\n\n"
 	"    " REMOVE " is a system utility for deleting files.\n\n"
 	"Options:\n"
 	"    -c, --clobber\n"

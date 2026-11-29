@@ -95,7 +95,7 @@ You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondh
 Create - 2026.10.20
 
 Description:
-    Create OPTION... FILE...
+    Create OPTION... [--] FILE...
 
     Create is a system utility for creating files with precise control
     over the filetype, permissions and ownership.
@@ -210,7 +210,7 @@ You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondh
 Remove - 2026.10.20
 
 Description:
-    Remove OPTION... FILE...
+    Remove [OPTION...] [--] FILE...
 
     Remove is a system utility for deleting files.
 

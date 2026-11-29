@@ -18,7 +18,7 @@
 //+=============================================================================================================+
 //| INCLUDE GUARD.                                                                                              |
 //+=============================================================================================================+
-#if !defined(CREATE)
+#if !defined (CREATE)
 
 #include "Trondheim.h"
 
@@ -73,7 +73,7 @@
 static const char CreateHelp[] = {
 	CREATE " - " TRONDHEIM_VERSION "\n\n"
 	"Description:\n"
-	"    " CREATE " OPTION... FILE...\n\n"
+	"    " CREATE " OPTION... [--] FILE...\n\n"
 	"    " CREATE " is a system utility for creating files with precise control\n"
 	"    over the filetype, permissions and ownership.\n\n"
 	"Options:\n"
