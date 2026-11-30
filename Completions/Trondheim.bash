@@ -252,7 +252,7 @@ _Trondheim() {
 		Swapfile)
 			_Swapfile
 		;;
-		-i | --install)
+		-I | --install)
 			_filedir
 			return
 		;;
