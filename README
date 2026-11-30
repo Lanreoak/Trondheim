@@ -15,7 +15,7 @@ to that of the cloned repo.
 
 Build the build tool.
 
-	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 Cake.c -I Lib/Apollo/ -I Lib/Bifrost/ Lib/Apollo/*.c Lib/Bifrost/*.c -o Cake
+	gcc -Wall -Wextra -Wpedantic -std=c99 -O3 Cake.c -I Lib/Apollo/Include -I Lib/Bifrost/Include Lib/Apollo/Source/*.c Lib/Bifrost/Source/*.c -o Cake
 
 Then build Trondheim
 
