@@ -11,7 +11,7 @@ Trondheim is a zero dependency, cross-platform multi-call binary.
 First, clone this repo with git and change the current working directory
 to that of the cloned repo.
 
-	git clone https://codeberg.org/Lanre/Trondheim.git --depth 1 && cd Trondheim
+	git clone https://codeberg.org/Lanre/Trondheim --depth 1 && cd Trondheim
 
 Build the build tool.
 

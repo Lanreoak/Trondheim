@@ -1,8 +1,6 @@
 //+=============================================================================================================+
 //| Copyright (C) 2025-2026 Kolade Ayomide                                                                      |
 //+=============================================================================================================+
-//| This file is part of Bifrost: `https://codeberg.org/Lanre/Bifrost'.                                         |
-//+=============================================================================================================+
 //| This program is free software: you can redistribute it and / or modify it under the terms of the GNU        |
 //| General Public License as published by the Free Software Foundation, either version 3 of the License,       |
 //| or (at your option) any later version.                                                                      |
@@ -26,7 +24,7 @@
 //+=============================================================================================================+
 //| Release information. YYYYMMDD.                                                                              |
 //+=============================================================================================================+
-#define BIFROST_VERSION (20261130L)
+#define BIFROST_VERSION (20261202L)
 
 //+=============================================================================================================+
 //| Compiler attribute for format-string type checking.                                                         |

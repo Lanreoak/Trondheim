@@ -1,8 +1,6 @@
 //+=============================================================================================================+
 //| Copyright (C) 2024-2026 Kolade Ayomide                                                                      |
 //+=============================================================================================================+
-//| This file is part of Trondheim: `https://codeberg.org/Lanre/Trondheim'.                                     |
-//+=============================================================================================================+
 //| This program is free software: you can redistribute it and / or modify it under the terms of the GNU        |
 //| General Public License as published by the Free Software Foundation, either version 3 of the License,       |
 //| or (at your option) any later version.                                                                      |
@@ -51,7 +49,7 @@ static void PruneReadHelper__(struct BifrostHeap *Heap, const char *Path) {
 
 	if (File < 0) {
 		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to open `%s': %s.\n", PRUNE, Path, strerror(-File));
-		abort();
+		_exit(1);
 	}
 
 	Heap->Len = 0;
@@ -59,7 +57,7 @@ static void PruneReadHelper__(struct BifrostHeap *Heap, const char *Path) {
 
 	if (Error < 0) {
 		(void)BifrostHeapWrite(Heap, STDERR_FILENO, 0, "%s: Failed to read from `%s': %s.\n", PRUNE, Path, strerror(-Error));
-		abort();
+		_exit(1);
 	}
 }
 

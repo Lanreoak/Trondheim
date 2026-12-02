@@ -1,8 +1,6 @@
 //+=============================================================================================================+
 //| Copyright (C) 2024-2026 Kolade Ayomide                                                                      |
 //+=============================================================================================================+
-//| This file is part of Trondheim: `https://codeberg.org/Lanre/Trondheim'.                                     |
-//+=============================================================================================================+
 //| This program is free software: you can redistribute it and / or modify it under the terms of the GNU        |
 //| General Public License as published by the Free Software Foundation, either version 3 of the License,       |
 //| or (at your option) any later version.                                                                      |
@@ -435,23 +433,25 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 	{
 		BifrostTestBin(
 			&Heap[0],
-			(char *[]) { Heap[1].Ptr, CREATE, "-fsymlink", "-t/bin/bash", "new", "-cv", NULL },
+			(char *[]) { Heap[1].Ptr, CREATE, "-fsymlink", "-t/bin/bash", "new", "A", "-cv", NULL },
 			NULL,
 			NULL,
 			"",
 			"",
-			"Create: Created symbolic link `new' to `/bin/bash'." TAIL,
+			"Create: Created symbolic link `new' to `/bin/bash'." TAIL
+			"Create: Created symbolic link `A' to `/bin/bash'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
 		BifrostTestBin(
 			&Heap[0],
-			(char *[]) { Heap[1].Ptr, REMOVE, "new", "-cv", NULL },
+			(char *[]) { Heap[1].Ptr, REMOVE, "new", "A", "-cv", NULL },
 			NULL,
 			NULL,
 			"",
 			"",
-			"Remove: Removed symbolic link `new'." TAIL,
+			"Remove: Removed symbolic link `new'." TAIL
+			"Remove: Removed symbolic link `A'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 	}

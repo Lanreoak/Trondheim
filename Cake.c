@@ -1,8 +1,6 @@
 //+=============================================================================================================+
 //| Copyright (C) 2024-2026 Kolade Ayomide                                                                      |
 //+=============================================================================================================+
-//| This file is part of Trondheim: `https://codeberg.org/Lanre/Trondheim'.                                     |
-//+=============================================================================================================+
 //| This program is free software: you can redistribute it and / or modify it under the terms of the GNU        |
 //| General Public License as published by the Free Software Foundation, either version 3 of the License,       |
 //| or (at your option) any later version.                                                                      |
@@ -32,11 +30,11 @@
 //+=============================================================================================================+
 //| Version guards.                                                                                             |
 //+=============================================================================================================+
-#if (APOLLO_VERSION != 20261128L)
+#if (APOLLO_VERSION != 20261202L)
 	#error "Unsupported libApollo version detected."
 #endif
 
-#if (BIFROST_VERSION != 20261130L)
+#if (BIFROST_VERSION != 20261202L)
 	#error "Unsupported libBifrost version detected."
 #endif
 
@@ -44,7 +42,7 @@
 //| Program information.                                                                                        |
 //+=============================================================================================================+
 #define CAKE "Cake"
-#define CAKE_VERSION "2026.11.30"
+#define CAKE_VERSION "2026.12.02"
 
 //+=============================================================================================================+
 //| Generic compiler flags.                                                                                     |
