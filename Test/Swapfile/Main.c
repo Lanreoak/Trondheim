@@ -16,6 +16,7 @@
 #include <errno.h>
 #include <string.h>
 
+#include "Delete.h"
 #include "Swapfile.h"
 
 #define TAIL "\n"
@@ -581,12 +582,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			TRONDHEIM_EXIT_FAILURE
 		);
 
-		Error = BifrostRemove(&Heap[0], Output, 0);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove `%s': %s.\n", Output, strerror(-Error));
-			return;
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Output, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 
 	//+=====================================================================================================+
@@ -594,6 +599,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 	//+=====================================================================================================+
 	{
 		char Output[] = "TestDirectory/TestSwapfile";
+		char Delete[] = "TestDirectory";
 
 		BifrostTestBin(
 			&Heap[0],
@@ -650,12 +656,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			TRONDHEIM_EXIT_USERERR
 		);
 
-		Error = BifrostRemove(&Heap[0], "TestDirectory", BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove `%s': %s.\n", Output, strerror(-Error));
-			return;
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Delete, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 }
 

@@ -18,6 +18,7 @@
 #include <string.h>
 
 #include "Create.h"
+#include "Delete.h"
 #include "Run.h"
 
 #define TAIL "\n"
@@ -884,7 +885,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			TRONDHEIM_EXIT_FAILURE
 		);
 
-		(void)BifrostRemove(&Heap[0], CREATE, 0);
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", CREATE, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 
 	//+=====================================================================================================+
@@ -937,13 +947,6 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 				);
 				return;
 			}
-
-			Error = BifrostRemove(&Heap[0], Stderr, 0);
-
-			if (Error < 0) {
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test file `%s': %s.\n", Stderr, strerror(-Error));
-				return;
-			}
 		}
 
 		{
@@ -978,14 +981,18 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 				);
 				return;
 			}
-
-			Error = BifrostRemove(&Heap[0], Stdout, 0);
-
-			if (Error < 0) {
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test file `%s': %s.\n", Stdout, strerror(-Error));
-				return;
-			}
 		}
+
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Stderr, Stdout, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 
 	//+=====================================================================================================+
@@ -998,32 +1005,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		char Remerr[] = "RunFolder1";
 		char Remout[] = "RunFolder2";
 
-		{
-			Error = BifrostRemove(&Heap[0], Remerr, BIFROST_PATH_REMOVEALL);
-
-			if (Error < 0 && Error != -ENOENT) {
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test directory `%s': %s.\n", Remerr, strerror(-Error));
-				return;
-			}
-
-			Error = BifrostRemove(&Heap[0], Remout, BIFROST_PATH_REMOVEALL);
-
-			if (Error < 0 && Error != -ENOENT) {
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test directory `%s': %s.\n", Remout, strerror(-Error));
-				return;
-			}
-
-			BifrostTestBin(
-				&Heap[0],
-				(char *[]) { Heap[1].Ptr, RUN, "--stderr", Stderr, "--stdout", Stdout, "/usr/bin/ls", "/bin/cat", "/root", NULL },
-				NULL,
-				NULL,
-				"",
-				"Run: Failed to open standard error file `RunFolder1/Ls.stderr': No such file or directory." TAIL,
-				"",
-				TRONDHEIM_EXIT_FAILURE
-			);
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, RUN, "--stderr", Stderr, "--stdout", Stdout, "/usr/bin/ls", "/bin/cat", "/root", NULL },
+			NULL,
+			NULL,
+			"",
+			"Run: Failed to open standard error file `RunFolder1/Ls.stderr': No such file or directory." TAIL,
+			"",
+			TRONDHEIM_EXIT_FAILURE
+		);
 
 		BifrostTestBin(
 			&Heap[0],
@@ -1068,13 +1059,6 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 				);
 				return;
 			}
-
-			Error = BifrostRemove(&Heap[0], Remerr, BIFROST_PATH_REMOVEALL);
-
-			if (Error < 0) {
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test file `%s': %s.\n", Remerr, strerror(-Error));
-				return;
-			}
 		}
 
 		{
@@ -1109,14 +1093,18 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 				);
 				return;
 			}
-
-			Error = BifrostRemove(&Heap[0], Remout, BIFROST_PATH_REMOVEALL);
-
-			if (Error < 0) {
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test file `%s': %s.\n", Remout, strerror(-Error));
-				return;
-			}
 		}
+
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Remerr, Remout, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 }
 

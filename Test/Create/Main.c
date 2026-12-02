@@ -23,6 +23,7 @@
 #include <sys/stat.h>
 
 #include "Create.h"
+#include "Delete.h"
 
 #define TAIL "\n"
 #define TEST_HEAP_MAX (sizeof(TestHeap) / sizeof(TestHeap[0]))
@@ -543,7 +544,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		"y" TAIL,
 		"Create: `/bin/bash' already exists. Do you want to overwrite it? [Y/n] "
-		"Create: Failed to remove regular file `/bin/bash': Permission denied." TAIL,
+		"Create: Failed to delete regular file `/bin/bash': Permission denied." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -572,8 +573,8 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 		NULL,
 		NULL,
 		"",
-		"Create: Failed to remove regular file `/bin/cat': Permission denied." TAIL
-		"Create: Failed to remove regular file `/bin/ls': Permission denied." TAIL,
+		"Create: Failed to delete regular file `/bin/cat': Permission denied." TAIL
+		"Create: Failed to delete regular file `/bin/ls': Permission denied." TAIL,
 		"",
 		TRONDHEIM_EXIT_FAILURE
 	);
@@ -654,14 +655,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 	//+=====================================================================================================+
 	{
 		char Output[] = "CreateFolder/Output/Pipe";
-		char Remove[] = "CreateFolder";
-
-		Error = BifrostRemove(&Heap[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0 && Error != -ENOENT) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test directory `%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
+		char Delete[] = "CreateFolder";
 
 		BifrostTestBin(
 			&Heap[0],
@@ -688,12 +682,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
-		Error = BifrostRemove(&Heap[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test directory `%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Delete, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 
 	//+=====================================================================================================+
@@ -852,15 +850,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			return;
 		}
 
-		if (unlink(Output) < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove `%s': %s.\n", Output, strerror(errno));
-			return;
-		}
-
-		if (unlink(Backup) < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove `%s': %s.\n", Backup, strerror(errno));
-			return;
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Output, Backup, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 
 	//+=====================================================================================================+
@@ -916,7 +915,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			}
 
 			if (unlink(Output[Index]) < 0) {
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove `%s': %s.\n", Output[Index], strerror(errno));
+				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to delete `%s': %s.\n", Output[Index], strerror(errno));
 				return;
 			}
 		}

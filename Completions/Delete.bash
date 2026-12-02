@@ -13,7 +13,7 @@
 #| `https://www.gnu.org/licenses'.                                                                              |
 #+==============================================================================================================+
 
-_Remove() {
+_Delete() {
 	if [[ "$cur" == "--" ]]; then
 		_filedir
 	fi
@@ -42,4 +42,4 @@ _Remove() {
 	esac
 }
 
-complete -F _Remove Remove
+complete -F _Delete Delete

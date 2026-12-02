@@ -201,7 +201,7 @@ static int CreateParseOwner__(struct CreateOpt *UserOpt, unsigned long long int 
 }
 
 //+=============================================================================================================+
-//| Remove or backup an existing file.                                                                          |
+//| Delete or backup an existing file.                                                                          |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -283,7 +283,7 @@ static int CreatePrepTarget__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP]
 
 	if (UserOpt.Interactive != NULL || UserOpt.Clobber != NULL) {
 		if (unlinkat(DirFd, File, ((Stat.st_mode & S_IFMT) == S_IFDIR) ? AT_REMOVEDIR : 0) < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to remove %s `%s': %s.\n", CREATE, Type, Path, strerror(errno));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to delete %s `%s': %s.\n", CREATE, Type, Path, strerror(errno));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}

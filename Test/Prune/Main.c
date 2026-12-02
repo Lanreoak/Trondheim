@@ -18,6 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "Delete.h"
 #include "Prune.h"
 
 #define DOMAINS "Test/Prune/Utils/Domains.txt"
@@ -321,14 +322,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 	//+=====================================================================================================+
 	{
 		char Output[] = "PruneOutput/Does/Not/Exist";
-		char Remove[] = "PruneOutput";
-
-		Error = BifrostRemove(&Heap[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0 && Error != -ENOENT) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test directory `%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
+		char Delete[] = "PruneOutput";
 
 		BifrostTestBin(
 			&Heap[0],
@@ -341,28 +335,6 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			TRONDHEIM_EXIT_FAILURE
 		);
 
-		Error = BifrostRemove(&Heap[0], Remove, 0);
-
-		if (Error != -ENOENT) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "`%s' Should not exist.\n", Remove);
-			return;
-		}
-	}
-
-	//+=====================================================================================================+
-	//| Prune <DOMAINS> --verbose PruneOutput/Does/Not/Exist.                                               |
-	//+=====================================================================================================+
-	{
-		char Output[] = "PruneOutput/Does/Not/Exist";
-		char Remove[] = "PruneOutput";
-
-		Error = BifrostRemove(&Heap[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0 && Error != -ENOENT) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test directory `%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
-
 		BifrostTestBin(
 			&Heap[0],
 			(char *[]) { Heap[1].Ptr, PRUNE, DOMAINS, "-v", Output, NULL },
@@ -374,12 +346,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			TRONDHEIM_EXIT_FAILURE
 		);
 
-		Error = BifrostRemove(&Heap[0], Remove, 0);
-
-		if (Error != -ENOENT) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "`%s' Should not exist.\n", Remove);
-			return;
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Delete, NULL },
+			NULL,
+			NULL,
+			"",
+			"Delete: Failed to stat `PruneOutput': No such file or directory." TAIL,
+			"",
+			TRONDHEIM_EXIT_FAILURE
+		);
 	}
 
 	//+=====================================================================================================+
@@ -387,14 +363,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 	//+=====================================================================================================+
 	{
 		char Output[] = "PruneOutput/Does/Not/Exist";
-		char Remove[] = "PruneOutput";
-
-		Error = BifrostRemove(&Heap[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0 && Error != -ENOENT) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test directory `%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
+		char Delete[] = "PruneOutput";
 
 		struct { const char *Exp; const char *Act; } Result[] = {
 			{
@@ -418,7 +387,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			NULL,
 			"",
 			"",
-			"Prune: Input: `312995', Invalid: `415', Removed: `10351', Output: `302229'." TAIL,
+			"Prune: Input: `312992', Invalid: `412', Removed: `10351', Output: `302229'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
@@ -432,12 +401,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			}
 		}
 
-		Error = BifrostRemove(&Heap[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test directory `%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Delete, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 
 	//+=====================================================================================================+
@@ -445,14 +418,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 	//+=====================================================================================================+
 	{
 		char Output[] = "PruneOutput";
-		char Remove[] = "PruneOutput";
-
-		Error = BifrostRemove(&Heap[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0 && Error != -ENOENT) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test directory `%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
+		char Delete[] = "PruneOutput";
 
 		struct { const char *Exp; const char *Act; } Result[] = {
 			{
@@ -476,7 +442,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			NULL,
 			"",
 			"",
-			"Prune: Input: `312995', Invalid: `415', Removed: `10351', Output: `302229'." TAIL,
+			"Prune: Input: `312992', Invalid: `412', Removed: `10351', Output: `302229'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
@@ -490,12 +456,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			}
 		}
 
-		Error = BifrostRemove(&Heap[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove test directory `%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Delete, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 }
 

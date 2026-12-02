@@ -23,8 +23,8 @@
 #include <sys/stat.h>
 
 #include "Create.h"
+#include "Delete.h"
 #include "Prune.h"
-#include "Remove.h"
 #include "Run.h"
 #include "Swapfile.h"
 #include "Trondheim.h"
@@ -34,8 +34,8 @@
 //+=============================================================================================================+
 static const char *TrondheimApp[] = {
 	CREATE,
+	DELETE,
 	PRUNE,
-	REMOVE,
 	RUN,
 #if defined (__linux__)
 	SWAPFILE,
@@ -71,12 +71,12 @@ static int TrondheimDispatch__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP
 		return CreateMain(Heap, Argc, Argv);
 	}
 
-	if (strcmp(Program, PRUNE) == 0) {
-		return PruneMain(Heap, Argc, Argv);
+	if (strcmp(Program, DELETE) == 0) {
+		return DeleteMain(Heap, Argc, Argv);
 	}
 
-	if (strcmp(Program, REMOVE) == 0) {
-		return RemoveMain(Heap, Argc, Argv);
+	if (strcmp(Program, PRUNE) == 0) {
+		return PruneMain(Heap, Argc, Argv);
 	}
 
 	if (strcmp(Program, RUN) == 0) {
@@ -94,7 +94,7 @@ static int TrondheimDispatch__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP
 }
 
 //+=============================================================================================================+
-//| Remove or backup an existing file.                                                                          |
+//| Delete or backup an existing file.                                                                          |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -172,7 +172,7 @@ static int TrondheimPrepTarget__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HE
 
 	if (UserOpt.Interactive != NULL || UserOpt.Clobber != NULL) {
 		if (unlinkat(DirFd, File, ((Stat.st_mode & S_IFMT) == S_IFDIR) ? AT_REMOVEDIR : 0) < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to remove %s `%s' in `%s': %s.\n", TRONDHEIM, Type, File, UserOpt.Install.Arg, strerror(errno));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to delete %s `%s' in `%s': %s.\n", TRONDHEIM, Type, File, UserOpt.Install.Arg, strerror(errno));
 			return TRONDHEIM_EXIT_FAILURE;
 		}
 	}

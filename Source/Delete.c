@@ -22,7 +22,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
-#include "Remove.h"
+#include "Delete.h"
 
 //+=============================================================================================================+
 //| Interactively deletes the specified files.                                                                  |
@@ -48,7 +48,7 @@
 //+=============================================================================================================+
 //| This function will return whatever value was provided for Error.                                            |
 //+=============================================================================================================+
-static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr[], size_t Len, struct RemoveOpt UserOpt) {
+static int Delete__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Ptr[], size_t Len, struct DeleteOpt UserOpt) {
 	int ExitCode = TRONDHEIM_EXIT_SUCCESS;
 	const char *Type = NULL;
 
@@ -61,7 +61,7 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 		Error = BifrostDirname(&Heap[1], Ptr[Index]);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to extract dirname from filepath `%s': %s.\n", REMOVE, Ptr[Index], strerror(-Error));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to extract dirname from filepath `%s': %s.\n", DELETE, Ptr[Index], strerror(-Error));
 			ExitCode = TRONDHEIM_EXIT_FAILURE;
 			continue;
 		}
@@ -69,7 +69,7 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 		DirFd = BifrostOpen(&Heap[0], Heap[1].Ptr, O_RDONLY | O_DIRECTORY | O_NONBLOCK, 0);
 
 		if (DirFd < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to open target directory `%s': %s.\n", REMOVE, Heap[1].Ptr, strerror(-DirFd));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to open target directory `%s': %s.\n", DELETE, Heap[1].Ptr, strerror(-DirFd));
 			ExitCode = TRONDHEIM_EXIT_FAILURE;
 			continue;
 		}
@@ -77,31 +77,31 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 		Error = BifrostBasename(&Heap[1], Ptr[Index]);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to extract basename from filepath `%s': %s.\n", REMOVE, Ptr[Index], strerror(-Error));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to extract basename from filepath `%s': %s.\n", DELETE, Ptr[Index], strerror(-Error));
 			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
 		if (strcmp(".", Heap[1].Ptr) == 0 || strcmp("." BIFROST_PATHSEP, Heap[1].Ptr) == 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Cannot remove the current directory `%s': %s.\n", REMOVE, Ptr[Index], strerror(EPERM));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Cannot delete the current directory `%s': %s.\n", DELETE, Ptr[Index], strerror(EPERM));
 			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
 		if (strcmp("..", Heap[1].Ptr) == 0 || strcmp(".." BIFROST_PATHSEP, Heap[1].Ptr) == 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Cannot remove the parent directory `%s': %s.\n", REMOVE, Ptr[Index], strerror(EPERM));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Cannot delete the parent directory `%s': %s.\n", DELETE, Ptr[Index], strerror(EPERM));
 			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
 		if (strcmp(BIFROST_PATHSEP, Heap[1].Ptr) == 0 || strcmp(BIFROST_PATHSEP BIFROST_PATHSEP, Heap[1].Ptr) == 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Cannot remove the root directory `%s': %s.\n", REMOVE, Ptr[Index], strerror(EPERM));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Cannot delete the root directory `%s': %s.\n", DELETE, Ptr[Index], strerror(EPERM));
 			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
 
 		if (fstatat(DirFd, Heap[1].Ptr, &Stat, AT_SYMLINK_NOFOLLOW) < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to stat `%s': %s.\n", REMOVE, Ptr[Index], strerror(errno));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to stat `%s': %s.\n", DELETE, Ptr[Index], strerror(errno));
 			ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 			continue;
 		}
@@ -109,7 +109,7 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 		Type = BifrostFtype((int)Stat.st_mode);
 
 		if (UserOpt.Clobber == 0) {
-			Error = BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Are you sure you want to delete %s `%s'? [Y/n] ", REMOVE, Type, Ptr[Index]);
+			Error = BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Are you sure you want to delete %s `%s'? [Y/n] ", DELETE, Type, Ptr[Index]);
 
 			if (Error == 0) {
 				Heap[0].Len = 0;
@@ -117,14 +117,14 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 			}
 
 			if (Error < 0) {
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to enable interactive prompt: %s.\n", REMOVE, strerror(-Error));
+				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to enable interactive prompt: %s.\n", DELETE, strerror(-Error));
 				ExitCode = BifrostClose(TRONDHEIM_EXIT_FAILURE, 1, DirFd);
 				continue;
 			}
 
 			if (Heap[0].Len != 2 || BifrostToLower(Heap[0].Ptr[0]) != 'y') {
 				if (UserOpt.Verbose == 1) {
-					(void)BifrostHeapWrite(&Heap[0], STDOUT_FILENO, 0, "%s: Skipped %s `%s'.\n", REMOVE, Type, Ptr[Index]);
+					(void)BifrostHeapWrite(&Heap[0], STDOUT_FILENO, 0, "%s: Skipped %s `%s'.\n", DELETE, Type, Ptr[Index]);
 				}
 
 				ExitCode = BifrostClose(TRONDHEIM_EXIT_USERERR, 1, DirFd);
@@ -133,19 +133,19 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 		}
 
 		Error = BifrostClose(
-			BifrostRemove(&Heap[0], Ptr[Index], ((Stat.st_mode & S_IFMT) == S_IFDIR) ? BIFROST_PATH_REMOVEALL : 0),
+			BifrostDelete(&Heap[0], Ptr[Index], ((Stat.st_mode & S_IFMT) == S_IFDIR) ? BIFROST_PATH_DELETEALL : 0),
 			1,
 			DirFd
 		);
 
 		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to remove %s `%s': %s.\n", REMOVE, Type, Ptr[Index], strerror(-Error));
+			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Failed to delete %s `%s': %s.\n", DELETE, Type, Ptr[Index], strerror(-Error));
 			ExitCode = TRONDHEIM_EXIT_FAILURE;
 			continue;
 		}
 
 		if (UserOpt.Verbose == 1) {
-			(void)BifrostHeapWrite(&Heap[0], STDOUT_FILENO, 0, "%s: Removed %s `%s'.\n", REMOVE, Type, Ptr[Index]);
+			(void)BifrostHeapWrite(&Heap[0], STDOUT_FILENO, 0, "%s: Deleted %s `%s'.\n", DELETE, Type, Ptr[Index]);
 		}
 	}
 
@@ -153,7 +153,7 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 }
 
 //+=============================================================================================================+
-//| Main function / entry point for Remove.                                                                     |
+//| Main function / entry point for Delete.                                                                     |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -173,7 +173,7 @@ static int Remove__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 //+=============================================================================================================+
 //| This function will return one of the TRONDHEIM_EXIT_* constants.                                            |
 //+=============================================================================================================+
-int RemoveMain(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], int Argc, char *Argv[]) {
+int DeleteMain(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], int Argc, char *Argv[]) {
 	struct ApolloOpt OptList[] = {
 		{
 			.LngOpt = "--clobber",
@@ -202,7 +202,7 @@ int RemoveMain(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], int Argc, cha
 	};
 
 	struct ApolloOptRes OptRes = { 0 };
-	struct RemoveOpt UserOpt = { 0 };
+	struct DeleteOpt UserOpt = { 0 };
 
 	while (1) {
 		switch (ApolloParseOpt(&OptRes, Argv, Argc, OptList, sizeof(OptList) / sizeof(OptList[0]), 0)) {
@@ -213,23 +213,23 @@ int RemoveMain(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], int Argc, cha
 				goto ResumeFunction;
 
 			case APOLLO_EXIT_INVLNGOPT:
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unrecognized option `%s'.\n", REMOVE, OptRes.Option);
+				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unrecognized option `%s'.\n", DELETE, OptRes.Option);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_INVSHTOPT:
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Invalid option -- `%s'.\n", REMOVE, &OptRes.Option[1]);
+				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Invalid option -- `%s'.\n", DELETE, &OptRes.Option[1]);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_MISOPTARG:
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: No argument was specified with `%s'.\n", REMOVE, OptRes.Option);
+				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: No argument was specified with `%s'.\n", DELETE, OptRes.Option);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			case APOLLO_EXIT_INVOPTARG:
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unexpected argument `%s' specified with `%s'.\n", REMOVE, OptRes.OptArg, OptRes.Option);
+				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unexpected argument `%s' specified with `%s'.\n", DELETE, OptRes.OptArg, OptRes.Option);
 				return TRONDHEIM_EXIT_CLERROR;
 
 			default:
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: API violation detected. Please file a bug report at `%s'.\n", REMOVE, TRONDHEIM_CONTACT);
+				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: API violation detected. Please file a bug report at `%s'.\n", DELETE, TRONDHEIM_CONTACT);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 
@@ -251,26 +251,26 @@ int RemoveMain(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], int Argc, cha
 				break;
 
 			default:
-				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unhandled option `%s'. Please file a bug report at `%s'.\n", REMOVE, OptRes.Option, TRONDHEIM_CONTACT);
+				(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Unhandled option `%s'. Please file a bug report at `%s'.\n", DELETE, OptRes.Option, TRONDHEIM_CONTACT);
 				return TRONDHEIM_EXIT_FAILURE;
 		}
 	}
 
 ResumeFunction:
 	if (UserOpt.Help == 1) {
-		(void)BifrostWrite(RemoveHelp, sizeof(RemoveHelp) - 1, STDOUT_FILENO, 0);
+		(void)BifrostWrite(DeleteHelp, sizeof(DeleteHelp) - 1, STDOUT_FILENO, 0);
 		return TRONDHEIM_EXIT_SUCCESS;
 	}
 
 	if (UserOpt.Info == 1) {
-		(void)BifrostWrite(RemoveInfo, sizeof(RemoveInfo) - 1, STDOUT_FILENO, 0);
+		(void)BifrostWrite(DeleteInfo, sizeof(DeleteInfo) - 1, STDOUT_FILENO, 0);
 		return TRONDHEIM_EXIT_SUCCESS;
 	}
 
 	if (OptRes.PosLen == 0) {
-		(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: No FILE argument was specified.\n", REMOVE);
+		(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: No FILE argument was specified.\n", DELETE);
 		return TRONDHEIM_EXIT_FAILURE;
 	}
 
-	return Remove__(Heap, OptRes.PosArg, OptRes.PosLen, UserOpt);
+	return Delete__(Heap, OptRes.PosArg, OptRes.PosLen, UserOpt);
 }

@@ -16,23 +16,23 @@
 //+=============================================================================================================+
 //| INCLUDE GUARD.                                                                                              |
 //+=============================================================================================================+
-#if !defined (REMOVE)
+#if !defined (DELETE)
 
 #include "Trondheim.h"
 
 //+=============================================================================================================+
 //| Program information.                                                                                        |
 //+=============================================================================================================+
-#define REMOVE "Remove"
+#define DELETE "Delete"
 
 //+=============================================================================================================+
 //| Usage information.                                                                                          |
 //+=============================================================================================================+
-static const char RemoveHelp[] = {
-	REMOVE " - " TRONDHEIM_VERSION "\n\n"
+static const char DeleteHelp[] = {
+	DELETE " - " TRONDHEIM_VERSION "\n\n"
 	"Description:\n"
-	"    " REMOVE " [OPTION...] [--] FILE...\n\n"
-	"    " REMOVE " is a system utility for deleting files.\n\n"
+	"    " DELETE " [OPTION...] [--] FILE...\n\n"
+	"    " DELETE " is a system utility for deleting files.\n\n"
 	"Options:\n"
 	"    -c, --clobber\n"
 	"          Delete the specified files without requesting user approval.\n\n"
@@ -47,7 +47,7 @@ static const char RemoveHelp[] = {
 	"          this option is not specified.\n\n"
 	"Metadata:\n"
 	"    Copyright (C) 2024-2026 Kolade Ayomide.\n\n"
-	"    " REMOVE " was written by Kolade Ayomide, and is licensed under the GNU\n"
+	"    " DELETE " was written by Kolade Ayomide, and is licensed under the GNU\n"
 	"    General Public License, version 3 or later (GNU GPLv3+).\n\n"
 	"You can report bugs by opening a new issue at `" TRONDHEIM_CONTACT "'.\n"
 };
@@ -55,8 +55,8 @@ static const char RemoveHelp[] = {
 //+=============================================================================================================+
 //| Version information.                                                                                        |
 //+=============================================================================================================+
-static const char RemoveInfo[] = {
-	REMOVE " " TRONDHEIM_VERSION "\n"
+static const char DeleteInfo[] = {
+	DELETE " " TRONDHEIM_VERSION "\n"
 	"Copyright (C) 2024-2026, Kolade Ayomide.\n"
 	"License GPLv3+: GNU GPL version 3 or later `https://www.gnu.org/licenses/gpl.html'.\n"
 	"This is free software: you are free to change and redistribute it.\n"
@@ -67,7 +67,7 @@ static const char RemoveInfo[] = {
 //+=============================================================================================================+
 //| User options.                                                                                               |
 //+=============================================================================================================+
-struct RemoveOpt {
+struct DeleteOpt {
 	//+=====================================================================================================+
 	//| `--clobber' / `-c'.                                                                                 |
 	//+=====================================================================================================+
@@ -90,7 +90,7 @@ struct RemoveOpt {
 };
 
 //+=============================================================================================================+
-//| Main function / entry point for Remove.                                                                     |
+//| Main function / entry point for Delete.                                                                     |
 //+=============================================================================================================+
 //| PARAMETERS                                                                                                  |
 //+=============================================================================================================+
@@ -112,9 +112,9 @@ struct RemoveOpt {
 //+=============================================================================================================+
 //| IMPLEMENTATION                                                                                              |
 //+=============================================================================================================+
-//| Refer to ../Source/Remove.c.                                                                                |
+//| Refer to ../Source/Delete.c.                                                                                |
 //+=============================================================================================================+
-int RemoveMain(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], int Argc, char *Argv[]);
+int DeleteMain(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], int Argc, char *Argv[]);
 
 //+=============================================================================================================+
 //| INCLUDE GUARD.                                                                                              |

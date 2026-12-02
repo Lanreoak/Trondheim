@@ -16,7 +16,7 @@
 #+==============================================================================================================+
 #| Built in programs.                                                                                           |
 #+==============================================================================================================+
-APPLETS="Create Prune Remove Run Swapfile"
+APPLETS="Create Delete Prune Run Swapfile"
 
 _Create() {
 	if [[ "$cur" == "--" ]]; then
@@ -68,15 +68,14 @@ _Create() {
 	esac
 }
 
-_Prune() {
+_Delete() {
 	if [[ "$cur" == "--" ]]; then
 		_filedir
 	fi
 
 	local OPTS="
+		--clobber
 		--help
-		--no-limit
-		--parent
 		--verbose
 		--version"
 
@@ -98,14 +97,15 @@ _Prune() {
 	esac
 }
 
-_Remove() {
+_Prune() {
 	if [[ "$cur" == "--" ]]; then
 		_filedir
 	fi
 
 	local OPTS="
-		--clobber
 		--help
+		--no-limit
+		--parent
 		--verbose
 		--version"
 
@@ -238,11 +238,11 @@ _Trondheim() {
 		Create)
 			_Create
 		;;
+		Delete)
+			_Delete
+		;;
 		Prune)
 			_Prune
-		;;
-		Remove)
-			_Remove
 		;;
 		Run)
 			_Run

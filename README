@@ -163,6 +163,41 @@ Metadata:
 
 You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
 
++=====================+
+| USAGE GUIDE: DELETE |
++=====================+
+
+Delete - 2026.10.20
+
+Description:
+    Delete [OPTION...] [--] FILE...
+
+    Delete is a system utility for deleting files.
+
+Options:
+    -c, --clobber
+          Delete the specified files without requesting user approval.
+
+    -h, --help
+          Display this help message and exit.
+
+    -V, --version
+          Display the version and license information of this program and
+          exit.
+
+    -v, --verbose
+          Show what action is being performed. Note that error messages
+          will always be printed to the standard error stream, even when
+          this option is not specified.
+
+Metadata:
+    Copyright (C) 2024-2026 Kolade Ayomide.
+
+    Delete was written by Kolade Ayomide, and is licensed under the GNU
+    General Public License, version 3 or later (GNU GPLv3+).
+
+You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
+
 +====================+
 | USAGE GUIDE: PRUNE |
 +====================+
@@ -199,41 +234,6 @@ Metadata:
     Copyright (C) 2024-2026 Kolade Ayomide.
 
     Prune was written by Kolade Ayomide, and is licensed under the GNU
-    General Public License, version 3 or later (GNU GPLv3+).
-
-You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
-
-+=====================+
-| USAGE GUIDE: REMOVE |
-+=====================+
-
-Remove - 2026.10.20
-
-Description:
-    Remove [OPTION...] [--] FILE...
-
-    Remove is a system utility for deleting files.
-
-Options:
-    -c, --clobber
-          Delete the specified files without requesting user approval.
-
-    -h, --help
-          Display this help message and exit.
-
-    -V, --version
-          Display the version and license information of this program and
-          exit.
-
-    -v, --verbose
-          Show what action is being performed. Note that error messages
-          will always be printed to the standard error stream, even when
-          this option is not specified.
-
-Metadata:
-    Copyright (C) 2024-2026 Kolade Ayomide.
-
-    Remove was written by Kolade Ayomide, and is licensed under the GNU
     General Public License, version 3 or later (GNU GPLv3+).
 
 You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.

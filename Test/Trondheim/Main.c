@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include "Create.h"
+#include "Delete.h"
 #include "Swapfile.h"
 #include "Trondheim.h"
 
@@ -726,12 +727,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			TRONDHEIM_EXIT_FAILURE
 		);
 
-		Error = BifrostRemove(&Heap[0], Applet, 0);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove `%s': %s.\n", Applet, strerror(-Error));
-			return;
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Applet, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 
 	//+=====================================================================================================+
@@ -776,12 +781,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
-		Error = BifrostRemove(&Heap[0], Applet, 0);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove `%s': %s.\n", Applet, strerror(-Error));
-			return;
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Applet, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 
 	//+=====================================================================================================+
@@ -789,12 +798,6 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 	//+=====================================================================================================+
 	{
 		char InstallDir[] = { "TestFolder" };
-		Error = BifrostRemove(&Heap[0], InstallDir, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0 && Error != -ENOENT) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove `%s': %s.\n", InstallDir, strerror(-Error));
-			return;
-		}
 
 		BifrostTestBin(
 			&Heap[0],
@@ -805,8 +808,8 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			"",
 			"Trondheim: Created regular file `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Create' to `Trondheim' in `TestFolder'." TAIL
+			"Trondheim: Created symbolic link `Delete' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Prune' to `Trondheim' in `TestFolder'." TAIL
-			"Trondheim: Created symbolic link `Remove' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Run' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Swapfile' to `Trondheim' in `TestFolder'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
@@ -843,8 +846,8 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			"",
 			"Trondheim: Created regular file `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Create' to `Trondheim' in `TestFolder'." TAIL
+			"Trondheim: Created symbolic link `Delete' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Prune' to `Trondheim' in `TestFolder'." TAIL
-			"Trondheim: Created symbolic link `Remove' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Run' to `Trondheim' in `TestFolder'." TAIL
 			"Trondheim: Created symbolic link `Swapfile' to `Trondheim' in `TestFolder'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
@@ -859,8 +862,8 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			"",
 			"Trondheim: Created regular file `Trondheim' in `TestFolder' (Backup: `Trondheim.bak')." TAIL
 			"Trondheim: Created symbolic link `Create' to `Trondheim' in `TestFolder' (Backup: `Create.bak')." TAIL
+			"Trondheim: Created symbolic link `Delete' to `Trondheim' in `TestFolder' (Backup: `Delete.bak')." TAIL
 			"Trondheim: Created symbolic link `Prune' to `Trondheim' in `TestFolder' (Backup: `Prune.bak')." TAIL
-			"Trondheim: Created symbolic link `Remove' to `Trondheim' in `TestFolder' (Backup: `Remove.bak')." TAIL
 			"Trondheim: Created symbolic link `Run' to `Trondheim' in `TestFolder' (Backup: `Run.bak')." TAIL
 			"Trondheim: Created symbolic link `Swapfile' to `Trondheim' in `TestFolder' (Backup: `Swapfile.bak')." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
@@ -891,12 +894,16 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			TRONDHEIM_EXIT_FAILURE
 		);
 
-		Error = BifrostRemove(&Heap[0], InstallDir, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove `%s': %s.\n", InstallDir, strerror(-Error));
-			return;
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", InstallDir, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 
 	//+=====================================================================================================+
@@ -904,14 +911,7 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 	//+=====================================================================================================+
 	{
 		char Output[] = { "TestFolder/Trondheim/Folder" };
-		char Remove[] = { "TestFolder" };
-
-		Error = BifrostRemove(&Heap[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0 && Error != -ENOENT) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove `%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
+		char Delete[] = { "TestFolder" };
 
 		BifrostTestBin(
 			&Heap[0],
@@ -924,13 +924,6 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			TRONDHEIM_EXIT_FAILURE
 		);
 
-		Error = BifrostRemove(&Heap[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error != -ENOENT) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "`%s' Should not exist.\n", Remove);
-			return;
-		}
-
 		BifrostTestBin(
 			&Heap[0],
 			(char *[]) { Heap[1].Ptr, "--verbose", "--install", Output, "--parent", NULL },
@@ -940,19 +933,23 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			"",
 			"Trondheim: Created regular file `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL
 			"Trondheim: Created symbolic link `Create' to `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL
+			"Trondheim: Created symbolic link `Delete' to `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL
 			"Trondheim: Created symbolic link `Prune' to `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL
-			"Trondheim: Created symbolic link `Remove' to `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL
 			"Trondheim: Created symbolic link `Run' to `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL
 			"Trondheim: Created symbolic link `Swapfile' to `Trondheim' in `TestFolder/Trondheim/Folder'." TAIL,
 			TRONDHEIM_EXIT_SUCCESS
 		);
 
-		Error = BifrostRemove(&Heap[0], Remove, BIFROST_PATH_REMOVEALL);
-
-		if (Error < 0) {
-			(void)BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "Failed to remove `%s': %s.\n", Remove, strerror(-Error));
-			return;
-		}
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, "--clobber", Delete, NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
 	}
 
 	//+=====================================================================================================+
@@ -994,8 +991,8 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			&Heap[3],
 			"Trondheim: Created regular file `Trondheim' in `%s'." TAIL
 			"Trondheim: Created symbolic link `Create' to `Trondheim' in `%s'." TAIL
+			"Trondheim: Created symbolic link `Delete' to `Trondheim' in `%s'." TAIL
 			"Trondheim: Created symbolic link `Prune' to `Trondheim' in `%s'." TAIL
-			"Trondheim: Created symbolic link `Remove' to `Trondheim' in `%s'." TAIL
 			"Trondheim: Created symbolic link `Run' to `Trondheim' in `%s'." TAIL
 			"Trondheim: Created symbolic link `Swapfile' to `Trondheim' in `%s'." TAIL,
 				Heap[2].Ptr,
