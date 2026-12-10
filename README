@@ -107,8 +107,7 @@ Create - 2026.10.20
 Description:
     Create OPTION... [--] FILE...
 
-    Create is a system utility for creating files with precise control
-    over the filetype, permissions and ownership.
+    Create is a system utility for creating files.
 
 Options:
     -b, --backup <SUFFIX>
