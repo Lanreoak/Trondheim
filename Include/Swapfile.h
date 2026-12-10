@@ -80,7 +80,7 @@ static const char SwapfileHelp[] = {
 	"    Copyright (C) 2024-2026 Kolade Ayomide.\n\n"
 	"    " SWAPFILE " was written by Kolade Ayomide, and is licensed under the\n"
 	"    GNU General Public License, version 3 or later (GNU GPLv3+).\n\n"
-	"You can report bugs by opening a new issue at `" TRONDHEIM_CONTACT "'.\n"
+	"You can file bug reports or request additional features at `" TRONDHEIM_CONTACT "'.\n"
 };
 
 //+=============================================================================================================+

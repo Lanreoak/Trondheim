@@ -36,7 +36,7 @@
 //| Program information.                                                                                        |
 //+=============================================================================================================+
 #define TRONDHEIM "Trondheim"
-#define TRONDHEIM_CONTACT "https://codeberg.org/Lanre/Trondheim"
+#define TRONDHEIM_CONTACT "https://github.com/Lanreoak/Trondheim"
 #define TRONDHEIM_VERSION "2026.10.20"
 
 //+=============================================================================================================+
@@ -156,7 +156,7 @@ static const char TrondheimHelp[] = {
 	"    Copyright (C) 2024-2026 Kolade Ayomide.\n\n"
 	"    " TRONDHEIM " was written by Kolade Ayomide, and is licensed under the\n"
 	"    GNU General Public License, version 3 or later (GNU GPLv3+).\n\n"
-	"You can report bugs by opening a new issue at `" TRONDHEIM_CONTACT "'.\n"
+	"You can file bug reports or request additional features at `" TRONDHEIM_CONTACT "'.\n"
 };
 
 //+=============================================================================================================+

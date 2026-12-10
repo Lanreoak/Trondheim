@@ -11,7 +11,7 @@ Trondheim is a zero dependency, cross-platform multi-call binary.
 First, clone this repo with git and change the current working directory
 to that of the cloned repo.
 
-	git clone https://codeberg.org/Lanre/Trondheim --depth 1 && cd Trondheim
+	git clone https://github.com/Lanreoak/Trondheim --depth 1 && cd Trondheim
 
 Build the build tool.
 
@@ -30,6 +30,16 @@ Then build Trondheim
 
 The output binaries will be stored in Build/<PLATFORM>/<TARGET> i.e., The
 output path for "x86_64-linux" is Build/Linux/x86_64.
+
++===================+
+| BUILT-IN PROGRAMS |
++===================+
+
+- Create
+- Delete
+- Prune
+- Run
+- Swapfile
 
 +========================+
 | USAGE GUIDE: TRONDHEIM |
@@ -86,7 +96,7 @@ Metadata:
     Trondheim was written by Kolade Ayomide, and is licensed under the
     GNU General Public License, version 3 or later (GNU GPLv3+).
 
-You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
+You can file bug reports or request additional features at `https://github.com/Lanreoak/Trondheim'.
 
 +=====================+
 | USAGE GUIDE: CREATE |
@@ -161,7 +171,7 @@ Metadata:
     Create was written by Kolade Ayomide, and is licensed under the GNU
     General Public License, version 3 or later (GNU GPLv3+).
 
-You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
+You can file bug reports or request additional features at `https://github.com/Lanreoak/Trondheim'.
 
 +=====================+
 | USAGE GUIDE: DELETE |
@@ -196,7 +206,7 @@ Metadata:
     Delete was written by Kolade Ayomide, and is licensed under the GNU
     General Public License, version 3 or later (GNU GPLv3+).
 
-You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
+You can file bug reports or request additional features at `https://github.com/Lanreoak/Trondheim'.
 
 +====================+
 | USAGE GUIDE: PRUNE |
@@ -236,7 +246,7 @@ Metadata:
     Prune was written by Kolade Ayomide, and is licensed under the GNU
     General Public License, version 3 or later (GNU GPLv3+).
 
-You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
+You can file bug reports or request additional features at `https://github.com/Lanreoak/Trondheim'.
 
 +==================+
 | USAGE GUIDE: RUN |
@@ -300,7 +310,7 @@ Metadata:
     Run was written by Kolade Ayomide, and is licensed under the GNU
     General Public License, version 3 or later (GNU GPLv3+).
 
-You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
+You can file bug reports or request additional features at `https://github.com/Lanreoak/Trondheim'.
 
 +=======================+
 | USAGE GUIDE: SWAPFILE |
@@ -362,15 +372,15 @@ Metadata:
     Swapfile was written by Kolade Ayomide, and is licensed under the
     GNU General Public License, version 3 or later (GNU GPLv3+).
 
-You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondheim'.
+You can file bug reports or request additional features at `https://github.com/Lanreoak/Trondheim'.
 
 +============+
 | EXIT CODES |
 +============+
 
-+-----------+-------------------------------------------------------------------+
++===========+===================================================================+
 | Exit code | Description                                                       |
-+-----------+-------------------------------------------------------------------+
++===========+===================================================================+
 | 0         | The program ran without detected errors.                          |
 | 1         | Generic errors (permission issues...).                            |
 | 2         | The specified program or program feature is unsupported on the    |
@@ -378,7 +388,7 @@ You can report bugs by opening a new issue at `https://codeberg.org/Lanre/Trondh
 | 3         | Command line errors (Invalid Input, syntax errors...).            |
 | 4         | The specified option is not supported on the host device.         |
 | 5         | A user specified option caused certain operations to be skipped.  |
-+-----------+-------------------------------------------------------------------+
++===========+===================================================================+
 
 +=========+
 | SUPPORT |
