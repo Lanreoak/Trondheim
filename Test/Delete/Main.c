@@ -454,6 +454,88 @@ static void RunTest__(struct BifrostHeap Heap[static TEST_HEAP_MAX]) {
 			TRONDHEIM_EXIT_SUCCESS
 		);
 	}
+
+	//+=====================================================================================================+
+	//| Delete <LONG_PATH> --clobber.                                                                       |
+	//+=====================================================================================================+
+	{
+		char Delete[] = { "Path" };
+		char Create[] = {
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/"
+			"Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/Path/File"
+		};
+
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, CREATE, "-fregular", Create, "-pc", NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
+
+		BifrostTestBin(
+			&Heap[0],
+			(char *[]) { Heap[1].Ptr, DELETE, Delete, "-c", NULL },
+			NULL,
+			NULL,
+			"",
+			"",
+			"",
+			TRONDHEIM_EXIT_SUCCESS
+		);
+	}
 }
 
 int main(void) {
