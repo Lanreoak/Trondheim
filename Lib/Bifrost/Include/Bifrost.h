@@ -24,7 +24,7 @@
 //+=============================================================================================================+
 //| Release information. YYYYMMDD.                                                                              |
 //+=============================================================================================================+
-#define BIFROST_VERSION (20261208L)
+#define BIFROST_VERSION (20261211L)
 
 //+=============================================================================================================+
 //| Compiler attribute for format-string type checking.                                                         |
@@ -638,7 +638,7 @@ int BifrostFlatten(struct BifrostHeap *Heap, const char *Path, size_t *Prefix);
 //+=============================================================================================================+
 //| Refer to ../Source/Path.c.                                                                                  |
 //+=============================================================================================================+
-const char *BifrostFtype(int Mode);
+const char *BifrostFtype(unsigned int Mode);
 
 //+=============================================================================================================+
 //| Reads and returns directory entries from the specified file descriptor.                                     |
@@ -658,6 +658,10 @@ const char *BifrostFtype(int Mode);
 //+=============================================================================================================+
 //| This function will return the amount (in bytes) of directory entries read on success, and on errors, this   |
 //| function will return a negative number that corresponds to the detected error, i.e., -errno.                |
+//+=============================================================================================================+
+//| IMPLEMENTATION                                                                                              |
+//+=============================================================================================================+
+//| Refer to ../Source/Path.c.                                                                                  |
 //+=============================================================================================================+
 long long int BifrostGetdents(int DirFd, struct BifrostDirent *DirPtr, size_t DirLen);
 
@@ -752,6 +756,60 @@ int BifrostOpen(struct BifrostHeap *Heap, const char *Path, int OpenFlag, int Op
 //| Refer to ../Source/Path.c.                                                                                  |
 //+=============================================================================================================+
 int BifrostOpenat(struct BifrostHeap *Heap, int DirFd, const char *Path, int OpenFlag, int OpenMode);
+
+//+=============================================================================================================+
+//| Reads and returns the target filepath of the specified symbolic link.                                       |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| - Heap:                                                                                                     |
+//|   The memory to store the filepath into. Heap must be passed in as a non-NULL pointer and Heap->Cap must    |
+//|   be 0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by     |
+//|   the caller. Heap is NUL terminated on success.                                                            |
+//|                                                                                                             |
+//| - Path:                                                                                                     |
+//|   The filepath of the file to read. Path must be passed in as a non-NULL pointer to a non-empty, NUL        |
+//|   terminated string.                                                                                        |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return 0 on success, and on errors, this function will return a negative number that     |
+//| corresponds to the detected error, i.e., -errno.                                                            |
+//+=============================================================================================================+
+//| IMPLEMENTATION                                                                                              |
+//+=============================================================================================================+
+//| Refer to ../Source/Path.c.                                                                                  |
+//+=============================================================================================================+
+int BifrostReadlink(struct BifrostHeap *Heap, const char *Path);
+
+//+=============================================================================================================+
+//| Reads and returns the target filepath of the specified symbolic link relative to DirFd.                     |
+//+=============================================================================================================+
+//| PARAMETERS                                                                                                  |
+//+=============================================================================================================+
+//| - Heap:                                                                                                     |
+//|   The memory to store the filepath into. Heap must be passed in as a non-NULL pointer and Heap->Cap must    |
+//|   be 0 or < PTRDIFF_MAX. Additionally, Heap->Ptr is (re)allocated by this function and must be freed by     |
+//|   the caller. Heap is NUL terminated on success.                                                            |
+//|                                                                                                             |
+//| - DirFd:                                                                                                    |
+//|   The file descriptor of the directory to search for the specified file. DirFd must refer to a valid        |
+//|   file descriptor opened with the relevant open(2) flags.                                                   |
+//|                                                                                                             |
+//| - Path:                                                                                                     |
+//|   The filepath of the file to read. Path must be passed in as a non-NULL pointer to a non-empty, NUL        |
+//|   terminated string containing a relative filepath.                                                         |
+//+=============================================================================================================+
+//| RETURN VALUE                                                                                                |
+//+=============================================================================================================+
+//| This function will return 0 on success, and on errors, this function will return a negative number that     |
+//| corresponds to the detected error, i.e., -errno.                                                            |
+//+=============================================================================================================+
+//| IMPLEMENTATION                                                                                              |
+//+=============================================================================================================+
+//| Refer to ../Source/Path.c.                                                                                  |
+//+=============================================================================================================+
+int BifrostReadlinkat(struct BifrostHeap *Heap, int DirFd, const char *Path);
 
 //+=============================================================================================================+
 //| Executes the specified program as a child process.                                                          |

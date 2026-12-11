@@ -123,7 +123,7 @@ static int SwapfilePrepTarget__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEA
 		return TRONDHEIM_EXIT_SUCCESS;
 	}
 
-	const char *Type = BifrostFtype((int)Stat.st_mode);
+	const char *Type = BifrostFtype(Stat.st_mode);
 	int Error = 0;
 
 	if (UserOpt.Interactive != NULL) {

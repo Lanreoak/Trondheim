@@ -106,7 +106,7 @@ static int Delete__(struct BifrostHeap Heap[static TRONDHEIM_MAX_HEAP], char *Pt
 			continue;
 		}
 
-		Type = BifrostFtype((int)Stat.st_mode);
+		Type = BifrostFtype(Stat.st_mode);
 
 		if (UserOpt.Clobber == 0) {
 			Error = BifrostHeapWrite(&Heap[0], STDERR_FILENO, 0, "%s: Are you sure you want to delete %s `%s'? [Y/n] ", DELETE, Type, Ptr[Index]);
